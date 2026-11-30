@@ -10,6 +10,8 @@ const props = defineProps({
     qualityLabel: { type: String, default: '自動' },
     qualityLevels: { type: Array, default: () => [] },
     selectedQuality: { type: Number, default: -1 },
+    streamServers: { type: Array, default: () => [] },
+    activeStreamServer: { type: String, default: '' },
     hasCaptions: { type: Boolean, default: false },
     captionLabel: { type: String, default: '關閉' },
     captionTracks: { type: Array, default: () => [] },
@@ -26,11 +28,18 @@ const emit = defineEmits([
     'toggle-theater',
     'set-speed',
     'set-quality',
+    'set-stream-server',
     'set-caption',
     'request-ai-caption',
     'open-page',
     'close',
 ])
+
+const activeServerLabel = computed(() =>
+    props.streamServers.find((s) => s.id === props.activeStreamServer)?.name
+    || props.activeStreamServer
+    || '自動',
+)
 
 const { isNarrow } = useMobile()
 const { style: captionStyle, hasCustomPos, patch, resetPos, resetStyle, CAPTION_SIZES, CAPTION_COLORS } = useCaptionStyle()
@@ -82,6 +91,18 @@ const Pages = defineComponent({ setup: () => () => pagesSlot?.() })
                         >
                             <span>劇院模式</span>
                             <AppSwitch :model-value="theaterMode" size="sm" passive />
+                        </button>
+                        <button
+                            v-if="streamServers.length > 1"
+                            type="button"
+                            :class="menuItemClass"
+                            @click.stop="emit('open-page', 'source')"
+                        >
+                            <span>來源</span>
+                            <span class="inline-flex items-center gap-0.5 leading-none" :class="mutedClass">
+                                {{ activeServerLabel }}
+                                <span class="material-symbols-rounded text-base leading-none">chevron_right</span>
+                            </span>
                         </button>
                         <button
                             v-if="hasCaptions"
@@ -151,6 +172,26 @@ const Pages = defineComponent({ setup: () => () => pagesSlot?.() })
                     >
                         <span>{{ level.label }}</span>
                         <span v-if="selectedQuality === level.index" class="material-symbols-rounded text-base">check</span>
+                    </button>
+                </template>
+
+                <template v-else-if="page === 'source'">
+                    <button type="button" :class="backClass" @click="emit('update:page', 'main')">
+                        <span class="material-symbols-rounded text-lg">chevron_left</span>
+                        <span>來源</span>
+                    </button>
+                    <button
+                        v-for="server in streamServers"
+                        :key="server.id"
+                        type="button"
+                        :class="[menuItemClass, activeStreamServer === server.id ? selectedClass : '']"
+                        @click="emit('set-stream-server', server.id)"
+                    >
+                        <span>{{ server.name }}</span>
+                        <span
+                            v-if="activeStreamServer === server.id"
+                            class="material-symbols-rounded text-base"
+                        >check</span>
                     </button>
                 </template>
 

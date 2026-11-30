@@ -115,14 +115,16 @@ export async function listEpisodesForSource(event, source, videoId) {
     return provider.listEpisodes(event, videoId)
 }
 
-export async function resolvePlaybackForSource(source, token) {
+export async function resolvePlaybackForSource(source, token, { server = '' } = {}) {
     const provider = getProvider(source)
     if (!provider) throw new Error(`Unknown video source: ${source}`)
 
     if (typeof provider.decodeToken === 'function') {
         const payload = provider.decodeToken(token)
         if (!payload) throw new Error(`Invalid ${source} token`)
-        return provider.resolvePlayback(payload)
+        const want = String(server || '').trim()
+        return provider.resolvePlayback(want ? { ...payload, server: want } : payload)
     }
     return provider.resolvePlayback(token)
 }
+

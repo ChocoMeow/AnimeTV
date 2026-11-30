@@ -9,6 +9,8 @@ const {
     selectedEpisode,
     videoUrl,
     videoIsHls,
+    streamServers,
+    activeStreamServer,
     error,
     loading,
     episodesLoading,
@@ -28,6 +30,7 @@ const {
     handlePreviousEpisode,
     onVideoReady,
     handleStreamError,
+    handleSetStreamServer,
     handleCaptionAdded,
     showContinuePrompt,
     lastWatchedData,
@@ -125,6 +128,8 @@ const {
                             :start-time="playerStartTime"
                             :loading="episodeLoading"
                             :anime-meta="videoPlayerMeta"
+                            :stream-servers="streamServers"
+                            :active-stream-server="activeStreamServer"
                             preload="metadata"
                             :has-next-episode="hasNextEpisode && !episodeLoading"
                             :shortcuts="userShortcuts"
@@ -137,6 +142,7 @@ const {
                             @previous-episode="handlePreviousEpisode"
                             @loadeddata="onVideoReady"
                             @stream-error="handleStreamError"
+                            @set-stream-server="handleSetStreamServer"
                             @toggle-theater-mode="isTheaterMode = !isTheaterMode"
                             @caption-added="handleCaptionAdded"
                         />

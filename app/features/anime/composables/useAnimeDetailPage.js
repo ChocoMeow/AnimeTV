@@ -111,6 +111,8 @@ export function useAnimeDetailPage() {
     const videoPlayer = ref(null)
     const isTheaterMode = ref(false)
     const streamResumeTime = ref(null)
+    const streamServers = ref([])
+    const activeStreamServer = ref('')
     const MAX_STREAM_RECOVERY = 3
     const episodeLoading = ref(false)
     let streamRecoveryAttempts = 0
@@ -563,17 +565,20 @@ export function useAnimeDetailPage() {
         }
     }
 
-    async function fetchOnlineVideoUrl(epNum) {
+    async function fetchOnlineVideoUrl(epNum, server = '') {
         if (isOfflineView.value || isClientOffline()) return false
         const token = anime.value?.episodes[String(epNum)]?.token
         if (!token) {
             videoUrl.value = null
             videoIsHls.value = false
+            streamServers.value = []
+            activeStreamServer.value = ''
             return false
         }
 
         try {
-            const res = await $fetch(`/api/episode/${encodeURIComponent(token)}`)
+            const q = server ? `?server=${encodeURIComponent(server)}` : ''
+            const res = await $fetch(`/api/episode/${encodeURIComponent(token)}${q}`)
             if (!res?.proxyUrl) {
                 videoUrl.value = null
                 videoIsHls.value = false
@@ -581,6 +586,8 @@ export function useAnimeDetailPage() {
             }
             videoUrl.value = res.proxyUrl
             videoIsHls.value = Boolean(res.isHls)
+            streamServers.value = res.servers || []
+            activeStreamServer.value = res.server || ''
             mergeEpisodePlaybackMeta(String(epNum), res)
             return true
         } catch (err) {
@@ -606,10 +613,25 @@ export function useAnimeDetailPage() {
         showToast('正在重新連線…', 'info')
 
         try {
-            const ok = await fetchOnlineVideoUrl(selectedEpisode.value)
+            const ok = await fetchOnlineVideoUrl(selectedEpisode.value, activeStreamServer.value || '')
             if (!ok) showToast('影片重新連線失敗', 'error')
         } finally {
             streamRecovering = false
+        }
+    }
+
+    async function handleSetStreamServer(serverId) {
+        if (!selectedEpisode.value || !serverId || serverId === activeStreamServer.value) return
+        if (isOfflineView.value || isClientOffline()) return
+        streamResumeTime.value = videoPlayer.value?.currentTime ?? 0
+        episodeLoading.value = true
+        showToast('正在切換來源…', 'info')
+        try {
+            const ok = await fetchOnlineVideoUrl(selectedEpisode.value, serverId)
+            if (!ok) showToast('切換來源失敗', 'error')
+            else streamRecoveryAttempts = 0
+        } finally {
+            episodeLoading.value = false
         }
     }
 
@@ -633,6 +655,8 @@ export function useAnimeDetailPage() {
 
         videoUrl.value = null
         videoIsHls.value = false
+        streamServers.value = []
+        activeStreamServer.value = ''
         episodeLoading.value = true
 
         revokeOfflinePlayback()
@@ -836,6 +860,8 @@ export function useAnimeDetailPage() {
         selectedEpisode,
         videoUrl,
         videoIsHls,
+        streamServers,
+        activeStreamServer,
         error,
         loading,
         episodesLoading,
@@ -857,6 +883,7 @@ export function useAnimeDetailPage() {
         handlePreviousEpisode,
         onVideoReady,
         handleStreamError,
+        handleSetStreamServer,
         handleCaptionAdded,
 
         // Continue / history

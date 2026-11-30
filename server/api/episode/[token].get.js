@@ -9,7 +9,8 @@ export default defineEventHandler(async (event) => {
     const token = parseEpisodeTokenParam(getRouterParam(event, 'token'))
 
     try {
-        return await getEpisodePlayback(token, userId, log)
+        const server = String(getQuery(event).server || '').trim()
+        return await getEpisodePlayback(token, userId, log, { server })
     } catch (err) {
         if (err?.statusCode && err.statusCode < 500) throw err
         logError(event, err, { module: 'episode', userId })

@@ -32,6 +32,8 @@ defineProps({
     qualityLabel: { type: String, default: '自動' },
     qualityLevels: { type: Array, default: () => [] },
     selectedQuality: { type: Number, default: -1 },
+    streamServers: { type: Array, default: () => [] },
+    activeStreamServer: { type: String, default: '' },
     hasCaptions: { type: Boolean, default: false },
     captionLabel: { type: String, default: '關閉' },
     captionTracks: { type: Array, default: () => [] },
@@ -65,6 +67,7 @@ const emit = defineEmits([
     'open-settings-page',
     'set-speed',
     'set-quality',
+    'set-stream-server',
     'set-caption',
     'request-ai-caption',
 ])
@@ -238,6 +241,8 @@ defineExpose({
                     :quality-label="qualityLabel"
                     :quality-levels="qualityLevels"
                     :selected-quality="selectedQuality"
+                    :stream-servers="streamServers"
+                    :active-stream-server="activeStreamServer"
                     :has-captions="hasCaptions"
                     :caption-label="captionLabel"
                     :caption-tracks="captionTracks"
@@ -252,6 +257,7 @@ defineExpose({
                     @open-page="emit('open-settings-page', $event)"
                     @set-speed="emit('set-speed', $event)"
                     @set-quality="emit('set-quality', $event)"
+                    @set-stream-server="emit('set-stream-server', $event)"
                     @set-caption="emit('set-caption', $event)"
                     @request-ai-caption="emit('request-ai-caption', $event)"
                     @close="emit('toggle-settings')"
