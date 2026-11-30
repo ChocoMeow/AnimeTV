@@ -26,8 +26,6 @@ const emit = defineEmits([
     'set-stream-server', 'caption-added',
 ])
 
-const canSwitchSource = computed(() => (props.streamServers?.length || 0) > 1)
-
 function setStreamServer(id) {
     if (!id || id === props.activeStreamServer) return
     showSettings.value = false
@@ -550,7 +548,7 @@ onUnmounted(() => {
 
         <transition name="slide-up">
             <PlayerControls
-                v-show="src && showControls && (!isInitialLoading || showSettings || canSwitchSource)"
+                v-show="!isInitialLoading && showControls && src"
                 ref="controlsRef"
                 :progress="progress"
                 :buffered="buffered"
