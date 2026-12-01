@@ -286,6 +286,7 @@ export default defineNuxtConfig({
                     'wss://*.supabase.co',
                     'https://fonts.googleapis.com',
                     'https://fonts.gstatic.com',
+                    'https://graphql.anilist.co',
                 ],
                 'frame-src': [
                     "'self'",
