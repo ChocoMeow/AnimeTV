@@ -7,7 +7,6 @@ query ($id: Int) {
   Media(id: $id, type: ANIME) {
     id
     episodes
-    genres
     bannerImage
     coverImage { extraLarge large medium }
     title { romaji english }
@@ -68,7 +67,6 @@ export async function fetchAnilistMedia(anilistId) {
             const normalized = {
                 id: media.id,
                 episodes: media.episodes ?? null,
-                genres: Array.isArray(media.genres) ? media.genres.filter(Boolean) : [],
                 bannerImage: media.bannerImage || null,
                 coverImage: media.coverImage?.extraLarge || media.coverImage?.large || media.coverImage?.medium || null,
                 title: {

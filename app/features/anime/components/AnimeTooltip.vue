@@ -247,7 +247,10 @@ async function toggleFavorite(event) {
                             <div class="skel skel-line w-1/2" />
                         </div>
 
-                        <div v-if="chipTags.length" class="flex flex-wrap gap-1.5">
+                        <div
+                            v-if="chipTags.length || loading || tooltipError"
+                            class="flex flex-wrap items-center gap-1.5"
+                        >
                             <NuxtLink
                                 v-for="tag in chipTags"
                                 :key="tag"
@@ -257,16 +260,13 @@ async function toggleFavorite(event) {
                             >
                                 {{ tag }}
                             </NuxtLink>
-                        </div>
-                        <div v-else-if="loading" class="flex flex-wrap gap-1.5" aria-hidden="true">
-                            <span class="skel skel-tag" />
-                            <span class="skel skel-tag" />
-                            <span class="skel skel-tag" />
-                        </div>
-
-                        <div v-if="tooltipError || loading" class="footer-row">
-                            <span v-if="tooltipError" class="error-note">{{ tooltipError }}</span>
-                            <LoadingSpinner v-else size="xs" />
+                            <template v-if="loading && !chipTags.length">
+                                <span class="skel skel-tag" aria-hidden="true" />
+                                <span class="skel skel-tag" aria-hidden="true" />
+                                <span class="skel skel-tag" aria-hidden="true" />
+                            </template>
+                            <LoadingSpinner v-if="loading" size="xs" class="ml-auto shrink-0" />
+                            <span v-else-if="tooltipError" class="error-note ml-auto">{{ tooltipError }}</span>
                         </div>
                     </div>
 
@@ -402,7 +402,6 @@ async function toggleFavorite(event) {
 .tag-link {
     @apply cursor-pointer rounded-full bg-black/5 px-2 py-0.5 text-xs font-medium text-gray-700 transition-colors hover:bg-black/10 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20;
 }
-.footer-row { @apply flex items-center justify-end gap-2 pt-0.5; }
 .error-note { @apply text-[11px] text-red-500; }
 
 .skel { @apply animate-pulse rounded bg-black/5 dark:bg-white/10; }
