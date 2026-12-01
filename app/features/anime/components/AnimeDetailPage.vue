@@ -17,6 +17,7 @@ const {
     isOfflineView,
     coverSrc,
     offlineCoverUrl,
+    playerPlaceholderSrc,
     videoPlayer,
     isTheaterMode,
     episodeLoading,
@@ -98,24 +99,26 @@ const {
                 <div :class="isTheaterMode ? 'space-y-4 lg:space-y-0 min-w-0 lg:contents' : 'flex-1 min-w-0 lg:w-[75%] space-y-4'">
                     <!-- Video Player -->
                     <section aria-label="Video player" :class="isTheaterMode ? 'lg:col-span-2' : ''">
-                        <!-- Thumbnail placeholder (no episode selected) -->
-                        <div v-if="!selectedEpisode && coverSrc"
-                            class="aspect-video relative rounded-xl overflow-hidden bg-gray-900 dark:bg-gray-950">
-                            <div class="absolute inset-0">
-                                <AppImage
-                                    :src="offlineCoverUrl || coverSrc"
-                                    alt="Anime thumbnail"
-                                    class="absolute inset-0"
-                                    loading="eager"
-                                    img-style="filter: blur(2px);"
-                                />
-                            </div>
+                        <!-- No episode: AniList banner (or DB cover) behind play prompt -->
+                        <div
+                            v-if="!selectedEpisode && playerPlaceholderSrc"
+                            class="relative aspect-video overflow-hidden rounded-xl bg-gray-900 dark:bg-gray-950"
+                        >
+                            <AppImage
+                                :src="playerPlaceholderSrc"
+                                alt=""
+                                class="absolute inset-0"
+                                img-class="object-cover object-center blur-[2px]"
+                                loading="eager"
+                                :placeholder="false"
+                                :reveal="false"
+                            />
                             <div class="absolute inset-0 bg-gradient-to-b from-black/70 via-black/60 to-black/80" />
-                            <div class="absolute inset-0 flex flex-col items-center justify-center z-[1] px-4 sm:px-8">
-                                <span class="material-symbols-rounded outlined text-white text-4xl sm:text-5xl pb-4">play_circle</span>
-                                <div class="text-center space-y-2 sm:space-y-3">
-                                    <h3 class="text-xl sm:text-2xl font-bold text-white mb-2">選擇集數開始播放</h3>
-                                    <p class="text-sm sm:text-base text-white/80 max-w-md">請從右側（或下方）選擇您想觀看的集數</p>
+                            <div class="absolute inset-0 z-[1] flex flex-col items-center justify-center px-4 sm:px-8">
+                                <span class="material-symbols-rounded outlined pb-4 text-4xl text-white sm:text-5xl">play_circle</span>
+                                <div class="space-y-2 text-center sm:space-y-3">
+                                    <h3 class="mb-2 text-xl font-bold text-white sm:text-2xl">選擇集數開始播放</h3>
+                                    <p class="max-w-md text-sm text-white/80 sm:text-base">請從右側（或下方）選擇您想觀看的集數</p>
                                 </div>
                             </div>
                         </div>

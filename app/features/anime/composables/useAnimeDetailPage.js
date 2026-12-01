@@ -275,12 +275,27 @@ export function useAnimeDetailPage() {
     }
     const offlineCoverUrl = ref(null)
     const offlineCoverRevoke = ref(null)
+    const anilistBannerUrl = ref(null)
     const coverSrc = computed(() => offlineCoverUrl.value || anime.value?.image || '')
+    // offline cover → AniList banner → DB thumbnail
+    const playerPlaceholderSrc = computed(
+        () => offlineCoverUrl.value || anilistBannerUrl.value || anime.value?.image || '',
+    )
 
     function revokeOfflineCover() {
         offlineCoverRevoke.value?.()
         offlineCoverRevoke.value = null
         offlineCoverUrl.value = null
+    }
+
+    function hydrateAnilistBanner(anilistId, refId) {
+        anilistBannerUrl.value = null
+        if (!anilistId) return
+        fetchAnilistMedia(anilistId).then((media) => {
+            if (String(route.params.id) === String(refId)) {
+                anilistBannerUrl.value = media?.bannerImage || null
+            }
+        })
     }
 
     async function refreshOfflineEpisodeList() {
@@ -763,6 +778,7 @@ export function useAnimeDetailPage() {
         lastWatchedData.value = null
         showContinuePrompt.value = false
         allWatchProgress.value = {}
+        anilistBannerUrl.value = null
         revokeOfflinePlayback()
         revokeOfflineThumbnails()
         revokeOfflineCover()
@@ -792,6 +808,7 @@ export function useAnimeDetailPage() {
             anime.value = { ...res, episodes: {} }
             isFavorite.value = res.isFavorite
             pageTitle.value = `${res.title} | ${appConfig.siteName}`
+            hydrateAnilistBanner(res.anilistId, refId)
             loadWatchHistory()
             refreshOfflineEpisodeList().catch((err) => console.error('Offline episode list refresh failed:', err))
             if (!res.videoId) return
@@ -868,6 +885,7 @@ export function useAnimeDetailPage() {
         isOfflineView,
         coverSrc,
         offlineCoverUrl,
+        playerPlaceholderSrc,
 
         // Player
         videoPlayer,
