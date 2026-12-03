@@ -355,22 +355,25 @@ onUnmounted(() => {
                             </button>
 
                             <!-- Dropdown content -->
-                            <transition name="dropdown">
-                                <div v-if="openDropdown === friend.id" class="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-gray-950 rounded-xl shadow-xl border border-black/5 dark:border-white/10 py-1 z-10">
-                                    <button @click="openConfirmModal(friend, 'friendProfile')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10">
-                                        <span class="material-symbols-rounded text-lg">analytics</span>
+                            <Transition name="menu-pop">
+                                <div
+                                    v-if="openDropdown === friend.id"
+                                    class="absolute right-0 top-full z-10 mt-1 w-48 origin-top-right rounded-xl border border-black/5 bg-white py-1 shadow-xl dark:border-white/10 dark:bg-gray-950"
+                                >
+                                    <button @click="openConfirmModal(friend, 'friendProfile')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10">
+                                        <span class="material-symbols-rounded text-[20px]">analytics</span>
                                         查看好友
                                     </button>
-                                    <button @click="openConfirmModal(friend, 'delete')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10">
-                                        <span class="material-symbols-rounded text-lg">person_remove</span>
+                                    <button @click="openConfirmModal(friend, 'delete')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10">
+                                        <span class="material-symbols-rounded text-[20px]">person_remove</span>
                                         移除好友
                                     </button>
-                                    <button @click="openConfirmModal(friend, 'block')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10">
-                                        <span class="material-symbols-rounded text-lg">block</span>
+                                    <button @click="openConfirmModal(friend, 'block')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-500/10 dark:text-red-400">
+                                        <span class="material-symbols-rounded text-[20px]">block</span>
                                         封鎖用戶
                                     </button>
                                 </div>
-                            </transition>
+                            </Transition>
                         </div>
                     </div>
                 </div>
@@ -566,24 +569,5 @@ onUnmounted(() => {
 .panel-card {
     @apply bg-black/[0.02] dark:bg-white/5 rounded-xl ring-1 ring-black/5 dark:ring-white/10
            hover:ring-black/10 dark:hover:ring-white/20 transition-all duration-200;
-}
-
-/* Dropdown animation */
-.dropdown-enter-active {
-    transition: all 0.2s ease-out;
-}
-
-.dropdown-leave-active {
-    transition: all 0.15s ease-in;
-}
-
-.dropdown-enter-from {
-    opacity: 0;
-    transform: translateY(-10px);
-}
-
-.dropdown-leave-to {
-    opacity: 0;
-    transform: translateY(-5px);
 }
 </style>

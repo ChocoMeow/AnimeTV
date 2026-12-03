@@ -219,7 +219,7 @@ watch(
                                             class="icon-label w-full gap-3 px-4 py-2.5 text-left text-gray-700 transition-colors hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10"
                                             @click="closeUserMenu"
                                         >
-                                            <span class="material-symbols-rounded icon-md text-gray-500 dark:text-gray-400">{{ item.icon }}</span>
+                                            <span class="material-symbols-rounded text-[20px] text-gray-500 dark:text-gray-400">{{ item.icon }}</span>
                                             <span class="text-sm font-medium">{{ item.label }}</span>
                                             <span v-if="item.notify && hasIncomingRequests" class="notice-dot ml-auto" />
                                         </NuxtLink>
@@ -234,7 +234,7 @@ watch(
                                             "
                                             @click="item.action()"
                                         >
-                                            <span class="material-symbols-rounded icon-md">{{ item.icon }}</span>
+                                            <span class="material-symbols-rounded text-[20px]">{{ item.icon }}</span>
                                             <span class="text-sm font-medium">{{ item.label }}</span>
                                         </button>
                                     </template>

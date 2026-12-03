@@ -422,7 +422,7 @@ useHead({
     </BaseModal>
 
     <!-- Shortcuts Customization Modal -->
-    <BaseModal :show="showShortcutsModal" title="自訂快捷鍵" icon="keyboard" icon-color="text-gray-500" max-width="max-w-3xl" @close="showShortcutsModal = false">
+    <BaseModal :show="showShortcutsModal" title="自訂快捷鍵" max-width="max-w-3xl" @close="showShortcutsModal = false">
         <div class="space-y-4">
             <div v-if="waitingForKey && editingShortcut" class="mb-4 p-4 bg-black/5 dark:bg-white/10 rounded-xl">
                 <p class="text-sm text-gray-700 dark:text-gray-300 font-medium">

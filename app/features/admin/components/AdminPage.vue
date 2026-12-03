@@ -528,7 +528,6 @@ const {
     <BaseModal
         :show="showFieldSettings"
         title="欄位設定"
-        icon="settings"
         max-width="max-w-lg"
         @close="showFieldSettings = false"
     >
