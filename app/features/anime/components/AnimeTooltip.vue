@@ -1,5 +1,11 @@
 <script setup>
-import { resolveEpisodeLabel, youtubeTrailerEmbedUrl } from '../utils/anilistMedia'
+import { formatNextAiring, formatTimeSpan, formatViews } from '#shared/utils/format'
+import {
+    resolveAnilistFormat,
+    resolveAnilistStatus,
+    resolveEpisodeLabel,
+    youtubeTrailerEmbedUrl,
+} from '../utils/anilistMedia'
 
 const props = defineProps({
     hoveredAnime: { type: [String, Number], default: null },
@@ -40,6 +46,22 @@ const episodeLabel = computed(() => {
     if (!d) return null
     return resolveEpisodeLabel(d.episodeCount, al.value?.episodes, d.episodes)
 })
+const statusMeta = computed(() => resolveAnilistStatus(al.value?.status))
+const nextAiringLabel = computed(() => formatNextAiring(al.value?.nextAiring))
+const formatMeta = computed(() => resolveAnilistFormat(al.value?.format))
+/** AniList duration is minutes */
+const durationLabel = computed(() => {
+    const mins = Number(al.value?.duration)
+    return mins > 0 ? formatTimeSpan(mins * 60) || null : null
+})
+const STATUS_TEXT = {
+    releasing: 'text-emerald-700 dark:text-emerald-300',
+    finished: 'text-gray-900 dark:text-white',
+    upcoming: 'text-blue-700 dark:text-blue-300',
+    hiatus: 'text-amber-800 dark:text-amber-300',
+    cancelled: 'text-red-700 dark:text-red-300',
+}
+const statusTextClass = computed(() => STATUS_TEXT[statusMeta.value?.tone] || STATUS_TEXT.finished)
 const chipTags = computed(() => (props.animeDetails?.tags || []).slice(0, 6))
 const metaRows = computed(() => {
     const d = props.animeDetails
@@ -177,11 +199,37 @@ async function toggleFavorite(event) {
                                 loading="eager"
                                 icon-class="text-3xl"
                             />
-                            <div class="min-w-0 flex-1 pt-0.5" :class="heroMode ? 'pr-1' : 'pr-8'">
+                            <div class="tooltip-info" :class="heroMode ? 'pr-1' : 'pr-8'">
                                 <h3 class="title-text">{{ animeDetails.title || '載入中…' }}</h3>
-                                <div class="mt-2 space-y-1.5 text-xs sm:text-sm">
-                                    <div v-if="animeDetails.userRating?.score" class="stat">
-                                        <span class="material-symbols-rounded text-yellow-400">star</span>
+                                <p
+                                    v-if="statusMeta || nextAiringLabel"
+                                    class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-snug sm:text-xs"
+                                >
+                                    <span
+                                        v-if="statusMeta"
+                                        class="font-semibold"
+                                        :class="statusTextClass"
+                                    >{{ statusMeta.label }}</span>
+                                    <span
+                                        v-if="statusMeta && nextAiringLabel"
+                                        class="text-black/25 dark:text-white/30"
+                                        aria-hidden="true"
+                                    >·</span>
+                                    <span
+                                        v-if="nextAiringLabel"
+                                        class="min-w-0 truncate font-medium tabular-nums text-gray-900 dark:text-white"
+                                    >{{ nextAiringLabel }}</span>
+                                </p>
+                                <p
+                                    v-else-if="loading && animeDetails.anilistId"
+                                    class="mt-0.5"
+                                    aria-hidden="true"
+                                >
+                                    <span class="skel skel-airing inline-block" />
+                                </p>
+                                <div class="stat-row">
+                                    <div v-if="animeDetails.userRating?.score" class="stat stat-rating">
+                                        <span class="material-symbols-rounded">star</span>
                                         <span class="stat-value">{{ animeDetails.userRating.score }}</span>
                                         <span v-if="animeDetails.userRating.votes" class="stat-label">
                                             ({{ formatViews(animeDetails.userRating.votes) }})
@@ -195,7 +243,16 @@ async function toggleFavorite(event) {
                                         <span class="material-symbols-rounded">movie</span>
                                         <span>{{ episodeLabel }}</span>
                                     </div>
+                                    <div v-if="formatMeta" class="stat">
+                                        <span class="material-symbols-rounded">{{ formatMeta.icon }}</span>
+                                        <span>{{ formatMeta.label }}</span>
+                                    </div>
+                                    <div v-if="durationLabel" class="stat">
+                                        <span class="material-symbols-rounded">schedule</span>
+                                        <span>{{ durationLabel }}</span>
+                                    </div>
                                     <template v-if="loading && !animeDetails.userRating?.score && animeDetails.views == null">
+                                        <span class="skel skel-stat" />
                                         <span class="skel skel-stat" />
                                         <span class="skel skel-stat" />
                                     </template>
@@ -365,20 +422,36 @@ async function toggleFavorite(event) {
 .tooltip-body.has-hero { padding-top: 0.35rem; }
 
 .tooltip-cover {
+    /* Fixed poster size — never stretches with title/stats */
     width: 5rem;
-    aspect-ratio: 2 / 3;
+    height: 7.5rem; /* 5rem × 3/2 */
     flex-shrink: 0;
-    align-self: flex-start;
     border-radius: 0.75rem;
     overflow: hidden;
     box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.2);
 }
 
-.title-text { @apply line-clamp-2 pr-1 text-base font-bold text-gray-900 dark:text-white sm:text-[1.05rem]; }
-.stat { @apply flex items-center leading-none gap-2 text-gray-600 dark:text-gray-300; }
-.stat .material-symbols-rounded { font-size: 1.25em; }
-.stat-value { @apply font-bold text-gray-900 dark:text-white; }
-.stat-label { @apply text-[10px] text-gray-500 dark:text-gray-400; }
+.title-text {
+    @apply line-clamp-2 pr-1 text-base font-bold leading-snug text-gray-900 dark:text-white sm:text-[1.05rem];
+}
+/* Top-aligned: title starts level with the cover's top edge; rows stack naturally below */
+.tooltip-info { @apply flex min-w-0 flex-1 flex-col; margin-top: -0.2rem; /* cancels the title's line-height padding so glyphs sit flush with the cover top */ }
+
+.stat-row {
+    @apply mt-2 flex flex-wrap items-center gap-1.5;
+}
+.stat {
+    @apply inline-flex items-center gap-1 rounded-full bg-black/5 px-2 py-1 text-xs font-medium leading-none text-black dark:bg-white/10 dark:text-white;
+}
+.stat .material-symbols-rounded { font-size: 1.1rem; line-height: 1; }
+.stat-rating { @apply bg-amber-400/15; }
+.stat-rating .material-symbols-rounded {
+    @apply text-amber-500 dark:text-amber-400;
+    font-variation-settings: 'FILL' 1; /* filled star (needs the variable font) */
+}
+.stat-value { @apply font-bold text-black dark:text-white; }
+.stat-label { @apply text-[10px] font-normal opacity-60; }
+
 .desc { @apply line-clamp-3 text-xs text-gray-700 dark:text-gray-300 sm:text-sm; }
 .meta-grid { @apply space-y-1 text-xs; }
 .meta-row { @apply flex gap-2; }
@@ -397,9 +470,10 @@ async function toggleFavorite(event) {
 }
 
 .skel { @apply animate-pulse rounded bg-black/5 dark:bg-white/10; }
-.skel-stat { @apply h-4 w-14; }
+.skel-stat { @apply h-6 w-16 rounded-full; }
 .skel-line { @apply h-3 w-full; }
 .skel-tag { @apply h-5 w-12 rounded-full; }
+.skel-airing { @apply h-3.5 w-36; }
 
 .tooltip-arrow { position: absolute; width: 0; height: 0; }
 .tooltip-top .tooltip-arrow {

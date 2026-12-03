@@ -5,10 +5,18 @@ const MEDIA_QUERY = `
 query ($id: Int) {
   Media(id: $id, type: ANIME) {
     id
+    status
+    format
+    duration
     episodes
     bannerImage
     coverImage { extraLarge large medium }
     trailer { id site thumbnail }
+    nextAiringEpisode {
+      episode
+      airingAt
+      timeUntilAiring
+    }
   }
 }
 `
@@ -16,11 +24,43 @@ query ($id: Int) {
 const cache = new Map()
 const inflight = new Map()
 
+const STATUS_META = {
+    RELEASING: { label: '連載中', tone: 'releasing' },
+    FINISHED: { label: '已完結', tone: 'finished' },
+    NOT_YET_RELEASED: { label: '即將上映', tone: 'upcoming' },
+    HIATUS: { label: '暫停中', tone: 'hiatus' },
+    CANCELLED: { label: '已取消', tone: 'cancelled' },
+}
+
+const FORMAT_META = {
+    TV: { label: 'TV', icon: 'tv' },
+    TV_SHORT: { label: 'TV Short', icon: 'tv' },
+    MOVIE: { label: 'Movie', icon: 'theaters' },
+    SPECIAL: { label: 'Special', icon: 'auto_awesome' },
+    OVA: { label: 'OVA', icon: 'video_library' },
+    ONA: { label: 'ONA', icon: 'language' },
+    MUSIC: { label: 'Music', icon: 'music_note' },
+}
+
 function youtubeTrailerId(trailer) {
     if (!trailer?.id) return null
     const site = String(trailer.site || '').toLowerCase()
     if (site && site !== 'youtube') return null
     return String(trailer.id)
+}
+
+/** AniList broadcast status → zh label + tone key for UI. */
+export function resolveAnilistStatus(status) {
+    return STATUS_META[status] || null
+}
+
+/** AniList media format → `{ label, icon }` for UI pills. */
+export function resolveAnilistFormat(format) {
+    if (!format) return null
+    return FORMAT_META[format] || {
+        label: String(format).replaceAll('_', ' '),
+        icon: 'category',
+    }
 }
 
 /** AniList total-episode label when DB/list has no count. */
@@ -55,7 +95,12 @@ export function youtubeTrailerEmbedUrl(videoId) {
 export async function fetchAnilistMedia(anilistId) {
     const id = Number(anilistId)
     if (!Number.isFinite(id) || id <= 0) return null
-    if (cache.has(id)) return cache.get(id)
+    if (cache.has(id)) {
+        const hit = cache.get(id)
+        // Drop older-session cache entries missing newer enrich fields
+        if (hit && 'duration' in hit) return hit
+        cache.delete(id)
+    }
     if (inflight.has(id)) return inflight.get(id)
 
     const request = (async () => {
@@ -71,14 +116,25 @@ export async function fetchAnilistMedia(anilistId) {
 
             const trailerId = youtubeTrailerId(media.trailer)
             const cover = media.coverImage
+            const next = media.nextAiringEpisode || null
             const normalized = {
                 id: media.id,
+                status: media.status || null,
+                format: media.format || null,
+                duration: media.duration ?? null,
                 episodes: media.episodes ?? null,
                 bannerImage: media.bannerImage || null,
                 coverImage: cover?.extraLarge || cover?.large || cover?.medium || null,
                 trailerId,
                 trailerThumb: media.trailer?.thumbnail
                     || (trailerId ? `https://i.ytimg.com/vi/${trailerId}/hqdefault.jpg` : null),
+                nextAiring: next
+                    ? {
+                        episode: next.episode ?? null,
+                        airingAt: next.airingAt ?? null,
+                        timeUntilAiring: next.timeUntilAiring ?? null,
+                    }
+                    : null,
             }
             cache.set(id, normalized)
             return normalized
