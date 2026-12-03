@@ -151,6 +151,15 @@
         @apply inline-flex items-center gap-2 leading-none;
     }
 
+    /* Friend-request / notice indicators */
+    .notice-dot {
+        @apply size-2 shrink-0 rounded-full bg-blue-500;
+    }
+
+    .notice-dot--corner {
+        @apply pointer-events-none absolute -right-0.5 -top-0.5 z-10 size-2.5 border-2 border-white dark:border-gray-950;
+    }
+
     /* Plain font-size only — avoid @apply text-* (those also set line-height). */
     .icon-sm {
         font-size: 1rem;

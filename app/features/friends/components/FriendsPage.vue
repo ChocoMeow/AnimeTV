@@ -34,7 +34,7 @@ const tabs = computed(() => [
         labelShort: '請求',
         icon: 'person_add',
         badge: incomingRequests.value.length,
-        badgeColor: 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400',
+        badgeColor: 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400',
     },
     {
         id: 'search',
@@ -306,7 +306,7 @@ onUnmounted(() => {
                 <span class="md:hidden">{{ tab.labelShort }}</span>
                 <span
                     v-if="tab.badge && tab.badge > 0"
-                    :class="['ml-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full', activeTab === tab.id ? 'bg-white/20 dark:bg-black/10' : tab.badgeColor]"
+                    :class="['inline-flex h-4 min-w-4 items-center justify-center px-1 text-[10px] font-bold leading-none rounded-full', activeTab === tab.id ? 'bg-white/20 dark:bg-black/10' : tab.badgeColor]"
                 >
                     {{ tab.badge }}
                 </span>

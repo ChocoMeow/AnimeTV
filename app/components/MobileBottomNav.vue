@@ -5,6 +5,7 @@ const { isIncognito } = useIncognitoMode()
 
 const route = useRoute()
 const user = useSupabaseUser()
+const { hasIncomingRequests } = useFriends()
 const headerHiddenMobile = useState('app-mobile-header-hidden', () => false)
 const showMobilePwaNav = useState('app-show-mobile-pwa-nav', () => false)
 
@@ -128,6 +129,7 @@ function itemColorClass(active) {
                             v-if="item.id === 'profile'"
                             v-bind="userAvatar"
                             class="h-[30px] w-[30px] shrink-0 text-[11px]"
+                            :dot="hasIncomingRequests"
                             :img-class="isIncognito ? 'ring-2 ring-amber-500' : isItemActive(item) ? 'ring-2 ring-white' : 'ring-1 ring-white/30'"
                         />
 

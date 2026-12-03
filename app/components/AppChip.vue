@@ -49,7 +49,7 @@ const isStatic = computed(() => !props.to && props.as === 'div')
             class="material-symbols-rounded text-lg"
             aria-hidden="true"
         >{{ icon }}</span>
-        <span v-if="$slots.default" class="leading-none"><slot /></span>
+        <span v-if="$slots.default" class="inline-flex items-center gap-1 leading-none"><slot /></span>
     </component>
 </template>
 

@@ -26,8 +26,16 @@ const liveStatus = (status, lastSeen) => {
     return status || 'offline'
 }
 
+const hasIncomingRequests = computed(() => {
+    const uid = globalState.currentUserId.value
+    return !!uid && globalState.pendingRequests.value.some((r) => r.requester_id !== uid)
+})
+
+/** Pass a user id, or omit to use the signed-in Supabase user (`sub` / `id`). */
 export const useFriends = (userId) => {
     const supabase = useSupabaseClient()
+    const user = useSupabaseUser()
+    const resolveFromAuth = userId === undefined
 
     // Use global shared state
     const friends = globalState.friends
@@ -37,8 +45,8 @@ export const useFriends = (userId) => {
 
     // Computed user ID
     const userIdRef = computed(() => {
-        const id = toValue(userId)
-        return id || null
+        if (!resolveFromAuth) return toValue(userId) || null
+        return user.value?.sub || user.value?.id || null
     })
 
     // Fetch friends with status using RPC function
@@ -448,7 +456,8 @@ export const useFriends = (userId) => {
                     subscribeToFriendUpdates()
                     subscribeToStatusUpdates()
                 }
-            } else if (!newUserId) {
+            } else if (!newUserId && oldUserId) {
+                // Ignore immediate null from callers whose id is still loading
                 unsubscribe()
                 friends.value = []
                 pendingRequests.value = []
@@ -474,6 +483,7 @@ export const useFriends = (userId) => {
     return {
         friends: readonly(friends),
         pendingRequests: readonly(pendingRequests),
+        hasIncomingRequests,
         loading: readonly(loading),
         error: readonly(error),
         fetchFriends,

@@ -8,6 +8,7 @@ const { clear: clearOfflineAuthFlag } = useOfflineAuthCache()
 const { userSettings } = useUserSettings()
 const { isAdmin, clearAdmin } = useAdmin()
 const { isNarrow } = useMobile()
+const { hasIncomingRequests } = useFriends()
 
 const loading = ref(true)
 const historyPreview = ref([])
@@ -29,7 +30,7 @@ const NAV_LINK_CLASS =
 const NAV_ITEMS = [
     { to: '/profile', icon: 'person', label: '個人資料' },
     { to: '/settings', icon: 'settings', label: '帳號設定' },
-    { to: '/friends', icon: 'group', label: '我的好友' },
+    { to: '/friends', icon: 'group', label: '我的好友', notify: true },
     { to: '/offline-downloads', icon: 'download_for_offline', label: '下載管理' },
     { to: '/admin', icon: 'admin_panel_settings', label: '管理後台', adminOnly: true },
 ]
@@ -116,7 +117,8 @@ useHead({ title: `帳戶 | ${appConfig.siteName}` })
                         :src="avatarUrl"
                         :name="displayName"
                         :max-initials="2"
-                        class="h-16 w-16 shrink-0 text-xl"
+                        :dot="hasIncomingRequests"
+                        class="h-16 w-16 text-xl"
                         img-class="ring-2 ring-black/5 dark:ring-white/10"
                     />
                     <div class="min-w-0 flex-1">
@@ -213,6 +215,7 @@ useHead({ title: `帳戶 | ${appConfig.siteName}` })
                 <NuxtLink v-for="item in navItems" :key="item.to" :to="item.to" :class="NAV_LINK_CLASS">
                     <span class="material-symbols-rounded text-xl text-gray-500 dark:text-gray-400">{{ item.icon }}</span>
                     <span class="flex-1 text-sm font-medium">{{ item.label }}</span>
+                    <span v-if="item.notify && hasIncomingRequests" class="notice-dot" />
                     <span class="material-symbols-rounded text-xl text-gray-400">chevron_right</span>
                 </NuxtLink>
             </section>

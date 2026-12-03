@@ -11,6 +11,7 @@ const route = useRoute()
 const client = useSupabaseClient()
 const user = useSupabaseUser()
 const { clear: clearOfflineAuthFlag } = useOfflineAuthCache()
+const { hasIncomingRequests } = useFriends()
 const userAvatar = computed(() => ({
     src: user.value?.user_metadata?.avatar_url,
     name: user.value?.user_metadata?.name || 'User',
@@ -25,7 +26,7 @@ let lastScrollY = 0
 const menuItems = [
     { to: '/history', icon: 'history', label: '觀看紀錄' },
     { to: '/favorites', icon: 'bookmark_added', label: '我的收藏' },
-    { to: '/friends', icon: 'group', label: '我的好友' },
+    { to: '/friends', icon: 'group', label: '我的好友', notify: true },
     { to: '/offline-downloads', icon: 'download_for_offline', label: '下載管理' },
     { to: '/settings', icon: 'settings', label: '帳號設定' },
     { to: '/admin', icon: 'admin_panel_settings', label: '管理後台', adminOnly: true },
@@ -178,6 +179,7 @@ watch(
                             <UserAvatar
                                 v-bind="userAvatar"
                                 class="h-8 w-8 text-xs"
+                                :dot="hasIncomingRequests"
                                 :img-class="isIncognito ? 'border-2 border-amber-500/70 dark:border-amber-400/70' : 'border-2 border-black/10 dark:border-white/10'"
                             />
                         </button>
@@ -219,6 +221,7 @@ watch(
                                         >
                                             <span class="material-symbols-rounded icon-md text-gray-500 dark:text-gray-400">{{ item.icon }}</span>
                                             <span class="text-sm font-medium">{{ item.label }}</span>
+                                            <span v-if="item.notify && hasIncomingRequests" class="notice-dot ml-auto" />
                                         </NuxtLink>
                                         <button
                                             v-else-if="item.action"
@@ -264,10 +267,11 @@ watch(
                     <button
                         v-if="user && !showMobilePwaNav"
                         type="button"
-                        class="flex items-center justify-center rounded-full p-2 hover:bg-black/5 dark:hover:bg-white/10"
+                        class="relative flex items-center justify-center rounded-full p-2 hover:bg-black/5 dark:hover:bg-white/10"
                         @click="mobileMenuOpen = !mobileMenuOpen"
                     >
                         <span class="material-symbols-rounded icon-md text-gray-700 dark:text-gray-200">{{ mobileMenuOpen ? 'close' : 'menu' }}</span>
+                        <span v-if="hasIncomingRequests && !mobileMenuOpen" class="notice-dot notice-dot--corner" />
                     </button>
                 </div>
             </div>
@@ -304,6 +308,7 @@ watch(
                                 <NuxtLink v-if="item.to" :to="item.to" class="icon-label text-sm px-3 py-2.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 gap-3">
                                     <span class="material-symbols-rounded text-gray-500 dark:text-gray-400 text-xl">{{ item.icon }}</span>
                                     <span>{{ item.label }}</span>
+                                    <span v-if="item.notify && hasIncomingRequests" class="notice-dot ml-auto" />
                                 </NuxtLink>
                                 <button
                                     v-else-if="item.action"
