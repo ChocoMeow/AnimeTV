@@ -17,7 +17,6 @@ const {
     isOfflineView,
     coverSrc,
     offlineCoverUrl,
-    playerPlaceholderSrc,
     videoPlayer,
     isTheaterMode,
     episodeLoading,
@@ -99,13 +98,13 @@ const {
                 <div :class="isTheaterMode ? 'space-y-4 lg:space-y-0 min-w-0 lg:contents' : 'flex-1 min-w-0 lg:w-[75%] space-y-4'">
                     <!-- Video Player -->
                     <section aria-label="Video player" :class="isTheaterMode ? 'lg:col-span-2' : ''">
-                        <!-- No episode: AniList banner (or DB cover) behind play prompt -->
+                        <!-- No episode: cover behind play prompt -->
                         <div
-                            v-if="!selectedEpisode && playerPlaceholderSrc"
+                            v-if="!selectedEpisode && coverSrc"
                             class="relative aspect-video overflow-hidden rounded-xl bg-gray-900 dark:bg-gray-950"
                         >
                             <AppImage
-                                :src="playerPlaceholderSrc"
+                                :src="coverSrc"
                                 alt=""
                                 class="absolute inset-0"
                                 img-class="object-cover object-center blur-[2px]"
