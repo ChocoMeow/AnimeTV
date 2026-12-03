@@ -1,5 +1,5 @@
 <script setup>
-import { youtubeTrailerEmbedUrl } from '../utils/anilistMedia'
+import { resolveEpisodeLabel, youtubeTrailerEmbedUrl } from '../utils/anilistMedia'
 
 const props = defineProps({
     hoveredAnime: { type: [String, Number], default: null },
@@ -38,7 +38,7 @@ const heroMode = computed(() => {
 const episodeLabel = computed(() => {
     const d = props.animeDetails
     if (!d) return null
-    return d.episodeCount ?? al.value?.episodes ?? (Object.keys(d.episodes || {}).length || null)
+    return resolveEpisodeLabel(d.episodeCount, al.value?.episodes, d.episodes)
 })
 const chipTags = computed(() => (props.animeDetails?.tags || []).slice(0, 6))
 const metaRows = computed(() => {
@@ -179,20 +179,20 @@ async function toggleFavorite(event) {
                             />
                             <div class="min-w-0 flex-1 pt-0.5" :class="heroMode ? 'pr-1' : 'pr-8'">
                                 <h3 class="title-text">{{ animeDetails.title || '載入中…' }}</h3>
-                                <div class="mt-2 space-y-1 text-xs sm:text-sm">
+                                <div class="mt-2 space-y-1.5 text-xs sm:text-sm">
                                     <div v-if="animeDetails.userRating?.score" class="stat">
-                                        <span class="material-symbols-rounded text-sm text-yellow-400">star</span>
+                                        <span class="material-symbols-rounded text-yellow-400">star</span>
                                         <span class="stat-value">{{ animeDetails.userRating.score }}</span>
                                         <span v-if="animeDetails.userRating.votes" class="stat-label">
                                             ({{ formatViews(animeDetails.userRating.votes) }})
                                         </span>
                                     </div>
                                     <div v-if="animeDetails.views != null" class="stat">
-                                        <span class="material-symbols-rounded text-sm">visibility</span>
+                                        <span class="material-symbols-rounded">visibility</span>
                                         <span>{{ formatViews(animeDetails.views) }}</span>
                                     </div>
                                     <div v-if="episodeLabel" class="stat">
-                                        <span class="material-symbols-rounded text-sm">movie</span>
+                                        <span class="material-symbols-rounded">movie</span>
                                         <span>{{ episodeLabel }}</span>
                                     </div>
                                     <template v-if="loading && !animeDetails.userRating?.score && animeDetails.views == null">
@@ -375,7 +375,8 @@ async function toggleFavorite(event) {
 }
 
 .title-text { @apply line-clamp-2 pr-1 text-base font-bold text-gray-900 dark:text-white sm:text-[1.05rem]; }
-.stat { @apply flex items-center gap-2 text-gray-600 dark:text-gray-300; }
+.stat { @apply flex items-center leading-none gap-2 text-gray-600 dark:text-gray-300; }
+.stat .material-symbols-rounded { font-size: 1.25em; }
 .stat-value { @apply font-bold text-gray-900 dark:text-white; }
 .stat-label { @apply text-[10px] text-gray-500 dark:text-gray-400; }
 .desc { @apply line-clamp-3 text-xs text-gray-700 dark:text-gray-300 sm:text-sm; }

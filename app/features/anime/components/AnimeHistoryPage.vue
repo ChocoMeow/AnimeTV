@@ -422,15 +422,15 @@ useHead({
                                     </h3>
 
                                     <div class="space-y-1 text-sm text-gray-600 dark:text-gray-400 mb-3">
-                                        <p class="flex items-center gap-2">
+                                        <p class="flex items-center gap-2 leading-none">
                                             <span class="material-symbols-rounded text-xs">play_circle</span>
                                             上次觀看：第 {{ item.episode_number }} 集
                                         </p>
-                                        <p class="flex items-center gap-2">
+                                        <p class="flex items-center gap-2 leading-none">
                                             <span class="material-symbols-rounded text-xs">schedule</span>
                                             {{ formatClock(item.updated_at) }}
                                         </p>
-                                        <p v-if="item.playback_time" class="flex items-center gap-2">
+                                        <p v-if="item.playback_time" class="flex items-center gap-2 leading-none">
                                             <span class="material-symbols-rounded text-xs">timer</span>
                                             觀看 {{ formatDuration(item.playback_time) }} / {{ formatDuration(item.video_duration) }}
                                         </p>

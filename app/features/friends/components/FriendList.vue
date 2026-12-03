@@ -83,11 +83,11 @@ onBeforeUnmount(() => {
         >
             <button
                 type="button"
-                class="shrink-0 rounded-l-lg bg-white p-2 ring-1 ring-black/10 transition-[box-shadow] hover:ring-black/20 dark:bg-gray-950 dark:ring-white/15 dark:hover:ring-white/25"
+                class="inline-flex shrink-0 items-center justify-center rounded-l-lg bg-white px-3 py-4 ring-1 ring-black/10 transition-[box-shadow] hover:ring-black/20 dark:bg-gray-950 dark:ring-white/15 dark:hover:ring-white/25"
                 title="關閉好友列表"
                 @click="isOpen = false"
             >
-                <span class="material-symbols-rounded text-lg text-gray-600 dark:text-gray-300">chevron_right</span>
+                <span class="material-symbols-rounded text-xl text-gray-600 dark:text-gray-300">chevron_right</span>
             </button>
             <div class="flex h-full w-80 flex-col border-l border-black/10 bg-white pt-16 shadow-2xl dark:border-white/10 dark:bg-gray-950">
                 <div class="flex-1 overflow-y-auto p-3 pt-6">
@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
                 <button
                     v-if="showToggle"
                     type="button"
-                    class="flex rounded-full bg-white p-2.5 shadow-md ring-1 ring-black/10 hover:ring-black/20 dark:bg-gray-950 dark:ring-white/15 dark:hover:ring-white/25"
+                    class="inline-flex items-center justify-center rounded-full bg-white px-3 py-4 shadow-md ring-1 ring-black/10 hover:ring-black/20 dark:bg-gray-950 dark:ring-white/15 dark:hover:ring-white/25"
                     title="顯示好友列表"
                     @click="isOpen = true"
                 >

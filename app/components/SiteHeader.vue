@@ -142,10 +142,10 @@ watch(
                     <div v-if="user && !searchModalOpen" class="w-full max-w-xl">
                         <button
                             type="button"
-                            class="group relative flex w-full items-center gap-2 rounded-full bg-black/5 px-4 py-2 text-left text-sm text-gray-500 outline-none transition-colors hover:bg-black/8 focus-visible:ring-2 focus-visible:ring-black/20 dark:bg-white/10 dark:text-gray-400 dark:hover:bg-white/15 dark:focus-visible:ring-white/20"
+                            class="icon-label group relative w-full gap-2 rounded-full bg-black/5 px-4 py-2 text-left text-sm text-gray-500 outline-none transition-colors hover:bg-black/8 focus-visible:ring-2 focus-visible:ring-black/20 dark:bg-white/10 dark:text-gray-400 dark:hover:bg-white/15 dark:focus-visible:ring-white/20"
                             @click="openSearch"
                         >
-                            <span class="material-symbols-rounded text-[18px] leading-none text-gray-400">search</span>
+                            <span class="material-symbols-rounded text-[18px] text-gray-400">search</span>
                             <span class="flex-1">搜尋動漫...</span>
                         </button>
                     </div>
@@ -156,12 +156,12 @@ watch(
                     <button
                         v-if="pwaNeedRefresh"
                         type="button"
-                        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-green-600 transition-colors hover:bg-green-500/10 dark:text-green-400 dark:hover:bg-green-400/15"
+                        class="icon-label gap-1.5 rounded-full px-3 py-1.5 text-sm text-green-600 transition-colors hover:bg-green-500/10 dark:text-green-400 dark:hover:bg-green-400/15"
                         title="有新版本，點擊更新"
                         aria-label="更新網站"
                         @click="applyPwaUpdate"
                     >
-                        <span class="material-symbols-rounded text-[18px] leading-none">download</span>
+                        <span class="material-symbols-rounded text-[18px]">download</span>
                         <span>新更新</span>
                     </button>
 
@@ -204,7 +204,7 @@ watch(
                                                 {{ isIncognito ? '無痕模式進行中' : '查看觀看統計' }}
                                             </p>
                                         </div>
-                                        <span class="material-symbols-rounded shrink-0 text-xl text-gray-400 dark:text-gray-500" aria-hidden="true">chevron_right</span>
+                                        <span class="material-symbols-rounded text-xl text-gray-400 dark:text-gray-500" aria-hidden="true">chevron_right</span>
                                     </div>
                                 </NuxtLink>
 
@@ -214,16 +214,16 @@ watch(
                                         <NuxtLink
                                             v-if="item.to"
                                             :to="item.to"
-                                            class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-gray-700 transition-colors hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10"
+                                            class="icon-label w-full gap-3 px-4 py-2.5 text-left text-gray-700 transition-colors hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10"
                                             @click="closeUserMenu"
                                         >
-                                            <span class="material-symbols-rounded text-gray-500 dark:text-gray-400">{{ item.icon }}</span>
+                                            <span class="material-symbols-rounded icon-md text-gray-500 dark:text-gray-400">{{ item.icon }}</span>
                                             <span class="text-sm font-medium">{{ item.label }}</span>
                                         </NuxtLink>
                                         <button
                                             v-else-if="item.action"
                                             type="button"
-                                            class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors"
+                                            class="icon-label w-full gap-3 px-4 py-2.5 text-left transition-colors"
                                             :class="
                                                 item.variant === 'danger'
                                                     ? 'text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20'
@@ -231,7 +231,7 @@ watch(
                                             "
                                             @click="item.action()"
                                         >
-                                            <span class="material-symbols-rounded">{{ item.icon }}</span>
+                                            <span class="material-symbols-rounded icon-md">{{ item.icon }}</span>
                                             <span class="text-sm font-medium">{{ item.label }}</span>
                                         </button>
                                     </template>
@@ -251,7 +251,7 @@ watch(
                         aria-label="更新網站"
                         @click="applyPwaUpdate"
                     >
-                        <span class="material-symbols-rounded text-green-600 dark:text-green-400">download</span>
+                        <span class="material-symbols-rounded icon-md text-green-600 dark:text-green-400">download</span>
                     </button>
                     <button
                         v-if="user"
@@ -259,7 +259,7 @@ watch(
                         class="flex items-center justify-center rounded-full p-2 hover:bg-black/5 dark:hover:bg-white/10"
                         @click="openSearch"
                     >
-                        <span class="material-symbols-rounded text-gray-700 dark:text-gray-200">search</span>
+                        <span class="material-symbols-rounded icon-md text-gray-700 dark:text-gray-200">search</span>
                     </button>
                     <button
                         v-if="user && !showMobilePwaNav"
@@ -267,7 +267,7 @@ watch(
                         class="flex items-center justify-center rounded-full p-2 hover:bg-black/5 dark:hover:bg-white/10"
                         @click="mobileMenuOpen = !mobileMenuOpen"
                     >
-                        <span class="material-symbols-rounded text-gray-700 dark:text-gray-200">{{ mobileMenuOpen ? 'close' : 'menu' }}</span>
+                        <span class="material-symbols-rounded icon-md text-gray-700 dark:text-gray-200">{{ mobileMenuOpen ? 'close' : 'menu' }}</span>
                     </button>
                 </div>
             </div>
@@ -295,20 +295,20 @@ watch(
                                     {{ isIncognito ? '無痕模式進行中' : '查看觀看統計' }}
                                 </p>
                             </div>
-                            <span class="material-symbols-rounded text-gray-400 dark:text-gray-500 text-xl shrink-0" aria-hidden="true">chevron_right</span>
+                            <span class="material-symbols-rounded text-gray-400 dark:text-gray-500 text-xl" aria-hidden="true">chevron_right</span>
                         </NuxtLink>
 
                         <nav class="flex flex-col gap-1">
                             <template v-for="item in mobileNavItems" :key="item.to || item.label">
                                 <div v-if="item.dividerBefore" class="border-t border-black/10 dark:border-white/10 my-2" />
-                                <NuxtLink v-if="item.to" :to="item.to" class="text-sm px-3 py-2.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-3">
+                                <NuxtLink v-if="item.to" :to="item.to" class="icon-label text-sm px-3 py-2.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 gap-3">
                                     <span class="material-symbols-rounded text-gray-500 dark:text-gray-400 text-xl">{{ item.icon }}</span>
                                     <span>{{ item.label }}</span>
                                 </NuxtLink>
                                 <button
                                     v-else-if="item.action"
                                     type="button"
-                                    class="text-sm px-3 py-2.5 rounded-lg flex items-center gap-3 text-left"
+                                    class="icon-label text-sm px-3 py-2.5 rounded-lg gap-3 text-left"
                                     :class="
                                         item.variant === 'danger'
                                             ? 'hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400'

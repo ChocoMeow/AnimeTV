@@ -152,9 +152,9 @@ const {
 
                     <!-- Offline Banner -->
                     <div v-if="isOfflineView"
-                        :class="['flex items-center gap-3 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-amber-900 dark:text-amber-100 text-sm', isTheaterMode ? 'lg:col-span-2' : '']"
+                        :class="['icon-label gap-3 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-amber-900 dark:text-amber-100 text-sm', isTheaterMode ? 'lg:col-span-2' : '']"
                         role="status">
-                        <span class="material-symbols-rounded flex-shrink-0 text-xl">wifi_off</span>
+                        <span class="material-symbols-rounded text-xl">wifi_off</span>
                         <p>離線模式：已從本機載入先前快取的動漫資料。請選擇已下載的集數觀看；重新整理前請勿關閉此分頁。</p>
                     </div>
 
@@ -178,7 +178,7 @@ const {
                             <div v-if="!isOfflineView && animeToolbarActions.length" class="flex flex-wrap items-center gap-2 w-full md:w-auto md:flex-shrink-0 md:justify-end">
                                 <button v-for="action in toolbarActionsSplit.primary" :key="action.key"
                                     type="button"
-                                    class="inline-flex items-center gap-1.5 h-10 px-3 bg-black/5 dark:bg-white/10 rounded-full ring-1 ring-black/5 dark:ring-white/10 hover:bg-black/10 dark:hover:bg-white/20 transition-all focus:outline-none"
+                                    class="icon-label gap-1.5 h-10 px-3 bg-black/5 dark:bg-white/10 rounded-full ring-1 ring-black/5 dark:ring-white/10 hover:bg-black/10 dark:hover:bg-white/20 transition-all focus:outline-none"
                                     :aria-label="action.label"
                                     @click="action.run()">
                                     <span class="material-symbols-rounded text-xl" :class="action.iconClass">{{ action.icon }}</span>
@@ -203,11 +203,11 @@ const {
                                                 v-for="action in toolbarActionsSplit.overflow"
                                                 :key="action.key"
                                                 type="button"
-                                                class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-gray-900 hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
+                                                class="icon-label w-full gap-2 px-3 py-2.5 text-left text-sm text-gray-900 hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
                                                 role="menuitem"
                                                 @click="action.run(); showToolbarOverflowMenu = false"
                                             >
-                                                <span class="material-symbols-rounded flex-shrink-0 text-lg" :class="action.iconClass">{{ action.icon }}</span>
+                                                <span class="material-symbols-rounded text-lg" :class="action.iconClass">{{ action.icon }}</span>
                                                 <span>{{ action.label }}</span>
                                             </button>
                                         </div>
@@ -218,17 +218,17 @@ const {
 
                     <!-- Stats -->
                     <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
-                        <div class="flex items-center gap-1.5">
+                        <div class="icon-label gap-1.5">
                             <span class="material-symbols-rounded text-base">visibility</span>
                             <span class="text-gray-900 dark:text-white">{{ formatViews(anime.views) }}</span>
                             <span>觀看</span>
                         </div>
-                        <div class="flex items-center gap-1.5">
+                        <div class="icon-label gap-1.5">
                             <span class="material-symbols-rounded text-base">favorite</span>
                             <span class="text-gray-900 dark:text-white">{{ formatViews(anime.userRating.votes) }}</span>
                             <span>喜歡</span>
                         </div>
-                        <div v-if="anime.userRating?.score" class="flex items-center gap-1.5">
+                        <div v-if="anime.userRating?.score" class="icon-label gap-1.5">
                             <span class="material-symbols-rounded text-base text-yellow-400">star</span>
                             <span class="text-gray-900 dark:text-white">{{ formatRating(anime.userRating.score) }}</span>
                         </div>
@@ -241,7 +241,7 @@ const {
                     <div v-if="anime.tags?.length" class="flex flex-wrap items-center gap-2">
                         <NuxtLink v-for="tag in anime.tags" :key="tag"
                             :to="`/show-all-anime?tags=${encodeURIComponent(tag)}`"
-                            class="px-3 py-1.5 bg-black/5 dark:bg-white/10 rounded-full ring-1 ring-black/5 dark:ring-white/10 text-sm font-medium text-gray-900 dark:text-white hover:bg-black/10 dark:hover:bg-white/20 hover:ring-black/10 dark:hover:ring-white/20 transition-all flex items-center gap-1.5 focus:outline-none">
+                            class="icon-label gap-1.5 px-3 py-1.5 bg-black/5 dark:bg-white/10 rounded-full ring-1 ring-black/5 dark:ring-white/10 text-sm font-medium text-gray-900 dark:text-white hover:bg-black/10 dark:hover:bg-white/20 hover:ring-black/10 dark:hover:ring-white/20 transition-all focus:outline-none">
                             <span class="material-symbols-rounded text-xs">tag</span>
                             {{ tag }}
                         </NuxtLink>
@@ -323,7 +323,7 @@ const {
     <!-- Shortcuts Modal -->
     <LazyBaseDialog v-model="showShortcutsModal" max-width="max-w-2xl">
         <template #header>
-            <div class="flex items-center gap-3">
+            <div class="icon-label gap-3">
                 <span class="material-symbols-rounded text-3xl text-gray-600 dark:text-gray-400">keyboard</span>
                 <h3 class="text-2xl font-bold text-gray-900 dark:text-white">鍵盤快捷鍵</h3>
             </div>

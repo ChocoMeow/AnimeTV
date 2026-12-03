@@ -96,7 +96,7 @@ onUnmounted(() => {
 
             <button
                 type="button"
-                class="pagination-button pagination-nav gap-1"
+                class="pagination-button pagination-nav icon-label gap-1"
                 :class="{ 'pagination-disabled': currentPage === 1 }"
                 :disabled="currentPage === 1"
                 @click="goToPage(currentPage - 1)"
@@ -138,7 +138,7 @@ onUnmounted(() => {
 
             <button
                 type="button"
-                class="pagination-button pagination-nav gap-1"
+                class="pagination-button pagination-nav icon-label gap-1"
                 :class="{ 'pagination-disabled': currentPage === totalPage }"
                 :disabled="currentPage === totalPage"
                 @click="goToPage(currentPage + 1)"
@@ -166,7 +166,7 @@ onUnmounted(() => {
 }
 
 .pagination-icon {
-    @apply inline-flex size-5 shrink-0 items-center justify-center text-[20px] leading-none;
+    @apply inline-flex size-5 items-center justify-center text-[20px];
 }
 
 .pagination-nav {

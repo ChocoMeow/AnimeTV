@@ -47,7 +47,8 @@ const { style: captionStyle, hasCustomPos, patch, resetPos, resetStyle, CAPTION_
 const rowClass =
     'w-full flex items-center px-3.5 py-3.5 sm:py-2.5 text-base sm:text-sm text-left text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors'
 const menuItemClass = `${rowClass} justify-between gap-3`
-const backClass = `${rowClass} gap-1`
+const backClass =
+    'w-full icon-label gap-1 px-3.5 py-3.5 sm:py-2.5 text-base sm:text-sm text-left text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors'
 const mutedClass = 'text-xs text-gray-500 dark:text-white/55'
 const selectedClass = 'bg-black/5 dark:bg-white/10 font-medium'
 const popupClass =
@@ -99,9 +100,9 @@ const Pages = defineComponent({ setup: () => () => pagesSlot?.() })
                             @click.stop="emit('open-page', 'source')"
                         >
                             <span>來源</span>
-                            <span class="inline-flex items-center gap-0.5 leading-none" :class="mutedClass">
+                            <span class="icon-label gap-0.5" :class="mutedClass">
                                 {{ activeServerLabel }}
-                                <span class="material-symbols-rounded text-base leading-none">chevron_right</span>
+                                <span class="material-symbols-rounded text-base">chevron_right</span>
                             </span>
                         </button>
                         <button
@@ -111,23 +112,23 @@ const Pages = defineComponent({ setup: () => () => pagesSlot?.() })
                             @click.stop="emit('open-page', 'captions')"
                         >
                             <span>字幕</span>
-                            <span class="inline-flex items-center gap-0.5 leading-none" :class="mutedClass">
+                            <span class="icon-label gap-0.5" :class="mutedClass">
                                 {{ captionLabel }}
-                                <span class="material-symbols-rounded text-base leading-none">chevron_right</span>
+                                <span class="material-symbols-rounded text-base">chevron_right</span>
                             </span>
                         </button>
                         <button type="button" :class="menuItemClass" @click.stop="emit('open-page', 'speed')">
                             <span>播放速度</span>
-                            <span class="inline-flex items-center gap-0.5 leading-none" :class="mutedClass">
+                            <span class="icon-label gap-0.5" :class="mutedClass">
                                 {{ playbackRate }}x
-                                <span class="material-symbols-rounded text-base leading-none">chevron_right</span>
+                                <span class="material-symbols-rounded text-base">chevron_right</span>
                             </span>
                         </button>
                         <button type="button" :class="menuItemClass" @click.stop="emit('open-page', 'quality')">
                             <span>畫質</span>
-                            <span class="inline-flex items-center gap-0.5 leading-none" :class="mutedClass">
+                            <span class="icon-label gap-0.5" :class="mutedClass">
                                 {{ qualityLabel }}
-                                <span class="material-symbols-rounded text-base leading-none">chevron_right</span>
+                                <span class="material-symbols-rounded text-base">chevron_right</span>
                             </span>
                         </button>
                     </div>
@@ -245,7 +246,7 @@ const Pages = defineComponent({ setup: () => () => pagesSlot?.() })
                     <div class="mx-3.5 my-1.5 border-t border-black/10 dark:border-white/10" />
                     <button type="button" :class="menuItemClass" @click.stop="emit('open-page', 'caption-style')">
                         <span>樣式</span>
-                        <span class="material-symbols-rounded text-base leading-none" :class="mutedClass">chevron_right</span>
+                        <span class="material-symbols-rounded text-base" :class="mutedClass">chevron_right</span>
                     </button>
                 </template>
 

@@ -155,7 +155,7 @@ defineExpose({ loadTrending, tab, scrollEl: scrollRef })
                 v-for="t in TABS"
                 :key="t.id"
                 type="button"
-                class="flex h-9 shrink-0 items-center gap-2.5 rounded-full px-3.5 text-sm transition-colors md:w-full"
+                class="icon-label h-9 shrink-0 gap-2.5 rounded-full px-3.5 text-sm transition-colors md:w-full"
                 :class="
                     tab === t.id
                         ? 'bg-black/[0.06] font-medium text-gray-900 dark:bg-white/10 dark:text-gray-100'

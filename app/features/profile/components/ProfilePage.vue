@@ -201,8 +201,8 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 
                 <!-- Monthly watch time -->
                 <div class="lg:col-span-2 panel-card p-6">
-                    <div class="flex items-center gap-3 mb-1">
-                        <span class="material-symbols-rounded text-gray-600 dark:text-gray-400">bar_chart</span>
+                    <div class="icon-label gap-3 mb-1">
+                        <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">bar_chart</span>
                         <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">近 12 個月</h2>
                     </div>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mb-5">每月累積觀看時間</p>
@@ -243,8 +243,8 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 
                 <!-- Compact 42-day heatmap -->
                 <div class="panel-card p-6">
-                    <div class="flex items-center gap-3 mb-1">
-                        <span class="material-symbols-rounded text-gray-600 dark:text-gray-400">calendar_month</span>
+                    <div class="icon-label gap-3 mb-1">
+                        <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">calendar_month</span>
                         <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">近 42 天</h2>
                     </div>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mb-5">每日觀看時間熱圖</p>
@@ -273,8 +273,8 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
             <!-- ── 4. VIEWING HABITS ── -->
             <div class="panel-card p-6">
                 <div class="flex items-center justify-between mb-1 flex-wrap gap-3">
-                    <div class="flex items-center gap-3">
-                        <span class="material-symbols-rounded text-gray-600 dark:text-gray-400">schedule</span>
+                    <div class="icon-label gap-3">
+                        <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">schedule</span>
                         <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">累積觀看習慣</h2>
                     </div>
                     <div class="flex gap-4 text-sm text-gray-500 dark:text-gray-400">
@@ -339,8 +339,8 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 
             <!-- ── 5. ALL-TIME CONTENT DNA ── -->
             <div class="panel-card p-6 space-y-8">
-                <div class="flex items-center gap-3">
-                    <span class="material-symbols-rounded text-gray-600 dark:text-gray-400">favorite</span>
+                <div class="icon-label gap-3">
+                    <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">favorite</span>
                     <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">全時期喜好</h2>
                 </div>
 
@@ -421,8 +421,8 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
             <!-- ── 6. PERIOD TRENDS ── -->
             <div class="panel-card p-6">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-1">
-                    <div class="flex items-center gap-3">
-                        <span class="material-symbols-rounded text-gray-600 dark:text-gray-400">insights</span>
+                    <div class="icon-label gap-3">
+                        <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">insights</span>
                         <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">區間趨勢</h2>
                     </div>
                     <div class="flex flex-wrap gap-2">
@@ -445,7 +445,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                 <div v-else class="space-y-8">
                     <!-- Time spent bars -->
                     <div>
-                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3 flex items-center gap-2">
+                        <h3 class="icon-label gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">
                             <span class="material-symbols-rounded text-lg">schedule</span>
                             區間內觀看時間
                         </h3>
@@ -474,7 +474,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                     <!-- Genre + Top anime in period (2 col) -->
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                         <div>
-                            <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3 flex items-center gap-2">
+                            <h3 class="icon-label gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">
                                 <span class="material-symbols-rounded text-lg">category</span>
                                 區間內標籤（依觀看作品數）
                             </h3>
@@ -496,7 +496,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                         </div>
 
                         <div>
-                            <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3 flex items-center gap-2">
+                            <h3 class="icon-label gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">
                                 <span class="material-symbols-rounded text-lg">trending_up</span>
                                 區間內觀看時間最多
                             </h3>
@@ -523,7 +523,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 
                     <!-- Studios in period — vertical bar chart, distinct from lifetime thin bars above -->
                     <div v-if="chartData.topStudios.length">
-                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3 flex items-center gap-2">
+                        <h3 class="icon-label gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">
                             <span class="material-symbols-rounded text-lg">apartment</span>
                             區間內製作公司（觀看時間）
                         </h3>
@@ -548,8 +548,8 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 
             <!-- ── 7. DEEP ANALYSIS ── -->
             <div class="panel-card p-6">
-                <div class="flex items-center gap-3 mb-1">
-                    <span class="material-symbols-rounded text-gray-600 dark:text-gray-400">analytics</span>
+                <div class="icon-label gap-3 mb-1">
+                    <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">analytics</span>
                     <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">觀看行為分析</h2>
                 </div>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">你的完成度習慣與跨集數偏好</p>

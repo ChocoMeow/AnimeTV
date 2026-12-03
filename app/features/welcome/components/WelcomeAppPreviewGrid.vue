@@ -80,7 +80,7 @@ const {
             <div class="preview-dots" aria-hidden="true">
                 <span /><span /><span />
             </div>
-            <div class="preview-url" aria-hidden="true">
+            <div class="preview-url icon-label" aria-hidden="true">
                 <span class="material-symbols-rounded text-sm">lock</span>
                 {{ previewDomain }}
             </div>
@@ -90,7 +90,7 @@ const {
                     :key="view.id"
                     type="button"
                     role="tab"
-                    class="preview-tab"
+                    class="preview-tab icon-label"
                     :class="{ 'preview-tab-active': activeView === view.id }"
                     :aria-selected="activeView === view.id"
                     @click="selectView(view.id)"
@@ -133,7 +133,7 @@ const {
                                         </div>
                                         <div class="feature-copy">
                                             <h3 class="feature-title">{{ activeSpotlight.title }}</h3>
-                                            <span class="feature-cta">
+                                            <span class="feature-cta icon-label">
                                                 <span class="play-orb" aria-hidden="true">
                                                     <span class="material-symbols-rounded text-[18px]">play_arrow</span>
                                                 </span>
@@ -162,7 +162,7 @@ const {
                                         <div class="spot-copy">
                                             <span class="spot-index" aria-hidden="true">{{ padIndex(index + 1) }}</span>
                                             <p class="spot-title">{{ item.title }}</p>
-                                            <span class="spot-go">
+                                            <span class="spot-go icon-label">
                                                 觀看
                                                 <span class="material-symbols-rounded text-base" aria-hidden="true">arrow_forward</span>
                                             </span>
@@ -303,17 +303,17 @@ const {
                             <section class="player-info-block" aria-label="Anime information">
                                 <h4 class="player-info-title">{{ demoPlayer.title }}</h4>
                                 <div class="player-stats">
-                                    <div class="player-stat">
+                                    <div class="player-stat icon-label">
                                         <span class="material-symbols-rounded text-base" aria-hidden="true">visibility</span>
                                         <span class="player-stat-value">{{ formatViews(demoPlayer.views) }}</span>
                                         <span>觀看</span>
                                     </div>
-                                    <div class="player-stat">
+                                    <div class="player-stat icon-label">
                                         <span class="material-symbols-rounded text-base" aria-hidden="true">favorite</span>
                                         <span class="player-stat-value">{{ formatViews(demoPlayer.likes) }}</span>
                                         <span>喜歡</span>
                                     </div>
-                                    <div class="player-stat">
+                                    <div class="player-stat icon-label">
                                         <span class="material-symbols-rounded text-base text-yellow-400" aria-hidden="true">star</span>
                                         <span class="player-stat-value">{{ demoPlayer.score }}</span>
                                     </div>
@@ -366,8 +366,8 @@ const {
                                                 <div class="absolute bottom-0 left-0 right-0 p-2.5 space-y-1.5">
                                                     <p class="text-[11px] font-medium text-gray-100 line-clamp-2 leading-snug">{{ item.title }}</p>
                                                     <div class="flex items-center justify-between gap-2 text-xs text-gray-200">
-                                                        <span class="inline-flex items-center gap-1 leading-none">
-                                                            <span class="material-symbols-rounded text-[14px] leading-none text-yellow-400">star</span>
+                                <span class="icon-label gap-1">
+                                    <span class="material-symbols-rounded text-[14px] text-yellow-400">star</span>
                                                             <span class="tabular-nums">{{ item.score }}</span>
                                                         </span>
                                                         <span v-if="item.year" class="leading-none tabular-nums">{{ item.year }}</span>
@@ -420,11 +420,11 @@ const {
                                     </AppImage>
                                     <div class="history-info">
                                         <h5 class="history-title">{{ item.title }}</h5>
-                                        <p class="history-detail">
+                                        <p class="history-detail flex items-center gap-2 leading-none">
                                             <span class="material-symbols-rounded text-xs">play_circle</span>
                                             第 {{ item.episode }} 集 · 已看 {{ item.watched }}
                                         </p>
-                                        <p class="history-detail">
+                                        <p class="history-detail flex items-center gap-2 leading-none">
                                             <span class="material-symbols-rounded text-xs">timer</span>
                                             進度 {{ item.progress }}%
                                         </p>
@@ -449,7 +449,7 @@ const {
                                     <span class="social-stat-dot social-stat-dot-green" />
                                     {{ socialStats.online }} 在線
                                 </span>
-                                <span class="social-stat">
+                                <span class="social-stat icon-label">
                                     <span class="material-symbols-rounded text-sm text-emerald-500">play_circle</span>
                                     {{ socialStats.watching }} 正在觀看
                                 </span>
@@ -487,7 +487,7 @@ const {
                                     </div>
                                     <div class="social-body">
                                         <p class="social-name">{{ friend.name }}</p>
-                                        <p v-if="friend.status === 'watching'" class="social-activity social-activity-watching">
+                                        <p v-if="friend.status === 'watching'" class="social-activity social-activity-watching icon-label">
                                             <span class="material-symbols-rounded text-sm">play_circle</span>
                                             正在看《{{ friend.anime.title }}》第 {{ friend.episode }} 集
                                         </p>

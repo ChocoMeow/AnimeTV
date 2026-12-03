@@ -88,10 +88,10 @@ const emit = defineEmits(['toggle-play', 'next-episode', 'dismiss-autoplay'])
                 />
                 <button
                     type="button"
-                    class="relative z-[1] inline-flex h-10 items-center gap-1.5 px-3.5 text-sm font-medium text-white cursor-pointer leading-none focus:outline-none"
+                    class="icon-label relative z-[1] h-10 gap-1.5 px-3.5 text-sm font-medium text-white cursor-pointer focus:outline-none"
                     @click="emit('next-episode')"
                 >
-                    <span class="material-symbols-rounded text-xl leading-none flex-shrink-0">skip_next</span>
+                    <span class="material-symbols-rounded text-xl">skip_next</span>
                     <span class="whitespace-nowrap leading-none">{{ nextEpisodeLabel }}</span>
                 </button>
                 <button
@@ -121,8 +121,8 @@ const emit = defineEmits(['toggle-play', 'next-episode', 'dismiss-autoplay'])
             v-if="notification.show"
             class="absolute top-14 left-1/2 -translate-x-1/2 z-[20] pointer-events-none sm:top-16"
         >
-            <div class="bg-black/55 backdrop-blur-md text-white px-3 py-1.5 sm:px-4 rounded-full flex items-center justify-center gap-2 min-w-0 max-w-[min(90vw,20rem)]">
-                <span class="material-symbols-rounded shrink-0 text-lg sm:text-xl">{{ notification.icon }}</span>
+            <div class="icon-label bg-black/55 backdrop-blur-md text-white px-3 py-1.5 sm:px-4 rounded-full justify-center gap-2 min-w-0 max-w-[min(90vw,20rem)]">
+                <span class="material-symbols-rounded text-lg sm:text-xl">{{ notification.icon }}</span>
                 <span class="text-xs sm:text-sm font-medium truncate">{{ notification.message }}</span>
             </div>
         </div>

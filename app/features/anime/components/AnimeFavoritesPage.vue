@@ -262,7 +262,7 @@ useHead({
             <span class="material-symbols-rounded text-gray-400 dark:text-gray-500 text-6xl mb-4 opacity-60">bookmark_add</span>
             <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-2">還沒有收藏動漫</h3>
             <p class="text-gray-500 dark:text-gray-400 mb-6">找到喜歡的動漫就收藏起來吧</p>
-            <NuxtLink to="/" class="btn-primary">
+            <NuxtLink to="/" class="btn-primary icon-label gap-1.5">
                 <span class="material-symbols-rounded">explore</span>
                 探索動漫
             </NuxtLink>

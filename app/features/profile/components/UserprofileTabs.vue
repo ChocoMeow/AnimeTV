@@ -149,7 +149,7 @@ defineExpose({ reset })
                 :key="tab.id"
                 :ref="(el) => setButtonRef(el, i)"
                 type="button"
-                class="relative inline-flex items-center gap-1.5 pb-3 text-sm font-medium transition-colors duration-200"
+                class="icon-label relative gap-1.5 pb-3 text-sm font-medium transition-colors duration-200"
                 :class="[
                     mobile ? 'flex-1 justify-center text-xs' : '',
                     activeTab === tab.id

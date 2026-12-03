@@ -393,7 +393,7 @@ useHead({
 }
 
 .cta-primary {
-    @apply inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold
+    @apply inline-flex items-center leading-none gap-2 rounded-full px-6 py-3.5 text-sm font-semibold
            bg-[#0D0D0D] text-[#FAFAF8] dark:bg-[#F5F5F0] dark:text-[#0A0A0A]
            hover:opacity-90 transition-opacity;
 }

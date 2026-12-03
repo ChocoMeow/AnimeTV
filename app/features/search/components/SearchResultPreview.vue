@@ -165,7 +165,7 @@ async function toggleFavorite(event) {
                 >
                     <div v-if="scoreLabel" class="inline-flex items-center gap-1.5">
                         <dt class="sr-only">評分</dt>
-                        <dd class="inline-flex items-center gap-1">
+                        <dd class="icon-label gap-1">
                             <span class="material-symbols-rounded text-sm text-yellow-400">star</span>
                             <span class="font-bold text-gray-900 dark:text-white">{{ scoreLabel }}</span>
                             <span v-if="details?.userRating?.votes" class="text-xs text-gray-500 dark:text-gray-400">
@@ -175,14 +175,14 @@ async function toggleFavorite(event) {
                     </div>
                     <div v-if="display.views != null" class="inline-flex items-center gap-1.5">
                         <dt class="sr-only">觀看</dt>
-                        <dd class="inline-flex items-center gap-1.5">
+                        <dd class="icon-label gap-1.5">
                             <span class="material-symbols-rounded text-sm">visibility</span>
                             {{ formatViews(display.views) }}
                         </dd>
                     </div>
                     <div v-if="episodeLabel" class="inline-flex items-center gap-1.5">
                         <dt class="sr-only">集數</dt>
-                        <dd class="inline-flex items-center gap-1.5">
+                        <dd class="icon-label gap-1.5">
                             <span class="material-symbols-rounded text-sm">movie</span>
                             {{ episodeLabel }}
                         </dd>
@@ -219,7 +219,7 @@ async function toggleFavorite(event) {
                         v-for="tag in details.tags.slice(0, 6)"
                         :key="tag"
                         :to="{ path: '/show-all-anime', query: { tags: tag } }"
-                        class="inline-flex items-center gap-1 rounded-full bg-black/5 px-2.5 py-1 text-xs font-medium text-gray-900 ring-1 ring-black/5 transition-all hover:bg-black/10 hover:ring-black/10 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:hover:bg-white/20 dark:hover:ring-white/20"
+                        class="icon-label gap-1 rounded-full bg-black/5 px-2.5 py-1 text-xs font-medium text-gray-900 ring-1 ring-black/5 transition-all hover:bg-black/10 hover:ring-black/10 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:hover:bg-white/20 dark:hover:ring-white/20"
                         @click.stop
                     >
                         <span class="material-symbols-rounded text-xs">tag</span>

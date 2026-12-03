@@ -24,7 +24,7 @@ const avatarUrl = computed(
 )
 
 const NAV_LINK_CLASS =
-    'flex w-full items-center gap-3 px-4 py-3.5 text-gray-900 dark:text-gray-100 transition-colors hover:bg-black/5 dark:hover:bg-white/10 active:bg-black/5 dark:active:bg-white/10'
+    'icon-label w-full gap-3 px-4 py-3.5 text-gray-900 dark:text-gray-100 transition-colors hover:bg-black/5 dark:hover:bg-white/10 active:bg-black/5 dark:active:bg-white/10'
 
 const NAV_ITEMS = [
     { to: '/profile', icon: 'person', label: '個人資料' },

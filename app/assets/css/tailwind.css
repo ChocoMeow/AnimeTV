@@ -143,6 +143,26 @@
         @apply rounded-2xl border border-black/5 bg-black/[0.02] py-20 text-center
                dark:border-white/5 dark:bg-white/[0.03];
     }
+
+    /* Icon + text row: keep Tailwind gap-* on the node to override the default gap.
+     * Do not `@apply icon-label` inside Vue scoped styles — use the class in markup
+     * or `@apply inline-flex items-center leading-none` instead. */
+    .icon-label {
+        @apply inline-flex items-center gap-2 leading-none;
+    }
+
+    /* Plain font-size only — avoid @apply text-* (those also set line-height). */
+    .icon-sm {
+        font-size: 1rem;
+    }
+
+    .icon-md {
+        font-size: 1.5rem; /* former Material default */
+    }
+
+    .icon-lg {
+        font-size: 1.75rem;
+    }
 }
 
 /* Shared popover open/close (Dropdown, overflow menus, player settings) */
@@ -209,14 +229,20 @@ body {
 
 @layer base {
     .material-symbols-rounded {
+        --icon-nudge: 0em;
         font-family: 'Material Symbols Rounded', sans-serif;
         font-weight: normal;
         font-style: normal;
-        font-size: 24px; /* Google Material Symbols default; text-* utilities still override */
-        line-height: 1;
+        font-size: 1em; /* Follow adjacent text; use icon-sm/md/lg or text-* when needed */
+        /* Beat text-* utility line-heights so the glyph box stays square. */
+        line-height: 1 !important;
         letter-spacing: normal;
         text-transform: none;
         display: inline-block;
+        width: 1em;
+        height: 1em;
+        flex-shrink: 0;
+        vertical-align: middle;
         white-space: nowrap;
         word-wrap: normal;
         direction: ltr;
@@ -226,6 +252,7 @@ body {
         font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
         user-select: none;
         -webkit-user-select: none;
+        transform: translateY(var(--icon-nudge));
     }
 
     .material-symbols-rounded.outlined {

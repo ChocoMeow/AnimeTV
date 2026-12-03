@@ -95,7 +95,7 @@ defineExpose({ focus: () => inputRef.value?.focus() })
             aria-label="關閉"
             @click="$emit('close')"
         >
-            <span class="material-symbols-rounded text-[22px] leading-none">close</span>
+            <span class="material-symbols-rounded text-[22px]">close</span>
         </button>
     </div>
     <SearchIntentSwitcher

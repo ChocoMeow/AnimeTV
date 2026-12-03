@@ -159,7 +159,7 @@ useHead({ title: `下載管理 | ${appConfig.siteName}` })
                             :stroke-dashoffset="progressRingDashoffset"
                         />
                     </svg>
-                    <span v-else class="material-symbols-rounded text-lg leading-none shrink-0" aria-hidden="true">downloading</span>
+                    <span v-else class="material-symbols-rounded text-lg" aria-hidden="true">downloading</span>
                     下載進度
                 </AppChip>
                 <AppChip variant="solid" icon="refresh" @click="refreshList">重新整理</AppChip>
@@ -204,7 +204,7 @@ useHead({ title: `下載管理 | ${appConfig.siteName}` })
                                 <span
                                     v-for="stat in animeStats(anime)"
                                     :key="stat.icon + stat.text"
-                                    class="inline-flex items-center gap-1"
+                                    class="icon-label gap-1"
                                     :class="stat.class"
                                 >
                                     <span class="material-symbols-rounded text-base" :class="stat.iconClass">{{ stat.icon }}</span>
@@ -243,8 +243,8 @@ useHead({ title: `下載管理 | ${appConfig.siteName}` })
         <div v-if="episodeAnime" class="space-y-6">
             <div class="status-panel">
                 <div class="flex items-center justify-between gap-4">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <span class="material-symbols-rounded text-gray-600 dark:text-gray-400 shrink-0">download_done</span>
+                    <div class="icon-label gap-3 min-w-0">
+                        <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">download_done</span>
                         <div class="min-w-0">
                             <p class="font-medium text-gray-900 dark:text-white truncate">{{ episodeAnime.animeTitle }}</p>
                             <p class="text-sm text-gray-500 dark:text-gray-400">
@@ -264,7 +264,7 @@ useHead({ title: `下載管理 | ${appConfig.siteName}` })
                 <div class="list-box">
                     <div class="max-h-80 overflow-y-auto divide-y divide-black/5 dark:divide-white/10">
                         <div v-for="ep in episodeAnime.episodes" :key="ep" class="flex items-center gap-3 px-4 py-3.5">
-                            <span class="material-symbols-rounded text-xl shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true">check_circle</span>
+                            <span class="material-symbols-rounded text-xl text-emerald-600 dark:text-emerald-400" aria-hidden="true">check_circle</span>
                             <NuxtLink :to="animeHref(episodeAnime.refId, ep)" class="flex-1 min-w-0 text-sm font-medium text-gray-900 dark:text-white hover:opacity-70 transition-opacity">
                                 第 {{ ep }} 集
                             </NuxtLink>
@@ -364,12 +364,12 @@ useHead({ title: `下載管理 | ${appConfig.siteName}` })
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">第 {{ task.episodeKey }} 集</p>
                         </div>
                         <AppTooltip v-if="task.status === 'error'" :text="task.error || '失敗'">
-                            <span class="inline-flex items-center gap-1 text-xs font-medium shrink-0 text-red-600 dark:text-red-400 cursor-help">
+                            <span class="icon-label gap-1 text-xs font-medium shrink-0 text-red-600 dark:text-red-400 cursor-help">
                                 <span class="material-symbols-rounded text-base">error</span>
                                 失敗
                             </span>
                         </AppTooltip>
-                        <span v-else class="inline-flex items-center gap-1 text-xs font-medium shrink-0 text-emerald-600 dark:text-emerald-400">
+                        <span v-else class="icon-label gap-1 text-xs font-medium shrink-0 text-emerald-600 dark:text-emerald-400">
                             <span class="material-symbols-rounded text-base">check_circle</span>
                             完成
                         </span>
@@ -395,7 +395,7 @@ useHead({ title: `下載管理 | ${appConfig.siteName}` })
     @apply rounded-xl border border-black/5 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] overflow-hidden;
 }
 .link-quiet {
-    @apply shrink-0 inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors;
+    @apply inline-flex items-center leading-none shrink-0 gap-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors;
 }
 .icon-btn {
     @apply w-8 h-8 inline-flex items-center justify-center rounded-full text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors;
@@ -404,9 +404,9 @@ useHead({ title: `下載管理 | ${appConfig.siteName}` })
     @apply w-8 h-8 inline-flex items-center justify-center rounded-full text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors;
 }
 .pill-btn {
-    @apply flex-1 px-3 py-2 text-sm rounded-full bg-black/5 dark:bg-white/10 hover:bg-red-500/10 text-gray-900 dark:text-white hover:text-red-600 dark:hover:text-red-400 font-medium transition-colors flex items-center justify-center gap-1.5;
+    @apply inline-flex items-center leading-none flex-1 justify-center gap-1.5 px-3 py-2 text-sm rounded-full bg-black/5 dark:bg-white/10 hover:bg-red-500/10 text-gray-900 dark:text-white hover:text-red-600 dark:hover:text-red-400 font-medium transition-colors;
 }
 .pill-btn-solid {
-    @apply flex-1 px-3 py-2 text-sm rounded-full bg-gray-900 dark:bg-white hover:opacity-90 text-white dark:text-black font-semibold transition-all flex items-center justify-center gap-1.5;
+    @apply inline-flex items-center leading-none flex-1 justify-center gap-1.5 px-3 py-2 text-sm rounded-full bg-gray-900 dark:bg-white hover:opacity-90 text-white dark:text-black font-semibold transition-all;
 }
 </style>

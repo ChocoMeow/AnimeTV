@@ -281,7 +281,7 @@ const {
 }
 
 .feature-cta {
-    @apply inline-flex w-fit items-center gap-2.5 self-start rounded-full bg-white py-1.5 pl-1.5 pr-4
+    @apply inline-flex items-center leading-none w-fit gap-2.5 self-start rounded-full bg-white py-1.5 pl-1.5 pr-4
     text-sm font-semibold text-black shadow-lg shadow-black/30
     transition-transform duration-200;
 }
@@ -349,7 +349,7 @@ const {
 }
 
 .spot-go {
-    @apply mt-1.5 inline-flex items-center gap-0.5 text-[11px] font-semibold text-white/80;
+    @apply inline-flex items-center leading-none mt-1.5 gap-0.5 text-[11px] font-semibold text-white/80;
 }
 
 .spot-skel {

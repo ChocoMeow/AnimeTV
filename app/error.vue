@@ -63,7 +63,7 @@ useHead({
                 <!-- Error Details (for non-404/403 errors) -->
                 <div v-if="error?.message && !is404 && !is403" class="max-w-2xl mx-auto">
                     <details class="text-left group">
-                        <summary class="cursor-pointer text-sm text-gray-500 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors flex items-center justify-center gap-2">
+                        <summary class="icon-label cursor-pointer text-sm text-gray-500 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors justify-center gap-2">
                             <span class="material-symbols-rounded text-base group-open:rotate-180 transition-transform">expand_more</span>
                             技術細節
                         </summary>
@@ -77,11 +77,11 @@ useHead({
 
                 <!-- Action Buttons -->
                 <div class="flex flex-col sm:flex-row gap-4 justify-center items-center pt-6">
-                    <button @click="goHome" class="action-btn primary group">
+                    <button @click="goHome" class="action-btn primary group icon-label">
                         <span class="material-symbols-rounded text-xl group-hover:scale-110 transition-transform">home</span>
                         <span>返回首頁</span>
                     </button>
-                    <button @click="goBack" class="action-btn secondary group">
+                    <button @click="goBack" class="action-btn secondary group icon-label">
                         <span class="material-symbols-rounded text-xl group-hover:-translate-x-1 transition-transform">arrow_back</span>
                         <span>返回上一頁</span>
                     </button>
@@ -100,8 +100,8 @@ useHead({
 
 /* Action Buttons */
 .action-btn {
-    @apply px-8 py-4 rounded-full font-semibold text-base
-           flex items-center justify-center gap-3
+    @apply inline-flex items-center leading-none px-8 py-4 rounded-full font-semibold text-base
+           justify-center gap-3
            transition-all duration-300
            w-full sm:w-auto min-w-[180px]
            focus:outline-none focus:ring-2 focus:ring-offset-2;

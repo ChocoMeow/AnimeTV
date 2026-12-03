@@ -134,8 +134,8 @@ onUnmounted(() => {
         <!-- Privacy consent -->
         <div v-if="user && !aiConsent" class="min-h-0 flex-1 overflow-y-auto px-4 py-4">
             <div class="panel space-y-3">
-                <div class="flex items-start gap-2">
-                    <span class="material-symbols-rounded mt-0.5 shrink-0 text-[22px] text-gray-700 dark:text-gray-200">privacy_tip</span>
+                <div class="icon-label items-start gap-2">
+                    <span class="material-symbols-rounded text-[22px] text-gray-700 dark:text-gray-200">privacy_tip</span>
                     <div class="min-w-0 space-y-1.5">
                         <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">使用前請先同意隱私授權</h4>
                         <p class="text-xs leading-relaxed text-gray-600 dark:text-gray-300">
@@ -218,7 +218,7 @@ onUnmounted(() => {
                                         {{ anime.subtitle }}
                                     </p>
                                 </div>
-                                <span class="material-symbols-rounded shrink-0 text-[18px] text-gray-400">chevron_right</span>
+                                <span class="material-symbols-rounded text-[18px] text-gray-400">chevron_right</span>
                             </NuxtLink>
                         </div>
 
@@ -347,7 +347,7 @@ onUnmounted(() => {
     @apply flex h-8 w-8 items-center justify-center rounded-full hover:bg-black/5 disabled:opacity-40 dark:hover:bg-white/10;
 }
 .chip {
-    @apply inline-flex items-center gap-1 rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:bg-black/10 dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/15;
+    @apply inline-flex items-center leading-none gap-1 rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:bg-black/10 dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/15;
 }
 .btn-ghost {
     @apply rounded-full bg-black/5 px-3 text-xs font-medium text-gray-700 hover:bg-black/10 disabled:opacity-50 dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/15;

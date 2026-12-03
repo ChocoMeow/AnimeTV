@@ -176,7 +176,7 @@ onUnmounted(() => {
                     <button
                         v-if="selectedTags.length || selectedCategory || selectedSort !== '1'"
                         @click="clearAllFilters"
-                        class="text-sm text-black/70 dark:text-white hover:text-black/100 dark:hover:text-white font-medium transition-colors flex items-center gap-1"
+                        class="icon-label gap-1 text-sm text-black/70 dark:text-white hover:text-black/100 dark:hover:text-white font-medium transition-colors"
                     >
                         <span class="material-symbols-rounded text-sm">clear</span>
                         清除全部
@@ -188,7 +188,7 @@ onUnmounted(() => {
                         class="flex h-9 w-9 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10"
                         @click="showFilters = !showFilters"
                     >
-                        <span class="material-symbols-rounded text-[20px] leading-none">
+                        <span class="material-symbols-rounded text-[20px]">
                             {{ showFilters ? "expand_less" : "expand_more" }}
                         </span>
                     </button>

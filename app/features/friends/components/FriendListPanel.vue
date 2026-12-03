@@ -65,7 +65,7 @@ const emit = defineEmits(['profile'])
                                 </h4>
                                 <div
                                     :class="[
-                                        'mb-0.5 flex items-center gap-1.5 font-medium text-gray-800 drop-shadow-md dark:text-white',
+                                        'icon-label mb-0.5 gap-1.5 font-medium text-gray-800 drop-shadow-md dark:text-white',
                                         dense ? 'text-xs' : 'mb-1 text-sm',
                                     ]"
                                 >
@@ -137,7 +137,7 @@ const emit = defineEmits(['profile'])
                         </p>
                         <p
                             v-else
-                            :class="['flex items-center gap-1 text-gray-500 dark:text-gray-400', dense ? 'text-xs' : 'text-sm']"
+                            :class="['icon-label gap-1 text-gray-500 dark:text-gray-400', dense ? 'text-xs' : 'text-sm']"
                         >
                             <span
                                 v-if="section.icon"

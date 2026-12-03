@@ -112,7 +112,6 @@ function toggle(i) {
 }
 
 .faq-icon {
-    flex-shrink: 0;
     font-size: 1.25rem;
     color: #6b6b6b;
     transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);

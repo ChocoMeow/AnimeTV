@@ -357,15 +357,15 @@ onUnmounted(() => {
                             <!-- Dropdown content -->
                             <transition name="dropdown">
                                 <div v-if="openDropdown === friend.id" class="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-gray-950 rounded-xl shadow-xl border border-black/5 dark:border-white/10 py-1 z-10">
-                                    <button @click="openConfirmModal(friend, 'friendProfile')" class="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2">
+                                    <button @click="openConfirmModal(friend, 'friendProfile')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10">
                                         <span class="material-symbols-rounded text-lg">analytics</span>
                                         查看好友
                                     </button>
-                                    <button @click="openConfirmModal(friend, 'delete')" class="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2">
+                                    <button @click="openConfirmModal(friend, 'delete')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10">
                                         <span class="material-symbols-rounded text-lg">person_remove</span>
                                         移除好友
                                     </button>
-                                    <button @click="openConfirmModal(friend, 'block')" class="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10 flex items-center gap-2">
+                                    <button @click="openConfirmModal(friend, 'block')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10">
                                         <span class="material-symbols-rounded text-lg">block</span>
                                         封鎖用戶
                                     </button>
@@ -498,8 +498,8 @@ onUnmounted(() => {
 
             <div v-else class="space-y-3">
                 <div class="bg-yellow-500/10 border border-yellow-500/20 rounded-xl p-4 mb-4">
-                    <div class="flex items-start gap-3">
-                        <span class="material-symbols-rounded text-yellow-600 dark:text-yellow-400">info</span>
+                    <div class="icon-label items-start gap-3">
+                        <span class="material-symbols-rounded icon-md text-yellow-600 dark:text-yellow-400">info</span>
                         <div class="flex-1">
                             <p class="text-sm text-yellow-800 dark:text-yellow-200 font-medium mb-1">關於封鎖</p>
                             <p class="text-xs text-yellow-700 dark:text-yellow-300">被封鎖的用戶無法向您發送好友請求，也看不到您的在線狀態和活動。</p>
@@ -513,8 +513,8 @@ onUnmounted(() => {
 
                         <div class="flex-1 min-w-0">
                             <h3 class="font-semibold text-gray-900 dark:text-white truncate">{{ blockedUser.name }}</h3>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                <span class="material-symbols-rounded text-xs align-middle">block</span>
+                            <p class="icon-label gap-1 text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                <span class="material-symbols-rounded text-xs">block</span>
                                 已封鎖
                             </p>
                         </div>

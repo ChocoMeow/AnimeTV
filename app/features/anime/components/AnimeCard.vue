@@ -75,11 +75,11 @@ function handleMouseLeave() {
             </h3>
 
             <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-                <div v-if="anime.episodes" class="flex items-center gap-1">
+                <div v-if="anime.episodes" class="icon-label gap-1">
                     <span class="material-symbols-rounded text-sm">movie</span>
                     <span>{{ anime.episodes }}</span>
                 </div>
-                <div v-if="anime.views != null" class="flex items-center gap-1 ml-auto">
+                <div v-if="anime.views != null" class="icon-label gap-1 ml-auto">
                     <span class="material-symbols-rounded text-sm">visibility</span>
                     <span>{{ formatViews(anime.views) }}</span>
                 </div>

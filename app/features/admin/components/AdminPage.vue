@@ -64,7 +64,7 @@ const {
                 <!-- Search Card -->
                 <div class="admin-panel">
                     <div class="px-4 py-3 border-b border-black/5 dark:border-white/10 flex items-center justify-between">
-                        <div class="flex items-center gap-2">
+                        <div class="icon-label gap-2">
                             <span class="material-symbols-rounded text-base text-gray-500 dark:text-gray-400">search</span>
                             <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-100">搜尋與篩選</h2>
                         </div>
@@ -119,7 +119,7 @@ const {
                             </button>
                             <button
                                 type="button"
-                                class="btn-primary"
+                                class="btn-primary icon-label gap-1.5"
                                 @click="applySearch"
                             >
                                 <span class="material-symbols-rounded">search</span>
@@ -132,7 +132,7 @@ const {
                 <!-- List Card -->
                 <div class="admin-panel flex flex-col max-h-[600px]">
                     <div class="px-4 py-3 border-b border-black/5 dark:border-white/10 flex items-center justify-between">
-                        <div class="flex items-center gap-2">
+                        <div class="icon-label gap-2">
                             <span class="material-symbols-rounded text-base text-gray-500 dark:text-gray-400">view_list</span>
                             <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-100">紀錄列表</h2>
                         </div>
@@ -220,7 +220,7 @@ const {
             <!-- Right Panel: Editor -->
             <div class="admin-panel flex flex-col">
                 <div class="px-4 py-3 border-b border-black/5 dark:border-white/10 flex items-center justify-between">
-                    <div class="flex items-center gap-2">
+                    <div class="icon-label gap-2">
                         <span class="material-symbols-rounded text-base text-gray-500 dark:text-gray-400">edit</span>
                         <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-100">
                             {{ isCreating ? "新增紀錄" : "編輯紀錄" }}
@@ -229,7 +229,7 @@ const {
                     <div class="flex items-center gap-2">
                         <button
                             type="button"
-                            class="btn-modal-cancel"
+                            class="btn-modal-cancel icon-label gap-1.5"
                             title="欄位設定"
                             @click="showFieldSettings = true"
                         >
@@ -238,7 +238,7 @@ const {
                         </button>
                         <button
                             type="button"
-                            class="btn-modal-cancel"
+                            class="btn-modal-cancel icon-label gap-1.5"
                             @click="handleCreateNew"
                         >
                             <span class="material-symbols-rounded text-base">add</span>
@@ -248,7 +248,7 @@ const {
                             v-if="selectedRecord?.source_id"
                             :to="`/anime/${selectedRecord.source_id}`"
                             target="_blank"
-                            class="inline-flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-blue-500 text-white hover:bg-blue-600 transition-colors"
+                            class="icon-label gap-2 text-sm px-4 py-2 rounded-full bg-blue-500 text-white hover:bg-blue-600 transition-colors"
                         >
                             <span class="material-symbols-rounded text-base">open_in_new</span>
                             <span class="hidden sm:inline">查看動漫</span>
@@ -486,7 +486,7 @@ const {
                             <button
                                 v-if="selectedRecord"
                                 type="button"
-                                class="inline-flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                                class="icon-label gap-2 text-sm px-4 py-2 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                                 :disabled="saving"
                                 @click="handleDelete"
                             >
@@ -495,7 +495,7 @@ const {
                             </button>
                             <button
                                 type="button"
-                                class="btn-primary"
+                                class="btn-primary icon-label gap-1.5"
                                 :disabled="saving || !editableRecord"
                                 @click="handleSave"
                             >
@@ -545,7 +545,7 @@ const {
                             :disabled="index === 0"
                             @click="moveSection(section.id, -1)"
                         >
-                            <span class="material-symbols-rounded text-base leading-none">keyboard_arrow_up</span>
+                            <span class="material-symbols-rounded text-base">keyboard_arrow_up</span>
                         </button>
                         <button
                             type="button"
@@ -554,7 +554,7 @@ const {
                             :disabled="index === settingsFormSections.length - 1"
                             @click="moveSection(section.id, 1)"
                         >
-                            <span class="material-symbols-rounded text-base leading-none">keyboard_arrow_down</span>
+                            <span class="material-symbols-rounded text-base">keyboard_arrow_down</span>
                         </button>
                     </div>
                 </div>
@@ -576,7 +576,7 @@ const {
                                peer-focus-visible:ring-2 peer-focus-visible:ring-black/20 dark:peer-focus-visible:ring-white/20"
                         aria-hidden="true"
                     >
-                        <span class="material-symbols-rounded text-[16px] leading-none">check</span>
+                        <span class="material-symbols-rounded text-[16px]">check</span>
                     </span>
                     <span class="text-sm text-gray-400 dark:text-gray-500 peer-checked:text-gray-800 dark:peer-checked:text-gray-100 truncate transition-colors">
                         {{ field.label }}

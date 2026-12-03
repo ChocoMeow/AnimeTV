@@ -40,19 +40,19 @@ function onEnter(e) {
                     <span>{{ result.year }}</span>
                 </AppTooltip>
                 <AppTooltip v-if="result.score" text="評分">
-                    <span class="inline-flex items-center gap-0.5">
+                    <span class="icon-label gap-0.5">
                         <span class="material-symbols-rounded text-[12px]">star</span>
                         {{ result.score }}
                     </span>
                 </AppTooltip>
                 <AppTooltip v-if="result.episodes" text="集數">
-                    <span class="inline-flex items-center gap-0.5">
+                    <span class="icon-label gap-0.5">
                         <span class="material-symbols-rounded text-[12px]">play_circle</span>
                         {{ result.episodes }}
                     </span>
                 </AppTooltip>
                 <AppTooltip v-if="result.views" text="觀看次數">
-                    <span class="inline-flex items-center gap-0.5">
+                    <span class="icon-label gap-0.5">
                         <span class="material-symbols-rounded text-[12px]">visibility</span>
                         {{ formatViews(result.views) }}
                     </span>

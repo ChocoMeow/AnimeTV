@@ -535,7 +535,7 @@ onUnmounted(() => {
                                                                     @mousedown.left.prevent="selectAskAi()"
                                                                 >
                                                                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-900 text-white dark:bg-white dark:text-gray-900">
-                                                                        <span class="material-symbols-rounded">smart_toy</span>
+                                                                        <span class="material-symbols-rounded icon-md">smart_toy</span>
                                                                     </div>
                                                                     <div class="min-w-0 flex-1 overflow-hidden">
                                                                         <p

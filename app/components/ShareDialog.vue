@@ -91,8 +91,8 @@ async function shareNative() {
 
             <!-- Timestamp Toggle -->
             <div v-if="hasEpisode" class="flex items-center justify-between p-4 bg-black/[0.02] dark:bg-white/5 rounded-xl ring-1 ring-black/5 dark:ring-white/10">
-                <div class="flex items-center gap-3">
-                    <span class="material-symbols-rounded text-gray-600 dark:text-gray-400">schedule</span>
+                <div class="icon-label gap-3">
+                    <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">schedule</span>
                     <div>
                         <p class="font-medium text-gray-900 dark:text-white">包含播放進度</p>
                         <p class="text-sm text-gray-500 dark:text-gray-400">分享當前集數和時間點</p>
