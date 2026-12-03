@@ -24,76 +24,65 @@ const coverSrc = computed(() => props.animeDetails?.image || al.value?.coverImag
 const bannerSrc = computed(() => al.value?.bannerImage || null)
 const trailerId = computed(() => al.value?.trailerId || null)
 const trailerEmbedUrl = computed(() => youtubeTrailerEmbedUrl(trailerId.value))
-const trailerPoster = computed(() => al.value?.trailerThumb || coverSrc.value || null)
+const trailerPoster = computed(() => al.value?.trailerThumb || coverSrc.value || bannerSrc.value || null)
 
-/** trailer → AniList banner → blurred cover */
+/** trailer → banner → blurred cover (only after AniList settles) */
 const heroMode = computed(() => {
+    if (props.animeDetails?.partial !== false) return null
     if (trailerId.value) return 'trailer'
     if (bannerSrc.value) return 'banner'
     if (coverSrc.value) return 'blur'
     return null
 })
 
-const englishTitle = computed(() =>
-    props.animeDetails?.englishTitle || al.value?.title?.english || al.value?.title?.romaji || null,
-)
 const episodeLabel = computed(() => {
     const d = props.animeDetails
     if (!d) return null
     return d.episodeCount ?? al.value?.episodes ?? (Object.keys(d.episodes || {}).length || null)
 })
-const chipTags = computed(() => {
-    const genres = al.value?.genres || []
-    const tags = props.animeDetails?.tags || []
-    return [...genres, ...tags.filter((t) => !genres.includes(t))].slice(0, 6)
+const chipTags = computed(() => (props.animeDetails?.tags || []).slice(0, 6))
+const metaRows = computed(() => {
+    const d = props.animeDetails
+    if (!d) return []
+    return [
+        d.premiereDate && { key: '首播', val: d.premiereDate },
+        d.director && { key: '導演', val: d.director },
+        d.productionCompany && { key: '製作', val: d.productionCompany },
+    ].filter(Boolean)
 })
 
-// Poster covers YouTube load chrome; iframe stays visible underneath (opacity:0 blocks autoplay)
-const TRAILER_CURTAIN_MS = 3200
+/** Poster curtain hides YouTube chrome until playback has started */
+const TRAILER_CURTAIN_MS = 2000
+const showTrailer = computed(() => visible.value && heroMode.value === 'trailer' && !!trailerEmbedUrl.value)
 const trailerReady = ref(false)
 let curtainTimer = null
-let curtainGen = 0
 
-function armTrailerCurtain(active) {
+function resetCurtain() {
     clearTimeout(curtainTimer)
-    curtainTimer = null
-    const gen = ++curtainGen
     trailerReady.value = false
-    if (!active) return
-    curtainTimer = setTimeout(() => {
-        if (gen === curtainGen) trailerReady.value = true
-    }, TRAILER_CURTAIN_MS)
+}
+function onTrailerLoad() {
+    clearTimeout(curtainTimer)
+    curtainTimer = setTimeout(() => { trailerReady.value = true }, TRAILER_CURTAIN_MS)
 }
 
-watch(
-    [visible, trailerId, heroMode],
-    ([on, id, mode]) => armTrailerCurtain(Boolean(on && mode === 'trailer' && id)),
-    { immediate: true },
-)
-onBeforeUnmount(() => {
-    curtainGen += 1
-    clearTimeout(curtainTimer)
-})
+watch(showTrailer, resetCurtain)
+onBeforeUnmount(() => clearTimeout(curtainTimer))
 
 async function toggleFavorite(event) {
     event.preventDefault()
     event.stopPropagation()
-    if (!props.animeDetails?.refId || !userSettings.value?.id || favoriteLoading.value) return
+    const d = props.animeDetails
+    if (!d?.refId || !userSettings.value?.id || favoriteLoading.value) return
     favoriteLoading.value = true
-    const next = !props.animeDetails.isFavorite
+    const next = !d.isFavorite
     try {
         if (next) {
-            await client.from('favorites').insert({
-                user_id: userSettings.value.id,
-                anime_ref_id: props.animeDetails.refId,
-            })
+            await client.from('favorites').insert({ user_id: userSettings.value.id, anime_ref_id: d.refId })
         } else {
-            await client.from('favorites').delete().match({
-                user_id: userSettings.value.id,
-                anime_ref_id: props.animeDetails.refId,
-            })
+            await client.from('favorites').delete().match({ user_id: userSettings.value.id, anime_ref_id: d.refId })
         }
-        props.onFavoriteToggled?.({ refId: props.animeDetails.refId, isFavorite: next })
+        props.onFavoriteToggled?.({ refId: d.refId, isFavorite: next })
     } catch (err) {
         console.error('Failed to toggle favorite:', err)
     } finally {
@@ -113,73 +102,72 @@ async function toggleFavorite(event) {
                 @mouseleave="onTooltipLeave?.()"
             >
                 <div class="tooltip-content">
-                    <div
-                        v-if="heroMode"
-                        class="tooltip-hero"
-                        :class="heroMode === 'trailer' ? 'is-trailer' : 'is-banner'"
+                    <button
+                        type="button"
+                        class="favorite-btn"
+                        :class="{ 'on-hero': !!heroMode }"
+                        :disabled="favoriteLoading || !userSettings?.id || animeDetails.partial"
+                        :title="animeDetails.isFavorite ? '已收藏' : '收藏'"
+                        aria-label="Toggle favorite"
+                        @click="toggleFavorite"
                     >
-                        <template v-if="heroMode === 'trailer'">
-                            <div class="tooltip-trailer-host">
-                                <iframe
-                                    :key="trailerEmbedUrl"
-                                    class="tooltip-trailer"
-                                    :src="trailerEmbedUrl"
-                                    title="Anime trailer"
-                                    allow="autoplay; encrypted-media"
-                                    referrerpolicy="strict-origin-when-cross-origin"
-                                    tabindex="-1"
-                                />
-                            </div>
-                            <div class="trailer-curtain" :class="{ 'is-hidden': trailerReady }" aria-hidden="true">
-                                <AppImage
-                                    v-if="trailerPoster"
-                                    :src="trailerPoster"
-                                    alt=""
-                                    class="absolute inset-0"
-                                    img-class="object-cover"
-                                    loading="eager"
-                                    :placeholder="false"
-                                    :reveal="false"
-                                />
-                                <div class="absolute inset-0 bg-black/20" />
-                            </div>
-                        </template>
-                        <template v-else>
-                            <AppImage
-                                :src="heroMode === 'banner' ? bannerSrc : coverSrc"
-                                alt=""
-                                class="absolute inset-0"
-                                :img-class="heroMode === 'banner'
-                                    ? 'object-cover object-center'
-                                    : 'scale-110 object-cover object-[center_20%] opacity-80 blur-md'"
-                                loading="eager"
-                                :placeholder="false"
-                                :reveal="false"
-                            />
-                            <div class="tooltip-banner-scrim" />
-                        </template>
-                        <div class="hero-to-body-fade" aria-hidden="true" />
-                    </div>
-
-                    <div class="tooltip-body" :class="{ 'has-hero': !!heroMode }">
-                        <button
-                            type="button"
-                            class="favorite-btn"
-                            :disabled="favoriteLoading || !userSettings?.id || animeDetails.partial"
-                            :title="animeDetails.isFavorite ? '已收藏' : '收藏'"
-                            aria-label="Toggle favorite"
-                            @click="toggleFavorite"
+                        <span
+                            v-if="!favoriteLoading"
+                            class="material-symbols-rounded text-xl text-center"
+                            :class="animeDetails.isFavorite
+                                ? 'text-red-500'
+                                : (heroMode ? 'text-white' : 'text-gray-700 dark:text-gray-300')"
                         >
-                            <span
-                                v-if="!favoriteLoading"
-                                class="material-symbols-rounded text-xl text-center"
-                                :class="animeDetails.isFavorite ? 'text-red-500' : 'text-gray-700 dark:text-gray-300'"
-                            >
-                                {{ animeDetails.isFavorite ? 'bookmark_added' : 'bookmark_add' }}
-                            </span>
-                            <LoadingSpinner v-else size="xs" />
-                        </button>
+                            {{ animeDetails.isFavorite ? 'bookmark_added' : 'bookmark_add' }}
+                        </span>
+                        <LoadingSpinner v-else size="xs" />
+                    </button>
 
+                    <Transition name="hero-reveal">
+                        <div v-if="heroMode" class="hero-slot">
+                            <div class="tooltip-hero" :class="heroMode === 'trailer' ? 'is-trailer' : 'is-banner'">
+                                <div class="hero-clip">
+                                    <template v-if="heroMode === 'trailer'">
+                                        <iframe
+                                            v-if="showTrailer"
+                                            :key="trailerEmbedUrl"
+                                            class="tooltip-trailer"
+                                            :src="trailerEmbedUrl"
+                                            title="Anime trailer"
+                                            allow="autoplay; encrypted-media"
+                                            referrerpolicy="strict-origin-when-cross-origin"
+                                            tabindex="-1"
+                                            @load="onTrailerLoad"
+                                        />
+                                        <div class="trailer-curtain" :class="{ 'is-hidden': trailerReady }" aria-hidden="true">
+                                            <AppImage
+                                                v-if="trailerPoster"
+                                                :src="trailerPoster"
+                                                alt=""
+                                                class="absolute inset-0"
+                                                img-class="hero-media object-cover object-center"
+                                                loading="eager"
+                                                :placeholder="false"
+                                                :reveal="false"
+                                            />
+                                        </div>
+                                    </template>
+                                    <AppImage
+                                        v-else
+                                        :src="heroMode === 'banner' ? bannerSrc : coverSrc"
+                                        alt=""
+                                        class="absolute inset-0"
+                                        :img-class="['hero-media object-cover object-center', { 'is-blur': heroMode === 'blur' }]"
+                                        loading="eager"
+                                        :placeholder="false"
+                                        :reveal="false"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </Transition>
+
+                    <div class="tooltip-body" :class="{ 'has-hero': heroMode }">
                         <div class="flex items-start gap-3">
                             <AppImage
                                 :src="coverSrc"
@@ -189,11 +177,8 @@ async function toggleFavorite(event) {
                                 loading="eager"
                                 icon-class="text-3xl"
                             />
-                            <div class="min-w-0 flex-1 pr-8 pt-0.5">
+                            <div class="min-w-0 flex-1 pt-0.5" :class="heroMode ? 'pr-1' : 'pr-8'">
                                 <h3 class="title-text">{{ animeDetails.title || '載入中…' }}</h3>
-                                <p v-if="englishTitle && englishTitle !== animeDetails.title" class="english-text">
-                                    {{ englishTitle }}
-                                </p>
                                 <div class="mt-2 space-y-1 text-xs sm:text-sm">
                                     <div v-if="animeDetails.userRating?.score" class="stat">
                                         <span class="material-symbols-rounded text-sm text-yellow-400">star</span>
@@ -225,21 +210,10 @@ async function toggleFavorite(event) {
                             <div class="skel skel-line w-3/4" />
                         </div>
 
-                        <div
-                            v-if="!loading || animeDetails.premiereDate || animeDetails.director || animeDetails.productionCompany"
-                            class="meta-grid"
-                        >
-                            <div v-if="animeDetails.premiereDate" class="meta-row">
-                                <span class="meta-key">首播</span>
-                                <span class="meta-val">{{ animeDetails.premiereDate }}</span>
-                            </div>
-                            <div v-if="animeDetails.director" class="meta-row">
-                                <span class="meta-key">導演</span>
-                                <span class="meta-val">{{ animeDetails.director }}</span>
-                            </div>
-                            <div v-if="animeDetails.productionCompany" class="meta-row">
-                                <span class="meta-key">製作</span>
-                                <span class="meta-val">{{ animeDetails.productionCompany }}</span>
+                        <div v-if="!loading || metaRows.length" class="meta-grid">
+                            <div v-for="row in metaRows" :key="row.key" class="meta-row">
+                                <span class="meta-key">{{ row.key }}</span>
+                                <span class="meta-val">{{ row.val }}</span>
                             </div>
                         </div>
                         <div v-else class="space-y-1.5" aria-hidden="true">
@@ -283,10 +257,10 @@ async function toggleFavorite(event) {
     z-index: 10050;
     width: min(380px, calc(100vw - 32px));
 }
-.anime-tooltip.tooltip-top { transform: translate(-50%, -100%); margin-top: -16px; }
-.anime-tooltip.tooltip-bottom { transform: translate(-50%, 0); margin-top: 16px; }
-.anime-tooltip.tooltip-left { transform: translate(-100%, -50%); margin-left: -16px; }
-.anime-tooltip.tooltip-right { transform: translate(0, -50%); margin-left: 16px; }
+.anime-tooltip.tooltip-top { transform: translate(-50%, -100%); margin-top: -16px; transform-origin: bottom center; }
+.anime-tooltip.tooltip-bottom { transform: translate(-50%, 0); margin-top: 16px; transform-origin: top center; }
+.anime-tooltip.tooltip-left { transform: translate(-100%, -50%); margin-left: -16px; transform-origin: right center; }
+.anime-tooltip.tooltip-right { transform: translate(0, -50%); margin-left: 16px; transform-origin: left center; }
 
 @media (max-width: 767px) {
     .anime-tooltip {
@@ -305,75 +279,86 @@ async function toggleFavorite(event) {
     @apply relative overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl shadow-black/10 dark:border-white/10 dark:bg-gray-950 dark:shadow-black/60;
 }
 
-.tooltip-hero {
+/* Hero expands into the body; margin is animated with the reveal so layout doesn't jump */
+.hero-slot {
     position: relative;
+    display: grid;
+    grid-template-rows: 1fr;
     overflow: hidden;
-    background: #0a0a0a;
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 48%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 48%, transparent 100%);
+    margin-bottom: -3rem;
 }
-.tooltip-hero.is-trailer { aspect-ratio: 16 / 9; margin-bottom: -2.75rem; }
-.tooltip-hero.is-banner { height: 7rem; margin-bottom: -2rem; }
+.hero-slot > .tooltip-hero { min-height: 0; }
 
-.tooltip-banner-scrim {
+/* Covers a 1px seam that can escape the mask on half-pixel placements */
+.hero-slot::after {
+    content: '';
     position: absolute;
-    inset: 0;
+    inset: auto 0 0;
+    height: 2px;
     pointer-events: none;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.35), transparent 65%);
+    @apply bg-white dark:bg-gray-950;
 }
 
-.hero-to-body-fade {
+/* Media stops short of the hero bottom (inside the faded zone) */
+.hero-clip {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 55%;
-    z-index: 2;
-    pointer-events: none;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 55%);
-    mask-image: linear-gradient(to bottom, transparent, #000 55%);
-    background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.35) 45%, rgb(255 255 255 / 0.92));
-}
-.dark .hero-to-body-fade {
-    background: linear-gradient(to bottom, transparent, rgb(10 10 10 / 0.35) 45%, rgb(10 10 10 / 0.95));
-}
-
-.tooltip-trailer-host {
-    position: absolute;
-    inset: 0;
+    inset: 0 0 6% 0;
     overflow: hidden;
-    pointer-events: none;
 }
+
+.tooltip-hero {
+    @apply relative overflow-hidden bg-gray-950;
+    /* Soft dissolve — last stretch is fully transparent so no hard image edge */
+    -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 90%);
+    mask-image: linear-gradient(to bottom, #000 35%, transparent 90%);
+}
+.tooltip-hero.is-trailer { aspect-ratio: 16 / 9; }
+.tooltip-hero.is-banner { aspect-ratio: 3 / 1; }
+
+:deep(.hero-media) {
+    width: 100%;
+    height: 100%;
+    transform-origin: center 35%;
+    animation: hero-drift 20s ease-in-out infinite alternate;
+}
+:deep(.hero-media.is-blur) { filter: blur(14px); opacity: 0.85; }
+@keyframes hero-drift {
+    from { transform: scale(1.12); }
+    to { transform: scale(1.24) translate3d(-1.5%, -1%, 0); }
+}
+
+/* Oversized embed crops YouTube letterbox / scrubber */
 .tooltip-trailer {
     position: absolute;
-    top: 50%;
+    top: 42%;
     left: 50%;
-    width: 220%;
-    height: 220%;
+    width: 260%;
+    height: 260%;
     border: 0;
     transform: translate(-50%, -50%);
     pointer-events: none;
 }
-
 .trailer-curtain {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    overflow: hidden;
-    background: #0a0a0a;
-    transition: opacity 0.45s ease;
+    @apply absolute inset-0 overflow-hidden bg-gray-950;
+    transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
     pointer-events: none;
 }
-.trailer-curtain.is-hidden {
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.45s ease, visibility 0s linear 0.45s;
-}
+.trailer-curtain.is-hidden { opacity: 0; }
 
-.favorite-btn {
-    @apply absolute top-3.5 right-3.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 transition-colors hover:bg-black/10 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 disabled:opacity-50 dark:bg-white/10 dark:hover:bg-white/20 dark:focus:ring-gray-500 dark:focus:ring-offset-gray-950;
+.hero-reveal-enter-active,
+.hero-reveal-leave-active {
+    transition:
+        grid-template-rows 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-bottom 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.4s ease;
+}
+.hero-reveal-enter-from,
+.hero-reveal-leave-to { grid-template-rows: 0fr; margin-bottom: 0; opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+    :deep(.hero-media) { animation: none; transform: scale(1.12); }
+    .hero-reveal-enter-active,
+    .hero-reveal-leave-active { transition: opacity 0.2s ease; }
 }
 
 .tooltip-body { @apply relative z-[3] space-y-3 p-3 sm:p-3.5; }
@@ -390,7 +375,6 @@ async function toggleFavorite(event) {
 }
 
 .title-text { @apply line-clamp-2 pr-1 text-base font-bold text-gray-900 dark:text-white sm:text-[1.05rem]; }
-.english-text { @apply mt-0.5 line-clamp-1 text-[11px] text-gray-500 dark:text-gray-400; }
 .stat { @apply flex items-center gap-2 text-gray-600 dark:text-gray-300; }
 .stat-value { @apply font-bold text-gray-900 dark:text-white; }
 .stat-label { @apply text-[10px] text-gray-500 dark:text-gray-400; }
@@ -403,6 +387,13 @@ async function toggleFavorite(event) {
     @apply cursor-pointer rounded-full bg-black/5 px-2 py-0.5 text-xs font-medium text-gray-700 transition-colors hover:bg-black/10 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20;
 }
 .error-note { @apply text-[11px] text-red-500; }
+
+.favorite-btn {
+    @apply absolute top-3 right-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 transition-colors hover:bg-black/10 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 disabled:opacity-50 dark:bg-white/10 dark:hover:bg-white/20 dark:focus:ring-gray-500 dark:focus:ring-offset-gray-950;
+}
+.favorite-btn.on-hero {
+    @apply bg-black/45 hover:bg-black/60 dark:bg-black/45 dark:hover:bg-black/60;
+}
 
 .skel { @apply animate-pulse rounded bg-black/5 dark:bg-white/10; }
 .skel-stat { @apply h-4 w-14; }
@@ -426,39 +417,22 @@ async function toggleFavorite(event) {
     left: -8px; top: 50%; transform: translateY(-50%);
     border-top: 8px solid transparent; border-bottom: 8px solid transparent; border-right: 8px solid white;
 }
-.dark .tooltip-top .tooltip-arrow { border-top-color: #0a0a0a; }
-.dark .tooltip-bottom .tooltip-arrow { border-bottom-color: #0a0a0a; }
-.dark .tooltip-left .tooltip-arrow { border-left-color: #0a0a0a; }
-.dark .tooltip-right .tooltip-arrow { border-right-color: #0a0a0a; }
+.dark .tooltip-top .tooltip-arrow { border-top-color: #030712; }
+.dark .tooltip-bottom .tooltip-arrow { border-bottom-color: #030712; }
+.dark .tooltip-left .tooltip-arrow { border-left-color: #030712; }
+.dark .tooltip-right .tooltip-arrow { border-right-color: #030712; }
 
 .tooltip-fade-enter-active,
-.tooltip-fade-leave-active { transition: opacity 0.28s ease, transform 0.28s ease; }
+.tooltip-fade-leave-active { transition: opacity 0.25s ease, scale 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
 .tooltip-fade-enter-from,
-.tooltip-fade-leave-to { opacity: 0; }
+.tooltip-fade-leave-to { opacity: 0; scale: 0.96; }
 
-@media (min-width: 768px) {
-    .tooltip-fade-enter-from.tooltip-top,
-    .tooltip-fade-leave-to.tooltip-top { transform: translate(-50%, -100%) scale(0.96); }
-    .tooltip-fade-enter-from.tooltip-bottom,
-    .tooltip-fade-leave-to.tooltip-bottom { transform: translate(-50%, 0) scale(0.96); }
-    .tooltip-fade-enter-from.tooltip-left,
-    .tooltip-fade-leave-to.tooltip-left { transform: translate(-100%, -50%) scale(0.96); }
-    .tooltip-fade-enter-from.tooltip-right,
-    .tooltip-fade-leave-to.tooltip-right { transform: translate(0, -50%) scale(0.96); }
-}
-@media (max-width: 767px) {
-    .tooltip-fade-enter-from,
-    .tooltip-fade-leave-to { transform: translate(-50%, -50%) scale(0.96) !important; }
-}
-
-.line-clamp-1,
 .line-clamp-2,
 .line-clamp-3 {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
-.line-clamp-1 { -webkit-line-clamp: 1; }
 .line-clamp-2 { -webkit-line-clamp: 2; }
 .line-clamp-3 { -webkit-line-clamp: 3; }
 </style>

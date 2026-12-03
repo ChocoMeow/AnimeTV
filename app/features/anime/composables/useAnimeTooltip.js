@@ -2,7 +2,6 @@ function seedFromItem(item, refId, episodeCount) {
     return {
         refId,
         title: item.title || '',
-        englishTitle: item.englishTitle || null,
         image: item.image || null,
         views: item.views ?? null,
         episodeCount: episodeCount ?? null,
@@ -22,7 +21,6 @@ async function enrichWithAnilist(details) {
     return {
         ...details,
         anilist,
-        englishTitle: details.englishTitle || anilist?.title?.english || anilist?.title?.romaji || null,
         episodeCount: details.episodeCount ?? anilist?.episodes ?? null,
         partial: false,
     }
@@ -46,53 +44,39 @@ export function useAnimeTooltip() {
     let fetchGeneration = 0
 
     function calculatePositionFromRect(rect, preferredPlacement = null, forcePreferred = false) {
-        const tooltipWidth = 380
-        const tooltipHeight = 520
-        const padding = 16
+        const w = 380
+        const h = 520
+        const pad = 16
         const vw = window.innerWidth
         const vh = window.innerHeight
-
         const space = {
             top: rect.top,
             bottom: vh - rect.bottom,
             left: rect.left,
             right: vw - rect.right,
         }
-        const can = {
-            top: space.top >= tooltipHeight + padding,
-            bottom: space.bottom >= tooltipHeight + padding,
-            right: space.right >= tooltipWidth + padding,
-            left: space.left >= tooltipWidth + padding,
-        }
+        const fits = (side) => space[side] >= (side === 'left' || side === 'right' ? w : h) + pad
 
         let placement = 'top'
-        if (preferredPlacement && (forcePreferred || can[preferredPlacement])) placement = preferredPlacement
-        else if (can.top) placement = 'top'
-        else if (can.bottom) placement = 'bottom'
-        else if (can.right) placement = 'right'
-        else if (can.left) placement = 'left'
+        if (preferredPlacement && (forcePreferred || fits(preferredPlacement))) placement = preferredPlacement
+        else if (fits('top')) placement = 'top'
+        else if (fits('bottom')) placement = 'bottom'
+        else if (fits('right')) placement = 'right'
+        else if (fits('left')) placement = 'left'
 
         let x = rect.left + rect.width / 2
         let y = rect.top
         if (placement === 'bottom') y = rect.bottom
-        if (placement === 'right') {
-            x = rect.right
-            y = rect.top + rect.height / 2
-        }
-        if (placement === 'left') {
-            x = rect.left
-            y = rect.top + rect.height / 2
-        }
+        if (placement === 'right') { x = rect.right; y = rect.top + rect.height / 2 }
+        if (placement === 'left') { x = rect.left; y = rect.top + rect.height / 2 }
 
         if (placement === 'top' || placement === 'bottom') {
-            const half = tooltipWidth / 2
-            x = Math.min(Math.max(x, half + padding), vw - half - padding)
+            x = Math.min(Math.max(x, w / 2 + pad), vw - w / 2 - pad)
         } else {
-            const half = tooltipHeight / 2
-            y = Math.min(Math.max(y, half + padding), vh - half - padding)
+            y = Math.min(Math.max(y, h / 2 + pad), vh - h / 2 - pad)
         }
 
-        return { x, y, placement }
+        return { x: Math.round(x), y: Math.round(y), placement }
     }
 
     function resolveAnchorEl(eventOrEl) {
@@ -110,15 +94,19 @@ export function useAnimeTooltip() {
         )
     }
 
+    function clearTimers() {
+        clearTimeout(hoverTimer)
+        clearTimeout(leaveTimer)
+        hoverTimer = null
+        leaveTimer = null
+    }
+
     async function handleMouseEnter(item, eventOrEl, options = {}) {
         if (isNarrow.value) return
         const anchorEl = resolveAnchorEl(eventOrEl)
         if (!anchorEl?.getBoundingClientRect) return
 
-        clearTimeout(leaveTimer)
-        leaveTimer = null
-        clearTimeout(hoverTimer)
-        hoverTimer = null
+        clearTimers()
 
         const preferredPlacement = options.preferredPlacement || null
         const forcePreferred = !!options.forcePreferred
@@ -137,42 +125,43 @@ export function useAnimeTooltip() {
         tooltipError.value = null
 
         const cached = animeCache.value.get(refId)
-        if (cached && Array.isArray(cached.relatedAnime) && cached.partial === false) {
+        if (cached?.partial === false && Array.isArray(cached.relatedAnime)) {
             animeDetails.value = { ...cached, episodeCount: cached.episodeCount ?? episodeCount ?? null }
             tooltipLoading.value = false
             return
         }
 
-        // Seed card so loading stays in the same tooltip transition
         if (previousRefId !== refId || !animeDetails.value) {
             animeDetails.value = seedFromItem(item, refId, episodeCount)
         }
         tooltipLoading.value = true
 
+        // Warm AniList during hover delay + API (deduped by inflight map)
+        const anilistId = animeDetails.value?.anilistId || item.anilistId
+        if (anilistId) fetchAnilistMedia(anilistId)
+
         const delay = options.delay ?? (previousRefId !== refId ? 100 : 500)
         const generation = ++fetchGeneration
+        const stale = () => hoveredAnime.value !== refId || generation !== fetchGeneration
+
         hoverTimer = setTimeout(async () => {
-            if (hoveredAnime.value !== refId || generation !== fetchGeneration) return
+            if (stale()) return
             tooltipError.value = null
             try {
                 const details = await $fetch(`/api/anime/${refId}`)
-                if (hoveredAnime.value !== refId || generation !== fetchGeneration) return
-                const base = {
+                if (stale()) return
+                const enriched = await enrichWithAnilist({
                     ...details,
                     episodeCount: details.episodeCount ?? episodeCount ?? null,
                     anilist: null,
                     partial: true,
-                }
-                animeDetails.value = base
-                const enriched = await enrichWithAnilist(base)
-                if (hoveredAnime.value !== refId || generation !== fetchGeneration) return
+                })
+                if (stale()) return
                 animeDetails.value = enriched
                 animeCache.value.set(refId, enriched)
             } catch (err) {
                 console.error('Failed to fetch anime details:', err)
-                if (hoveredAnime.value === refId && generation === fetchGeneration) {
-                    tooltipError.value = '無法載入動畫詳情'
-                }
+                if (!stale()) tooltipError.value = '無法載入動畫詳情'
             } finally {
                 if (generation === fetchGeneration) tooltipLoading.value = false
             }
@@ -223,10 +212,7 @@ export function useAnimeTooltip() {
     }
 
     function cleanup() {
-        clearTimeout(hoverTimer)
-        clearTimeout(leaveTimer)
-        hoverTimer = null
-        leaveTimer = null
+        clearTimers()
         fetchGeneration += 1
     }
 

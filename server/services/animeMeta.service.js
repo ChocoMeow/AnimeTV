@@ -101,7 +101,6 @@ const buildAnimeResponse = (meta, relatedAnime, isFavorite) => ({
     refId: meta.source_id,
     detailId: meta.source_details_id,
     title: meta.title,
-    englishTitle: meta.english_title || null,
     anilistId: meta.anilist_id != null ? Number(meta.anilist_id) : null,
     description: meta.description,
     views: meta.views,
