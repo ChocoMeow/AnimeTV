@@ -134,6 +134,7 @@ export async function getAnimeDetail(event, { client, serviceClient, refId, user
     let isFavorite = meta?.isFavorite ?? false
 
     if (!meta) {
+        // Scrape returns null for missing SNs and 年齡限制版 — never invent a row.
         const scraped = await scrapeAnimeDetailByRefId(refId)
         if (!scraped) throw createError({ statusCode: 404, statusMessage: 'Anime not found' })
         meta = await upsertAnimeMeta(serviceClient, buildAnimeMetaPayload(scraped))

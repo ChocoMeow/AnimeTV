@@ -72,20 +72,16 @@ const {
     <!-- Loading -->
     <SkeletonAnimeDetail v-if="loading" />
 
-    <!-- Error -->
-    <div v-else-if="error" class="flex flex-col justify-center items-center min-h-screen text-center px-4">
-        <div class="w-20 h-20 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mb-6">
-            <span class="material-symbols-rounded text-5xl text-red-500 dark:text-red-400">error_outline</span>
-        </div>
-        <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">載入失敗</h2>
-        <p class="text-red-600 dark:text-red-400 mb-6 max-w-md">{{ error }}</p>
-        <button @click="router.back()" class="px-6 py-3 bg-gray-900 dark:bg-white hover:opacity-90 text-white dark:text-black rounded-full font-semibold shadow-lg transition-all transform hover:-translate-y-0.5">返回上一頁</button>
-    </div>
-
-    <!-- Empty -->
-    <div v-else-if="!anime" class="flex flex-col justify-center items-center min-h-screen">
-        <span class="material-symbols-rounded text-6xl text-gray-400 mb-4">movie_filter</span>
-        <p class="text-gray-600 dark:text-gray-400">無可用的動漫資料</p>
+    <!-- Not found / unavailable -->
+    <div v-else-if="error || !anime" class="flex flex-col justify-center items-center min-h-screen text-center px-4">
+        <span class="material-symbols-rounded mb-6 text-5xl text-gray-400 dark:text-gray-500">movie_off</span>
+        <h2 class="mb-2 text-2xl font-bold text-gray-900 dark:text-white">找不到影片</h2>
+        <p class="mb-6 max-w-md text-gray-600 dark:text-gray-400">{{ error || '此動漫不存在或目前無法觀看' }}</p>
+        <button
+            type="button"
+            class="rounded-full bg-gray-900 px-6 py-3 font-semibold text-white transition-opacity hover:opacity-90 dark:bg-white dark:text-black"
+            @click="router.back()"
+        >返回上一頁</button>
     </div>
 
     <!-- Content -->

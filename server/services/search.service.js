@@ -1,8 +1,9 @@
-import * as cheerio from "cheerio"
-import { GAMER_BASE_URL } from "#shared/utils/anime"
-import { cfFetch } from "~~/server/lib/anime/cfFetch"
-import { searchAnimeMeta } from "~~/server/lib/anime/pgroongaSearch"
-import { parseViews, formatYearMonth } from "#shared/utils/format"
+import * as cheerio from 'cheerio'
+import { GAMER_BASE_URL } from '#shared/utils/anime'
+import { cfFetch } from '~~/server/lib/anime/cfFetch'
+import { mapGamerThemeCards } from '~~/server/lib/anime/gamerListing'
+import { searchAnimeMeta } from '~~/server/lib/anime/pgroongaSearch'
+import { formatYearMonth } from '#shared/utils/format'
 
 function truncateDescription(text, max = 140) {
     if (!text || typeof text !== 'string') return null
@@ -43,38 +44,28 @@ export async function searchAnimeResults(client, query) {
         descriptionById = new Map((descRows || []).map((row) => [String(row.source_id), row.description]))
     }
 
-    const dbResults = dbData.map((row) =>
-        toResult({
-            ...row,
-            description: descriptionById.get(String(row.source_id)) ?? row.description,
-        }),
-    )
+    const ageRestrictedIds = new Set()
+    const gamerList = gamerRes?.html
+        ? mapGamerThemeCards(
+            cheerio.load(gamerRes.html),
+            '.animate-theme-list .theme-list-block .theme-list-main',
+            {
+                formatYear: (raw) => formatYearMonth(raw),
+                ageRestrictedIds,
+            },
+        ).map((g) => ({ ...g, description: null, score: null }))
+        : []
+
+    // Hide DB rows that match gamer 年齡限制版 SNs (often stored earlier without the marker in title).
+    const dbResults = dbData
+        .filter((row) => !ageRestrictedIds.has(String(row.source_id)))
+        .map((row) =>
+            toResult({
+                ...row,
+                description: descriptionById.get(String(row.source_id)) ?? row.description,
+            }),
+        )
     const dbIds = new Set(dbResults.map((r) => String(r.refId)))
-
-    let gamerList = []
-    if (gamerRes?.html) {
-        const $ = cheerio.load(gamerRes.html)
-        const getText = (el, selector) => $(el).find(selector).text().trim() || null
-        const getAttr = (el, selector, attr) => $(el).find(selector).attr(attr)?.trim() || null
-
-        gamerList = $(".animate-theme-list .theme-list-block .theme-list-main")
-            .map((_, movie) => {
-                const href = $(movie).attr("href") || ""
-                const refId = href.match(/sn=(\d+)/)?.[1] || null
-                return {
-                    refId,
-                    image: getAttr(movie, ".theme-img", "data-src"),
-                    title: getText(movie, ".theme-name"),
-                    year: formatYearMonth(getText(movie, ".theme-time")?.replace("年份：", "") ?? null),
-                    episodes: getText(movie, ".theme-number"),
-                    views: parseViews(getText(movie, ".show-view-number p")),
-                    description: null,
-                    score: null,
-                }
-            })
-            .get()
-            .filter((r) => r.refId && r.title)
-    }
 
     return {
         results: [

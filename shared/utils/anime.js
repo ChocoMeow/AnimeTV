@@ -15,6 +15,19 @@ export const anilistAnimeUrl = (id) => `${ANILIST_SITE_URL}anime/${id}`
 /** Manual / autofill source_ids start here; Bahamut anime SNs stay below this. */
 export const CUSTOM_SOURCE_ID_MIN = 1_000_000
 
+/**
+ * ani.gamer 年齡限制版 — title may omit the words; listing cards use
+ * `<span class="label-edition color-R18">年齡限制</span>` instead.
+ */
+export function isAgeRestrictedGamerTitle(title) {
+    return /年齡限制/.test(String(title || ''))
+}
+
+/** Catalog / search row worth keeping (has id+title, not 年齡限制版). */
+export function isUsableGamerListing({ refId, title, ageRestricted } = {}) {
+    return Boolean(refId && title) && !ageRestricted && !isAgeRestrictedGamerTitle(title)
+}
+
 /** `2024-4-7` / `2024/4/7` / `2024年4月7日` → `YYYY-MM-DD`. */
 export function parsePremiereDate(value) {
     if (!value) return null

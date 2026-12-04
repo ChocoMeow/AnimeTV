@@ -261,8 +261,7 @@ body {
         font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
         user-select: none;
         -webkit-user-select: none;
-        /* Use `translate`, not `transform` — the latter cancels `animate-spin`
-         * (spin keyframes only set rotate(360deg) ≈ identity, so nothing moves). */
+        /* `translate` (not `transform`) so `animate-spin` still works. */
         translate: 0 var(--icon-nudge);
     }
 

@@ -1,7 +1,16 @@
 import * as cheerio from 'cheerio'
-import { GAMER_BASE_URL, parsePremiereDate, seasonFromPremiereDate } from '#shared/utils/anime'
+import {
+    GAMER_BASE_URL,
+    parsePremiereDate,
+    seasonFromPremiereDate,
+} from '#shared/utils/anime'
 import { DEFAULT_VIDEO_SOURCE, fillFromDefaultProvider } from '~~/server/lib/videoProviders'
 import { cfFetch } from '~~/server/lib/anime/cfFetch'
+import {
+    isAgeRestrictedGamerDetail,
+    isMissingGamerAnimePage,
+    mapGamerThemeCards,
+} from '~~/server/lib/anime/gamerListing'
 import { isNumericString, parseViews } from '#shared/utils/format'
 import { moduleLogger } from '~~/server/utils/logger'
 
@@ -27,28 +36,28 @@ export async function scrapeAnimeDetailByRefId(refId, { autofill = true } = {}) 
             return attr ? el.attr(attr)?.trim() || null : el.text().trim() || null
         }
 
-        const title = get('.data-file img', 'alt')
-        if (!title) {
-            scrapeLog.error({ refId }, 'No title found for refId')
+        if (isMissingGamerAnimePage($)) {
+            scrapeLog.info({ refId }, 'ani.gamer sn not found')
             return null
         }
 
-        const premiereDate = get('.type-list li:nth-child(1) .content')
-        const rawRelatedAnime = $('.old_list .anime_slider .theme-list-main')
-            .map((_, el) => {
-                const $el = $(el)
-                const href = $el.attr('href') || ''
-                return {
-                    refId: href.match(/sn=(\d+)/)?.[1] || null,
-                    image: $el.find('.theme-img').attr('data-src')?.trim() || null,
-                    title: $el.find('.theme-name').text().trim() || null,
-                    year: $el.find('.theme-time').text().trim() || null,
-                    episodes: $el.find('.theme-number').text().trim() || null,
-                    views: $el.find('.show-view-number p').text().trim() || null,
-                }
-            })
-            .get()
+        // Poster alt only (not h1). animeRef→animeVideo: alt omits「年齡限制版」, h1/title keep it.
+        const imgAlt = get('.data-file img', 'alt')
+        const h1 = $('h1').first().text().replace(/\s+/g, ' ').trim() || null
+        const docTitle = $('title').first().text().trim() || null
+        const ogTitle = $('meta[property="og:title"]').attr('content')?.trim() || null
+        if (!imgAlt) {
+            scrapeLog.error({ refId }, 'No title found for refId')
+            return null
+        }
+        if (isAgeRestrictedGamerDetail(imgAlt, h1, docTitle, ogTitle)) {
+            scrapeLog.info({ refId, title: imgAlt }, 'Skipping age-restricted listing')
+            return null
+        }
 
+        const title = imgAlt
+        const premiereDate = get('.type-list li:nth-child(1) .content')
+        const relatedAnime = mapGamerThemeCards($, '.old_list .anime_slider .theme-list-main')
         const filled = autofill ? await fillFromDefaultProvider(title, premiereDate) : null
 
         return {
@@ -69,7 +78,7 @@ export async function scrapeAnimeDetailByRefId(refId, { autofill = true } = {}) 
                 score: get('.score-overall-number'),
                 count: get('.score-overall-people')?.replace('人評價', '') || null,
             },
-            relatedAnime: rawRelatedAnime,
+            relatedAnime,
             videoId: filled?.video_id ?? null,
             season: filled?.season || null,
         }

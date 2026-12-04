@@ -773,11 +773,15 @@ export function useAnimeDetailPage() {
         resetDetailState()
         const refId = String(route.params.id)
 
+        const notFound = (detail) => {
+            pageTitle.value = `找不到影片 | ${appConfig.siteName}`
+            error.value = detail
+        }
+
         // Offline: use local snapshot only. SW may cache detail API without episodes.
         if (isClientOffline()) {
             if (!(await applyOfflineSnapshot(refId))) {
-                pageTitle.value = `載入動漫詳情失敗 | ${appConfig.siteName}`
-                error.value = '離線模式下找不到此動漫的下載資料'
+                notFound('離線模式下找不到此動漫的下載資料')
             }
             loading.value = false
             return
@@ -786,7 +790,7 @@ export function useAnimeDetailPage() {
         try {
             const res = await $fetch(`/api/anime/${refId}?withRelated=true`)
             if (!res || !Object.keys(res).length) {
-                error.value = '找不到此動漫的詳細資訊'
+                notFound('此動漫不存在或目前無法觀看')
                 return
             }
 
@@ -806,8 +810,7 @@ export function useAnimeDetailPage() {
                 .catch((err) => console.error('Episodes fetch flow failed:', err))
         } catch {
             if (await applyOfflineSnapshot(refId)) return
-            pageTitle.value = `載入動漫詳情失敗 | ${appConfig.siteName}`
-            error.value = '載入動漫詳情失敗，請稍後再試'
+            notFound('此動漫不存在或目前無法觀看')
         } finally {
             loading.value = false
         }
