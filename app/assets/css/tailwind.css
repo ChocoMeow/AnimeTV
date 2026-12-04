@@ -261,7 +261,9 @@ body {
         font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
         user-select: none;
         -webkit-user-select: none;
-        transform: translateY(var(--icon-nudge));
+        /* Use `translate`, not `transform` — the latter cancels `animate-spin`
+         * (spin keyframes only set rotate(360deg) ≈ identity, so nothing moves). */
+        translate: 0 var(--icon-nudge);
     }
 
     .material-symbols-rounded.outlined {
