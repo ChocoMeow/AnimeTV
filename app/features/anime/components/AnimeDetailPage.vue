@@ -203,7 +203,7 @@ const {
                                                 role="menuitem"
                                                 @click="action.run(); showToolbarOverflowMenu = false"
                                             >
-                                                <span class="material-symbols-rounded text-lg" :class="action.iconClass">{{ action.icon }}</span>
+                                                <span class="material-symbols-rounded text-xl" :class="action.iconClass">{{ action.icon }}</span>
                                                 <span>{{ action.label }}</span>
                                             </button>
                                         </div>
