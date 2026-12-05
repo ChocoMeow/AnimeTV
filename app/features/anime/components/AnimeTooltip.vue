@@ -440,14 +440,21 @@ async function toggleFavorite(event) {
 .stat-row {
     @apply mt-2 flex flex-wrap items-center gap-1.5;
 }
-.stat {
-    @apply inline-flex items-center gap-1 rounded-full bg-black/5 px-2 py-1 text-xs font-medium leading-none text-black dark:bg-white/10 dark:text-white;
+/* Shared chip height so icon stats and text tags read as one system. */
+.stat,
+.tag-link {
+    @apply inline-flex h-6 items-center rounded-full bg-black/5 px-2.5 text-xs font-medium leading-none;
 }
-.stat .material-symbols-rounded { font-size: 1.1rem; line-height: 1; }
+.stat {
+    @apply gap-1 text-black dark:bg-white/10 dark:text-white;
+}
+.stat .material-symbols-rounded {
+    font-size: 0.875rem; /* slightly larger than chip text; optical nudge is global */
+}
 .stat-rating { @apply bg-amber-400/15; }
 .stat-rating .material-symbols-rounded {
     @apply text-amber-500 dark:text-amber-400;
-    font-variation-settings: 'FILL' 1; /* filled star (needs the variable font) */
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 .stat-value { @apply font-bold text-black dark:text-white; }
 .stat-label { @apply text-[10px] font-normal opacity-60; }
@@ -458,7 +465,7 @@ async function toggleFavorite(event) {
 .meta-key { @apply shrink-0 font-semibold text-gray-900 dark:text-white; }
 .meta-val { @apply truncate text-gray-600 dark:text-gray-300; }
 .tag-link {
-    @apply cursor-pointer rounded-full bg-black/5 px-2 py-0.5 text-xs font-medium text-gray-700 transition-colors hover:bg-black/10 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20;
+    @apply cursor-pointer text-gray-700 transition-colors hover:bg-black/10 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20;
 }
 .error-note { @apply text-[11px] text-red-500; }
 
@@ -470,9 +477,11 @@ async function toggleFavorite(event) {
 }
 
 .skel { @apply animate-pulse rounded bg-black/5 dark:bg-white/10; }
-.skel-stat { @apply h-6 w-16 rounded-full; }
+.skel-stat,
+.skel-tag { @apply h-6 rounded-full; }
+.skel-stat { @apply w-16; }
+.skel-tag { @apply w-12; }
 .skel-line { @apply h-3 w-full; }
-.skel-tag { @apply h-5 w-12 rounded-full; }
 .skel-airing { @apply h-3.5 w-36; }
 
 .tooltip-arrow { position: absolute; width: 0; height: 0; }

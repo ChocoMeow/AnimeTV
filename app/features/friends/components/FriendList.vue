@@ -1,10 +1,10 @@
 <script setup>
 const STORAGE_KEY = 'friendListOpen'
 const SECTION_META = [
-    { status: 'watching', title: '正在觀看', dotColorClass: 'bg-green-500', icon: 'play_circle', text: '在線', isWatching: true },
+    { status: 'watching', title: '正在觀看', dotColorClass: 'bg-green-500', icon: 'play_circle', isWatching: true },
     { status: 'online', title: '在線中', dotColorClass: 'bg-green-500', icon: 'computer', text: '在線' },
     { status: 'idle', title: '閒置中', dotColorClass: 'bg-yellow-500', icon: 'schedule', text: '暫時離開' },
-    { status: 'offline', title: '離線', dotColorClass: 'bg-gray-400', icon: null, text: null, isOffline: true },
+    { status: 'offline', title: '離線', dotColorClass: 'bg-gray-400', isOffline: true },
 ]
 
 const { userSettings } = useUserSettings()

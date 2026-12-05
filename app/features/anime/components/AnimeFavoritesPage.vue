@@ -3,42 +3,87 @@ import { WATCH_ANIME_META, WATCH_ANIME_META_INNER, withAnimeCovers } from '#shar
 
 const { userSettings } = useUserSettings()
 const { showToast } = useToast()
+const {
+    editMode,
+    selectedItems,
+    enterEditMode,
+    exitEditMode,
+    onCardClick,
+    isSelected,
+    cardWrapClass,
+} = useBulkEditSelection()
 const appConfig = useAppConfig()
+const route = useRoute()
 const client = useSupabaseClient()
+const {
+    hoveredAnime,
+    animeDetails,
+    tooltipLoading,
+    tooltipError,
+    tooltipPosition,
+    handleMouseEnter,
+    handleMouseLeave,
+    handleTooltipEnter,
+    handleTooltipLeave,
+    setFavoriteStatus,
+    cleanup: cleanupTooltip,
+} = useAnimeTooltip()
 
 const SEASON_NAMES = ['冬季', '春季', '夏季', '秋季']
-const pageSize = 20
+const PAGE_SIZE = 20
+const CARD_GRID = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4'
 
 const favoriteItems = ref([])
 const loading = ref(true)
+const loadingMore = ref(false)
 const searchQuery = ref('')
-const selectedItems = ref(new Set())
+const sortBy = ref('recent')
 const showDeleteConfirm = ref(false)
 const showDeleteAllConfirm = ref(false)
 const currentPage = ref(0)
 const hasMore = ref(true)
-const loadingMore = ref(false)
-const sortBy = ref('recent')
+
+const searching = computed(() => Boolean(searchQuery.value?.trim()))
+
+// Preserve server order when grouping so page-2 items append instead of reshuffling.
+const sections = computed(() => {
+    if (sortBy.value !== 'season') return [{ label: null, items: favoriteItems.value }]
+
+    const groups = new Map()
+    for (const item of favoriteItems.value) {
+        const label = item.seasonLabel || '未分類季節'
+        if (!groups.has(label)) groups.set(label, [])
+        groups.get(label).push(item)
+    }
+    return [...groups].map(([label, items]) => ({ label, items }))
+})
 
 function mapFavorites(rows) {
     return withAnimeCovers(rows).map((item) => {
-        const [y, m] = String(item.premiere_date || '').split('-').map(Number)
-        const year = y || 0
-        const seasonIndex = m >= 1 && m <= 12 ? Math.floor((m - 1) / 3) : -1
+        const [year, month] = String(item.premiere_date || '').split('-').map(Number)
+        const seasonIndex = month >= 1 && month <= 12 ? Math.floor((month - 1) / 3) : -1
         return {
             ...item,
-            seasonYear: year,
-            seasonIndex,
             seasonLabel: year && seasonIndex >= 0 ? `${year} 年${SEASON_NAMES[seasonIndex]}` : '未分類季節',
         }
     })
 }
 
+function toAnimeCard(item) {
+    return {
+        refId: item.anime_ref_id,
+        title: item.anime_title,
+        image: item.anime_image,
+    }
+}
+
 function buildFavoritesQuery(from, to) {
     const search = searchQuery.value?.trim()
+    const byMeta = sortBy.value === 'title' || sortBy.value === 'season'
+    // Parent-row order by related columns requires !inner (PostgREST / Supabase).
     let query = client
         .from('favorites')
-        .select(`*, ${search ? WATCH_ANIME_META_INNER : WATCH_ANIME_META}`)
+        .select(`*, ${search || byMeta ? WATCH_ANIME_META_INNER : WATCH_ANIME_META}`)
         .eq('user_id', userSettings.value.id)
         .range(from, to)
 
@@ -48,60 +93,12 @@ function buildFavoritesQuery(from, to) {
     return query.order('created_at', { ascending: false })
 }
 
-const filteredFavorites = computed(() => {
-    let filtered = [...favoriteItems.value]
-    if (searchQuery.value) {
-        const query = searchQuery.value.toLowerCase()
-        filtered = filtered.filter((item) => item.anime_title?.toLowerCase().includes(query))
-    }
-
-    if (sortBy.value === 'title') {
-        filtered.sort((a, b) => a.anime_title.localeCompare(b.anime_title))
-    } else if (sortBy.value === 'season') {
-        filtered.sort((a, b) => {
-            const yearA = a.seasonYear || 0
-            const yearB = b.seasonYear || 0
-            const idxA = a.seasonIndex ?? -1
-            const idxB = b.seasonIndex ?? -1
-            if (yearA && yearB) {
-                if (yearA !== yearB) return yearB - yearA
-                if (idxA !== idxB) return idxB - idxA
-            } else if (yearA) return -1
-            else if (yearB) return 1
-            return parseTimestamp(b.created_at) - parseTimestamp(a.created_at)
-        })
-    } else {
-        filtered.sort((a, b) => parseTimestamp(b.created_at) - parseTimestamp(a.created_at))
-    }
-    return filtered
-})
-
-const groupedFavoritesBySeason = computed(() => {
-    if (sortBy.value !== 'season') return {}
-    return filteredFavorites.value.reduce((acc, item) => {
-        ;(acc[item.seasonLabel || '未分類季節'] ||= []).push(item)
-        return acc
-    }, {})
-})
-
-function toggleSelectItem(id, event) {
-    event.preventDefault()
-    event.stopPropagation()
-    if (selectedItems.value.has(id)) selectedItems.value.delete(id)
-    else selectedItems.value.add(id)
-}
-
-function selectAll() {
-    if (selectedItems.value.size === filteredFavorites.value.length) selectedItems.value.clear()
-    else filteredFavorites.value.forEach((item) => selectedItems.value.add(item.id))
-}
-
 async function loadMore() {
     if (loading.value || loadingMore.value || !hasMore.value) return
     loadingMore.value = true
     try {
         const nextPage = currentPage.value + 1
-        const { data, error } = await buildFavoritesQuery(nextPage * pageSize, nextPage * pageSize + pageSize - 1)
+        const { data, error } = await buildFavoritesQuery(nextPage * PAGE_SIZE, nextPage * PAGE_SIZE + PAGE_SIZE - 1)
         if (error) throw error
         if (!data?.length) {
             hasMore.value = false
@@ -109,7 +106,7 @@ async function loadMore() {
         }
         favoriteItems.value = [...favoriteItems.value, ...mapFavorites(data)]
         currentPage.value = nextPage
-        if (data.length < pageSize) hasMore.value = false
+        if (data.length < PAGE_SIZE) hasMore.value = false
     } catch (err) {
         console.error('Failed to load more favorites:', err)
     } finally {
@@ -121,18 +118,14 @@ function handleScroll() {
     if (window.pageYOffset + window.innerHeight >= document.documentElement.scrollHeight - 200) loadMore()
 }
 
-async function deleteSelected() {
-    if (selectedItems.value.size) showDeleteConfirm.value = true
-}
-
 async function confirmDelete() {
     try {
-        const idsToDelete = Array.from(selectedItems.value)
-        const { error } = await client.from('favorites').delete().in('id', idsToDelete)
+        const ids = [...selectedItems.value]
+        const { error } = await client.from('favorites').delete().in('id', ids)
         if (error) throw error
-        favoriteItems.value = favoriteItems.value.filter((item) => !idsToDelete.includes(item.id))
-        selectedItems.value.clear()
+        favoriteItems.value = favoriteItems.value.filter((item) => !ids.includes(item.id))
         showDeleteConfirm.value = false
+        exitEditMode()
     } catch (err) {
         console.error('Failed to delete favorites:', err)
         showToast('刪除失敗，請稍後再試', 'error')
@@ -145,8 +138,8 @@ async function confirmDeleteAll() {
         const { error } = await client.from('favorites').delete().eq('user_id', userSettings.value.id)
         if (error) throw error
         favoriteItems.value = []
-        selectedItems.value.clear()
         showDeleteAllConfirm.value = false
+        exitEditMode()
     } catch (err) {
         console.error('Failed to clear favorites:', err)
         showToast('清除失敗，請稍後再試', 'error')
@@ -160,11 +153,11 @@ async function fetchFavorites() {
             favoriteItems.value = []
             return
         }
-        const { data, error } = await buildFavoritesQuery(0, pageSize - 1)
+        const { data, error } = await buildFavoritesQuery(0, PAGE_SIZE - 1)
         if (error) throw error
         favoriteItems.value = mapFavorites(data)
         currentPage.value = 0
-        hasMore.value = data?.length === pageSize
+        hasMore.value = data?.length === PAGE_SIZE
     } catch (err) {
         console.error('Failed to fetch favorites:', err)
         favoriteItems.value = []
@@ -174,6 +167,13 @@ async function fetchFavorites() {
     }
 }
 
+function resetAndFetch() {
+    favoriteItems.value = []
+    currentPage.value = 0
+    hasMore.value = true
+    fetchFavorites()
+}
+
 onMounted(() => {
     fetchFavorites()
     window.addEventListener('scroll', handleScroll)
@@ -181,22 +181,25 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     window.removeEventListener('scroll', handleScroll)
+    cleanupTooltip()
+    exitEditMode()
 })
 
 watch([sortBy, searchQuery], () => {
-    favoriteItems.value = []
-    currentPage.value = 0
-    hasMore.value = true
-    fetchFavorites()
+    exitEditMode()
+    resetAndFetch()
 })
 
-useHead({
-    title: `我的收藏 | ${appConfig.siteName}`,
-})
+watch(
+    () => route.path,
+    () => exitEditMode(),
+)
+
+useHead({ title: `我的收藏 | ${appConfig.siteName}` })
 </script>
 
 <template>
-    <div class="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-6 sm:py-8">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-6 sm:py-8" :class="editMode ? 'pb-28' : ''">
         <!-- Header -->
         <div class="mb-6 sm:mb-8">
             <!-- Title and Search Row -->
@@ -220,45 +223,33 @@ useHead({
                 </div>
 
                 <!-- Action Buttons -->
-                <div v-if="favoriteItems.length > 0" class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                <div v-if="favoriteItems.length" class="flex items-center gap-2 sm:gap-3 flex-wrap">
                     <AppChip
-                        variant="ghost"
-                        :icon="selectedItems.size === filteredFavorites.length && filteredFavorites.length > 0 ? 'check_box' : 'check_box_outline_blank'"
-                        @click="selectAll"
+                        :active="editMode"
+                        :icon="editMode ? 'check' : 'edit'"
+                        @click="editMode ? exitEditMode() : enterEditMode()"
                     >
-                        {{ selectedItems.size === filteredFavorites.length && filteredFavorites.length > 0 ? '取消全選' : '全選' }}
+                        {{ editMode ? '完成' : '編輯' }}
                     </AppChip>
-
-                    <AppChip v-if="selectedItems.size > 0" variant="danger" icon="delete" @click="deleteSelected">
-                        刪除已選 ({{ selectedItems.size }})
-                    </AppChip>
-
-                    <AppChip variant="danger-ghost" icon="delete_sweep" @click="showDeleteAllConfirm = true">
+                    <AppChip
+                        v-if="editMode"
+                        variant="danger-ghost"
+                        icon="delete_sweep"
+                        @click="showDeleteAllConfirm = true"
+                    >
                         清除全部
                     </AppChip>
                 </div>
             </div>
-
-            <!-- Stats -->
-            <div v-if="!loading && favoriteItems.length > 0" class="mt-4 text-sm text-gray-600 dark:text-gray-400">
-                共 {{ favoriteItems.length }} 部收藏動漫
-            </div>
         </div>
 
         <!-- Loading State -->
-        <div v-if="loading" class="flex items-center justify-center py-20">
-            <LoadingSpinner size="xl" />
-        </div>
-
-        <!-- No Search Results -->
-        <div v-else-if="filteredFavorites.length === 0" class="empty-state">
-            <span class="material-symbols-rounded text-gray-400 dark:text-gray-500 text-6xl mb-4 opacity-60">search_off</span>
-            <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-2">找不到相關收藏</h3>
-            <p class="text-gray-500 dark:text-gray-400">試試其他搜尋關鍵字</p>
+        <div v-if="loading" :class="CARD_GRID">
+            <SkeletonAnimeCard v-for="n in 12" :key="n" />
         </div>
 
         <!-- Empty State -->
-        <div v-else-if="favoriteItems.length === 0" class="empty-state">
+        <div v-else-if="!favoriteItems.length && !searching" class="empty-state">
             <span class="material-symbols-rounded text-gray-400 dark:text-gray-500 text-6xl mb-4 opacity-60">bookmark_add</span>
             <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-2">還沒有收藏動漫</h3>
             <p class="text-gray-500 dark:text-gray-400 mb-6">找到喜歡的動漫就收藏起來吧</p>
@@ -268,94 +259,56 @@ useHead({
             </NuxtLink>
         </div>
 
+        <!-- No Search Results -->
+        <div v-else-if="!favoriteItems.length" class="empty-state">
+            <span class="material-symbols-rounded text-gray-400 dark:text-gray-500 text-6xl mb-4 opacity-60">search_off</span>
+            <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-2">找不到相關收藏</h3>
+            <p class="text-gray-500 dark:text-gray-400">試試其他搜尋關鍵字</p>
+        </div>
+
         <!-- Favorites Grid -->
-        <div v-else>
-            <!-- Season grouped view (similar to history date groups) -->
-            <div v-if="sortBy === 'season'" class="space-y-8 sm:space-y-10">
-                <div v-for="(items, seasonLabel) in groupedFavoritesBySeason" :key="seasonLabel">
-                    <!-- Season Header -->
-                    <div class="flex items-center gap-3 mb-4">
-                        <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ seasonLabel }}</h2>
-                        <div class="flex-1 h-px bg-black/10 dark:bg-white/10"></div>
-                    </div>
-
-                    <!-- Season Favorites Grid -->
-                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
-                        <div v-for="item in items" :key="item.id" class="poster-card group">
-                            <!-- Checkbox -->
-                            <button
-                                @click="toggleSelectItem(item.id, $event)"
-                                class="absolute top-2 left-2 z-10 w-7 h-7 rounded-md bg-white/90 dark:bg-gray-950/90 shadow-md flex items-center justify-center transition-opacity backdrop-blur-sm"
-                                :class="selectedItems.has(item.id) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'"
-                            >
-                                <span v-if="selectedItems.has(item.id)" class="material-symbols-rounded text-gray-900 dark:text-gray-100 text-lg">check_box</span>
-                                <span v-else class="material-symbols-rounded text-gray-400 text-lg">check_box_outline_blank</span>
-                            </button>
-
-                            <!-- Favorite Badge -->
-                            <div class="absolute top-2 right-2 z-10 w-7 h-7 rounded-full bg-red-500 shadow-md flex items-center justify-center">
-                                <span class="material-symbols-rounded text-white text-sm">bookmark_added</span>
-                            </div>
-
-                            <!-- Clickable Link -->
-                            <NuxtLink :to="`/anime/${item.anime_ref_id}`" class="block">
-                                <!-- Poster -->
-                                <AppImage
-                                    :src="item.anime_image"
-                                    :alt="item.anime_title"
-                                    class="aspect-[2/3] w-full"
-                                    img-class="w-full h-full object-cover"
-                                    icon-class="text-5xl"
-                                />
-
-                                <!-- Title -->
-                                <div class="p-3">
-                                    <h3 class="font-medium text-gray-900 dark:text-gray-100 text-sm line-clamp-2 leading-snug" :title="item.anime_title">
-                                        {{ item.anime_title }}
-                                    </h3>
-                                </div>
-                            </NuxtLink>
-                        </div>
-                    </div>
+        <div v-else class="space-y-8 sm:space-y-10">
+            <div v-for="section in sections" :key="section.label ?? 'all'">
+                <!-- Season Header -->
+                <div v-if="section.label" class="flex items-center gap-3 mb-4">
+                    <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ section.label }}</h2>
+                    <div class="flex-1 h-px bg-black/10 dark:bg-white/10"></div>
                 </div>
-            </div>
 
-            <!-- Default flat grid view -->
-            <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
-                <div v-for="item in filteredFavorites" :key="item.id" class="poster-card group">
-                    <!-- Checkbox -->
-                    <button
-                        @click="toggleSelectItem(item.id, $event)"
-                        class="absolute top-2 left-2 z-10 w-7 h-7 rounded-md bg-white/90 dark:bg-gray-950/90 shadow-md flex items-center justify-center transition-opacity backdrop-blur-sm"
-                        :class="selectedItems.has(item.id) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'"
+                <div :class="CARD_GRID">
+                    <div
+                        v-for="item in section.items"
+                        :key="item.id"
+                        :class="cardWrapClass(item.id)"
+                        @click.capture="onCardClick($event, item.id)"
                     >
-                        <span v-if="selectedItems.has(item.id)" class="material-symbols-rounded text-gray-900 dark:text-gray-100 text-lg">check_box</span>
-                        <span v-else class="material-symbols-rounded text-gray-400 text-lg">check_box_outline_blank</span>
-                    </button>
-
-                    <!-- Favorite Badge -->
-                    <div class="absolute top-2 right-2 z-10 w-7 h-7 rounded-full bg-red-500 shadow-md flex items-center justify-center">
-                        <span class="material-symbols-rounded text-white text-sm">bookmark_added</span>
-                    </div>
-
-                    <!-- Clickable Link -->
-                    <NuxtLink :to="`/anime/${item.anime_ref_id}`" class="block">
-                        <!-- Poster -->
-                        <AppImage
-                            :src="item.anime_image"
-                            :alt="item.anime_title"
-                            class="aspect-[2/3] w-full"
-                            img-class="w-full h-full object-cover"
-                            icon-class="text-5xl"
-                        />
-
-                        <!-- Title -->
-                        <div class="p-3">
-                            <h3 class="font-medium text-gray-900 dark:text-gray-100 text-sm line-clamp-2 leading-snug" :title="item.anime_title">
-                                {{ item.anime_title }}
-                            </h3>
+                        <!-- Checkbox (edit mode) -->
+                        <div
+                            v-if="editMode"
+                            class="absolute top-2 left-2 z-10 flex h-7 w-7 items-center justify-center rounded-md
+                                   bg-white/90 shadow-md backdrop-blur-sm pointer-events-none dark:bg-gray-950/90"
+                        >
+                            <span
+                                class="material-symbols-rounded text-lg"
+                                :class="isSelected(item.id) ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400'"
+                            >
+                                {{ isSelected(item.id) ? 'check_box' : 'check_box_outline_blank' }}
+                            </span>
                         </div>
-                    </NuxtLink>
+
+                        <LazyAnimeCard
+                            :anime="toAnimeCard(item)"
+                            :to="`/anime/${item.anime_ref_id}`"
+                            :on-mouse-enter="editMode ? null : handleMouseEnter"
+                            :on-mouse-leave="editMode ? null : handleMouseLeave"
+                        >
+                            <template #badge>
+                                <div class="w-7 h-7 rounded-full bg-red-500 shadow-md flex items-center justify-center">
+                                    <span class="material-symbols-rounded text-white text-sm">bookmark_added</span>
+                                </div>
+                            </template>
+                        </LazyAnimeCard>
+                    </div>
                 </div>
             </div>
         </div>
@@ -366,33 +319,42 @@ useHead({
         <LoadingSpinner size="md" />
     </div>
 
+    <!-- Bulk Select Action Bar -->
+    <BulkSelectActionBar
+        :show="editMode && favoriteItems.length > 0"
+        :count="selectedItems.size"
+        @delete="showDeleteConfirm = true"
+        @cancel="exitEditMode"
+    />
+
+    <!-- Anime Tooltip -->
+    <LazyAnimeTooltip
+        v-if="!editMode"
+        :hovered-anime="hoveredAnime"
+        :anime-details="animeDetails"
+        :tooltip-loading="tooltipLoading"
+        :tooltip-error="tooltipError"
+        :tooltip-position="tooltipPosition"
+        :on-tooltip-enter="handleTooltipEnter"
+        :on-tooltip-leave="handleTooltipLeave"
+        :on-favorite-toggled="({ refId, isFavorite }) => setFavoriteStatus(refId, isFavorite)"
+    />
+
     <!-- Delete Confirmation Modal -->
     <BaseModal :show="showDeleteConfirm" title="確認刪除" icon="warning" icon-color="text-red-500" @close="showDeleteConfirm = false">
         <p class="text-gray-600 dark:text-gray-400 mb-6">確定要刪除 {{ selectedItems.size }} 個收藏嗎？此操作無法復原。</p>
-
         <template #actions>
-            <button @click="showDeleteConfirm = false" class="btn-modal-cancel">取消</button>
-            <button @click="confirmDelete" class="btn-modal-danger">確認刪除</button>
+            <button class="btn-modal-cancel" @click="showDeleteConfirm = false">取消</button>
+            <button class="btn-modal-danger" @click="confirmDelete">確認刪除</button>
         </template>
     </BaseModal>
 
     <!-- Delete All Modal -->
     <BaseModal :show="showDeleteAllConfirm" title="清除全部紀錄" icon="delete_sweep" icon-color="text-red-500" @close="showDeleteAllConfirm = false">
         <p class="text-gray-600 dark:text-gray-400 mb-2">確定要清除所有收藏紀錄嗎？此操作無法復原。</p>
-
         <template #actions>
-            <button @click="showDeleteAllConfirm = false" class="btn-modal-cancel">取消</button>
-            <button @click="confirmDeleteAll" class="btn-modal-danger">確認清除</button>
+            <button class="btn-modal-cancel" @click="showDeleteAllConfirm = false">取消</button>
+            <button class="btn-modal-danger" @click="confirmDeleteAll">確認清除</button>
         </template>
     </BaseModal>
 </template>
-
-<style scoped>
-.poster-card {
-    @apply relative bg-black/[0.02] dark:bg-white/5 rounded-xl overflow-hidden
-           ring-1 ring-black/5 dark:ring-white/10
-           hover:ring-black/10 dark:hover:ring-white/20
-           hover:shadow-xl hover:shadow-black/5 dark:hover:shadow-black/50
-           transition-shadow duration-300;
-}
-</style>

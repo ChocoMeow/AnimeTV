@@ -269,3 +269,27 @@ body {
         font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
     }
 }
+
+/* Shared bottom chrome swap (MobileBottomNav ↔ BulkSelectActionBar) */
+.bottom-chrome-enter-active,
+.bottom-chrome-leave-active {
+    transition:
+        opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bottom-chrome-enter-from,
+.bottom-chrome-leave-to {
+    opacity: 0;
+    transform: translateY(12px);
+}
+
+/* Shared bottom chrome inset (MobileBottomNav + BulkSelectActionBar) */
+.mobile-nav-safe-area {
+    /* Small visual gap below the bar */
+    --mobile-nav-bottom-gap: 8px;
+    /* iOS 11.0-11.2 fallback */
+    padding-bottom: calc((constant(safe-area-inset-bottom) / 2) + var(--mobile-nav-bottom-gap));
+    /* Modern iOS/Android browsers */
+    padding-bottom: calc((env(safe-area-inset-bottom, 0px) / 2) + var(--mobile-nav-bottom-gap));
+}

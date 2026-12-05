@@ -181,6 +181,7 @@ const {
                                 v-for="item in items"
                                 :key="item.refId || item.video_url"
                                 :anime="item"
+                                :to="`/anime/${item.refId}`"
                                 :on-mouse-enter="handleMouseEnter"
                                 :on-mouse-leave="handleMouseLeave"
                             />

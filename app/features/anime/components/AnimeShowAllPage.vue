@@ -286,6 +286,7 @@ onUnmounted(() => {
                 v-for="anime in animeList" 
                 :key="anime.refId" 
                 :anime="anime"
+                :to="`/anime/${anime.refId}`"
                 :show-hover-title-color="true"
                 :on-mouse-enter="handleMouseEnter"
                 :on-mouse-leave="handleMouseLeave"
