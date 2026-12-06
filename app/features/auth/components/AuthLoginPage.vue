@@ -341,7 +341,7 @@ useHead({ title: `登入 | ${appConfig.siteName}` })
                         </div>
                     </div>
 
-                    <p class="icon-label justify-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                    <p class="flex w-full items-center justify-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                         <span class="material-symbols-rounded text-xs">schedule</span>
                         正在重定向到{{ redirectPath !== '/' ? "您的目標頁面" : "首頁" }}...
                     </p>

@@ -1,7 +1,6 @@
 <script setup>
 const appConfig = useAppConfig()
-const { userSettings } = useUserSettings()
-const userId = computed(() => userSettings.value?.id || null)
+const { userId } = useAuthUserId()
 
 // Use the friends composable
 const { friends, pendingRequests, loading, error, searchUsers: searchUsersFromComposable, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, removeFriend, blockUser, unblockUser, fetchBlockedUsers, refresh } = useFriends(userId)

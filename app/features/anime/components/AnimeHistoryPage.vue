@@ -2,7 +2,7 @@
 import { WATCH_ANIME_META, WATCH_ANIME_META_INNER, withAnimeCovers } from '#shared/utils/anime'
 import { formatYearMonth } from '#shared/utils/format'
 
-const { userSettings } = useUserSettings()
+const { userId, whenUserReady, onReturnActivate } = useAuthUserId()
 const { showToast } = useToast()
 const {
     editMode,
@@ -124,7 +124,7 @@ function buildHistoryQuery(from, to) {
     let query = client
         .from('watch_history_latest_updates')
         .select(historySelect(search))
-        .eq('user_id', userSettings.value.id)
+        .eq('user_id', userId.value)
 
     query = applyTimeFilter(query)
     if (search) query = query.ilike('anime_meta.title', `%${search}%`)
@@ -152,9 +152,7 @@ async function loadMore() {
     }
 }
 
-function handleScroll() {
-    if (window.pageYOffset + window.innerHeight >= document.documentElement.scrollHeight - 200) loadMore()
-}
+const { sentinelRef } = useInfiniteScroll(loadMore)
 
 async function confirmDelete() {
     try {
@@ -163,7 +161,7 @@ async function confirmDelete() {
             .from('watch_history')
             .delete()
             .in('anime_ref_id', ids)
-            .eq('user_id', userSettings.value.id)
+            .eq('user_id', userId.value)
         if (error) throw error
 
         historyItems.value = historyItems.value.filter((item) => !ids.includes(item.anime_ref_id))
@@ -178,8 +176,8 @@ async function confirmDelete() {
 
 async function confirmDeleteAll() {
     try {
-        if (!userSettings.value.id) return
-        const { error } = await client.from('watch_history').delete().eq('user_id', userSettings.value.id)
+        if (!userId.value) return
+        const { error } = await client.from('watch_history').delete().eq('user_id', userId.value)
         if (error) throw error
 
         historyItems.value = []
@@ -193,7 +191,7 @@ async function confirmDeleteAll() {
 }
 
 async function fetchHistory() {
-    if (!userSettings.value?.id) return
+    if (!userId.value) return
     loading.value = true
     try {
         const { data, error } = await buildHistoryQuery(0, PAGE_SIZE - 1)
@@ -217,25 +215,13 @@ function resetAndFetch() {
     fetchHistory()
 }
 
-onActivated(resetAndFetch)
-
-onMounted(() => {
-    window.addEventListener('scroll', handleScroll)
-})
+whenUserReady(fetchHistory)
+onReturnActivate(resetAndFetch)
 
 onBeforeUnmount(() => {
-    window.removeEventListener('scroll', handleScroll)
     cleanupTooltip()
     exitEditMode()
 })
-
-watch(
-    () => userSettings.value?.id,
-    (id) => {
-        if (id) fetchHistory()
-    },
-    { immediate: true },
-)
 
 watch([selectedFilter, searchQuery], () => {
     exitEditMode()
@@ -366,6 +352,9 @@ useHead({
             </div>
         </div>
     </div>
+
+    <!-- Infinite scroll sentinel (triggers before footer / bottom nav) -->
+    <div v-if="hasMore && !loading" ref="sentinelRef" class="h-px w-full" aria-hidden="true" />
 
     <!-- Loading More Spinner -->
     <div v-if="loadingMore" class="flex justify-center py-6">

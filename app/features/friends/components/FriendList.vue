@@ -7,8 +7,7 @@ const SECTION_META = [
     { status: 'offline', title: '離線', dotColorClass: 'bg-gray-400', isOffline: true },
 ]
 
-const { userSettings } = useUserSettings()
-const userId = computed(() => userSettings.value?.id || null)
+const { userId } = useAuthUserId()
 const { friends } = useFriends(userId)
 
 const friendSections = computed(() =>

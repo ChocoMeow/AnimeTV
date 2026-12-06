@@ -1,62 +1,83 @@
-const userSettings = ref({
+const DEFAULT_SETTINGS = {
     id: null,
     watch_history_enabled: true,
     search_history_enabled: true,
     custom_shortcuts: null,
-})
+}
+
+const userSettings = ref({ ...DEFAULT_SETTINGS })
 
 const searchHistory = ref([])
 const settingsLoaded = ref(false)
 const settingsLoading = ref(false)
 
 let userSubscription = null // Subscription variable
+let fetchSettingsPromise = null // Single-flight in-progress fetch
 
 export const useUserSettings = () => {
     const client = useSupabaseClient()
     const user = useSupabaseUser()
     const { showToast } = useToast()
 
-    // Fetch user settings from database
-    const fetchSettings = async () => {
-        let userId = user?.value?.sub || null
-        if (!userId) {
-            const { data } = await client.auth.getSession()
-            userId = data?.session?.user?.id || null
-        }
-        if (!userId) return
-
-        if (settingsLoaded.value) {
-            return userSettings.value
-        }
-
+    // Unsubscribe from real-time updates
+    const unsubscribe = () => {
         if (userSubscription) {
-            unsubscribe()
+            userSubscription.unsubscribe()
+            userSubscription = null
         }
+    }
 
-        settingsLoading.value = true
-        try {
-            const { data, error } = await client.from('user_settings').select('*').eq('id', userId).single()
+    // Clear cached prefs so the next login does not skip fetch via settingsLoaded
+    const resetSettings = () => {
+        fetchSettingsPromise = null
+        unsubscribe()
+        userSettings.value = { ...DEFAULT_SETTINGS }
+        searchHistory.value = []
+        settingsLoaded.value = false
+        settingsLoading.value = false
+    }
 
-            if (error && error.code !== 'PGRST116') {
-                throw error
+    // Fetch user settings from database (single-flight — concurrent callers share one request)
+    const fetchSettings = async () => {
+        if (settingsLoaded.value) return userSettings.value
+        if (fetchSettingsPromise) return fetchSettingsPromise
+
+        fetchSettingsPromise = (async () => {
+            let userId = user?.value?.sub || null
+            if (!userId) {
+                const { data } = await client.auth.getSession()
+                userId = data?.session?.user?.id || null
             }
+            if (!userId) return userSettings.value
 
-            if (data) {
-                userSettings.value = {
-                    ...data,
-                    custom_shortcuts: data.custom_shortcuts || null,
+            if (userSubscription) unsubscribe()
+
+            settingsLoading.value = true
+            try {
+                const { data, error } = await client.from('user_settings').select('*').eq('id', userId).single()
+                if (error && error.code !== 'PGRST116') throw error
+
+                if (data) {
+                    userSettings.value = {
+                        ...data,
+                        custom_shortcuts: data.custom_shortcuts || null,
+                    }
                 }
-            }
 
-            subscribeToSettings()
-            settingsLoaded.value = true
-            return userSettings.value
-        } catch (err) {
-            console.error('Failed to fetch settings:', err)
-            return userSettings.value
-        } finally {
-            settingsLoading.value = false
-        }
+                subscribeToSettings()
+                settingsLoaded.value = true
+                return userSettings.value
+            } catch (err) {
+                console.error('Failed to fetch settings:', err)
+                return userSettings.value
+            } finally {
+                settingsLoading.value = false
+            }
+        })().finally(() => {
+            fetchSettingsPromise = null
+        })
+
+        return fetchSettingsPromise
     }
 
     // Save settings to database
@@ -122,14 +143,6 @@ export const useUserSettings = () => {
                     }
                 })
                 .subscribe()
-        }
-    }
-
-    // Unsubscribe from real-time updates
-    const unsubscribe = () => {
-        if (userSubscription) {
-            userSubscription.unsubscribe()
-            userSubscription = null
         }
     }
 
@@ -249,6 +262,7 @@ export const useUserSettings = () => {
         settingsLoading: readonly(settingsLoading),
         searchHistory,
         fetchSettings,
+        resetSettings,
         saveSettings,
         updateSetting,
         updateSettings,

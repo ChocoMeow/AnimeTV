@@ -1,7 +1,7 @@
 <script setup>
 const appConfig = useAppConfig()
 const user = useSupabaseUser()
-const { userSettings } = useUserSettings()
+const { userId, whenUserReady } = useAuthUserId()
 
 const loading = ref(true)
 const analytics = ref(null)
@@ -99,9 +99,8 @@ async function fetchChartData() {
     }
 }
 
-// Settings load in the background after hard reload — fetch when id is ready.
-watch(() => userSettings.value?.id, async (id) => {
-    if (!id) return
+// Auth ready after hard reload — fetch when user id is available.
+whenUserReady(async () => {
     loading.value = true
     try {
         await Promise.all([fetchAnalytics(), fetchChartData()])
@@ -110,10 +109,10 @@ watch(() => userSettings.value?.id, async (id) => {
     } finally {
         loading.value = false
     }
-}, { immediate: true })
+})
 
 watch(statsPeriod, () => {
-    if (userSettings.value?.id) fetchChartData()
+    if (userId.value) fetchChartData()
 })
 
 useHead({ title: `個人資料 | ${appConfig.siteName}` })

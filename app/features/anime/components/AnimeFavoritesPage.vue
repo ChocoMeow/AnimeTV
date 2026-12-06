@@ -1,7 +1,7 @@
 <script setup>
 import { WATCH_ANIME_META, WATCH_ANIME_META_INNER, withAnimeCovers } from '#shared/utils/anime'
 
-const { userSettings } = useUserSettings()
+const { userId, whenUserReady, onReturnActivate } = useAuthUserId()
 const { showToast } = useToast()
 const {
     editMode,
@@ -84,7 +84,7 @@ function buildFavoritesQuery(from, to) {
     let query = client
         .from('favorites')
         .select(`*, ${search || byMeta ? WATCH_ANIME_META_INNER : WATCH_ANIME_META}`)
-        .eq('user_id', userSettings.value.id)
+        .eq('user_id', userId.value)
         .range(from, to)
 
     if (search) query = query.ilike('anime_meta.title', `%${search}%`)
@@ -114,9 +114,7 @@ async function loadMore() {
     }
 }
 
-function handleScroll() {
-    if (window.pageYOffset + window.innerHeight >= document.documentElement.scrollHeight - 200) loadMore()
-}
+const { sentinelRef } = useInfiniteScroll(loadMore)
 
 async function confirmDelete() {
     try {
@@ -134,8 +132,8 @@ async function confirmDelete() {
 
 async function confirmDeleteAll() {
     try {
-        if (!userSettings.value.id) return
-        const { error } = await client.from('favorites').delete().eq('user_id', userSettings.value.id)
+        if (!userId.value) return
+        const { error } = await client.from('favorites').delete().eq('user_id', userId.value)
         if (error) throw error
         favoriteItems.value = []
         showDeleteAllConfirm.value = false
@@ -147,12 +145,9 @@ async function confirmDeleteAll() {
 }
 
 async function fetchFavorites() {
+    if (!userId.value) return
     loading.value = true
     try {
-        if (!userSettings.value.id) {
-            favoriteItems.value = []
-            return
-        }
         const { data, error } = await buildFavoritesQuery(0, PAGE_SIZE - 1)
         if (error) throw error
         favoriteItems.value = mapFavorites(data)
@@ -174,13 +169,10 @@ function resetAndFetch() {
     fetchFavorites()
 }
 
-onMounted(() => {
-    fetchFavorites()
-    window.addEventListener('scroll', handleScroll)
-})
+whenUserReady(fetchFavorites)
+onReturnActivate(resetAndFetch)
 
 onBeforeUnmount(() => {
-    window.removeEventListener('scroll', handleScroll)
     cleanupTooltip()
     exitEditMode()
 })
@@ -313,6 +305,9 @@ useHead({ title: `我的收藏 | ${appConfig.siteName}` })
             </div>
         </div>
     </div>
+
+    <!-- Infinite scroll sentinel (triggers before footer / bottom nav) -->
+    <div v-if="hasMore && !loading" ref="sentinelRef" class="h-px w-full" aria-hidden="true" />
 
     <!-- Loading More Spinner -->
     <div v-if="loadingMore" class="flex justify-center py-6">

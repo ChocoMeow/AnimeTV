@@ -11,6 +11,7 @@ const route = useRoute()
 const client = useSupabaseClient()
 const user = useSupabaseUser()
 const { clear: clearOfflineAuthFlag } = useOfflineAuthCache()
+const { resetSettings } = useUserSettings()
 const { hasIncomingRequests } = useFriends()
 const userAvatar = computed(() => ({
     src: user.value?.user_metadata?.avatar_url,
@@ -19,6 +20,7 @@ const userAvatar = computed(() => ({
 
 const mobileMenuOpen = ref(false)
 const showUserMenu = ref(false)
+const showLogoutConfirm = ref(false)
 
 let hideUserMenuTimeout = null
 let lastScrollY = 0
@@ -30,7 +32,7 @@ const menuItems = [
     { to: '/offline-downloads', icon: 'download_for_offline', label: '下載管理' },
     { to: '/settings', icon: 'settings', label: '帳號設定' },
     { to: '/admin', icon: 'admin_panel_settings', label: '管理後台', adminOnly: true },
-    { icon: 'logout', label: '登出', action: signOut, variant: 'danger', dividerBefore: true },
+    { icon: 'logout', label: '登出', action: requestSignOut, variant: 'danger', dividerBefore: true },
 ]
 
 const mobileNavItems = computed(() => [{ to: '/show-all-anime', icon: 'movie', label: '全部作品' }, ...menuItems.filter((i) => !i.adminOnly || isAdmin.value)])
@@ -54,10 +56,17 @@ function openSearch() {
     openSearchModal('search')
 }
 
-async function signOut() {
+function requestSignOut() {
     showUserMenu.value = false
+    mobileMenuOpen.value = false
+    showLogoutConfirm.value = true
+}
+
+async function signOut() {
+    showLogoutConfirm.value = false
     clearAdmin()
     clearOfflineAuthFlag()
+    resetSettings()
     await client.auth.signOut()
     navigateTo('/login')
 }
@@ -330,6 +339,20 @@ watch(
                 </div>
             </div>
         </transition>
+
+        <BaseModal
+            :show="showLogoutConfirm"
+            title="確認登出"
+            icon="logout"
+            icon-color="text-red-500"
+            @close="showLogoutConfirm = false"
+        >
+            <p class="text-gray-600 dark:text-gray-400">確定要登出帳號嗎？</p>
+            <template #actions>
+                <button type="button" class="btn-modal-cancel" @click="showLogoutConfirm = false">取消</button>
+                <button type="button" class="btn-modal-danger" @click="signOut">確認登出</button>
+            </template>
+        </BaseModal>
     </header>
 </template>
 
