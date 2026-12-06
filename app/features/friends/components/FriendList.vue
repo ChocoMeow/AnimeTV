@@ -60,7 +60,7 @@ watch(isOpen, (open) => {
 
 onMounted(() => {
     if (!import.meta.client) return
-    lgMq = window.matchMedia('(min-width: 1024px)')
+    lgMq = window.matchMedia('(min-width: 64em)')
     isLg.value = lgMq.matches
     lgMq.addEventListener('change', onBreakpointChange)
     if (isLg.value && localStorage.getItem(STORAGE_KEY) === 'true') isOpen.value = true

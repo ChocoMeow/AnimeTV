@@ -52,9 +52,9 @@ const layerStyle = (i) => {
     justify-content: center;
     pointer-events: none;
     padding-inline: 1em;
-    bottom: calc(4.25em + (env(safe-area-inset-bottom, 0px) / 2));
+    bottom: calc(4.25em + (env(safe-area-inset-bottom, 0em) / 2));
 }
-@media (min-width: 768px) {
+@media (min-width: 48em) {
     .toast-viewport { bottom: 1.5em; }
 }
 
@@ -91,7 +91,7 @@ const layerStyle = (i) => {
     gap: 0.75em;
     width: 100%;
     padding: 0.5em;
-    border-radius: 9999px;
+    border-radius: 9999em;
     font-size: 0.875em;
     background: var(--bg);
     box-shadow: 0 0.75em 2.5em rgba(0, 0, 0, 0.45);
@@ -108,7 +108,7 @@ const layerStyle = (i) => {
     flex-shrink: 0;
     width: 2.5em;
     height: 2.5em;
-    border-radius: 9999px;
+    border-radius: 50%;
 }
 .toast-icon { background: var(--icon); }
 .toast-body { flex: 1; min-width: 0; }

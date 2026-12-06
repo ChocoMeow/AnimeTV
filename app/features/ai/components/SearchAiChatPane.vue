@@ -121,13 +121,13 @@ onUnmounted(() => {
                     aria-label="返回搜尋"
                     @click="emit('back')"
                 >
-                    <span class="material-symbols-rounded text-[20px] text-gray-600 dark:text-gray-300">arrow_back</span>
+                    <span class="material-symbols-rounded text-[1.25em] text-gray-600 dark:text-gray-300">arrow_back</span>
                 </button>
                 <AppImage src="/icons/icon.svg" :alt="siteName" class="h-5 w-5" img-class="object-contain" :placeholder="false" :reveal="false" />
                 <h3 class="truncate text-sm font-semibold leading-tight text-gray-900 dark:text-gray-100">AI 助手</h3>
             </div>
             <button type="button" class="icon-btn" :disabled="!canClear" title="建立新對話" @click="clearChat">
-                <span class="material-symbols-rounded text-[18px] text-gray-600 dark:text-gray-300">delete</span>
+                <span class="material-symbols-rounded text-[1.125em] text-gray-600 dark:text-gray-300">delete</span>
             </button>
         </div>
 
@@ -135,13 +135,13 @@ onUnmounted(() => {
         <div v-if="user && !aiConsent" class="min-h-0 flex-1 overflow-y-auto px-4 py-4">
             <div class="panel space-y-3">
                 <div class="icon-label items-start gap-2">
-                    <span class="material-symbols-rounded text-[22px] text-gray-700 dark:text-gray-200">privacy_tip</span>
+                    <span class="material-symbols-rounded text-[1.375em] text-gray-700 dark:text-gray-200">privacy_tip</span>
                     <div class="min-w-0 space-y-1.5">
                         <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">使用前請先同意隱私授權</h4>
                         <p class="text-xs leading-relaxed text-gray-600 dark:text-gray-300">
                             AI 助手可能讀取你的觀看紀錄、收藏、設定與對話內容，以便回答問題與提供個人化建議。資料可能傳送至第三方 AI 服務處理。設定或收藏變更仍需你再次確認後才會套用。
                         </p>
-                        <p class="text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
+                        <p class="text-[0.6875em] leading-relaxed text-gray-500 dark:text-gray-400">
                             詳見
                             <NuxtLink to="/privacy" class="underline" @click="onNavigate">隱私政策</NuxtLink>
                             與
@@ -214,11 +214,11 @@ onUnmounted(() => {
                                     <p class="line-clamp-2 text-xs leading-snug font-medium text-gray-900 dark:text-gray-100">
                                         {{ anime.title }}
                                     </p>
-                                    <p v-if="anime.subtitle" class="mt-0.5 truncate text-[11px] text-gray-500 dark:text-gray-400">
+                                    <p v-if="anime.subtitle" class="mt-0.5 truncate text-[0.6875em] text-gray-500 dark:text-gray-400">
                                         {{ anime.subtitle }}
                                     </p>
                                 </div>
-                                <span class="material-symbols-rounded text-[18px] text-gray-400">chevron_right</span>
+                                <span class="material-symbols-rounded text-[1.125em] text-gray-400">chevron_right</span>
                             </NuxtLink>
                         </div>
 
@@ -230,7 +230,7 @@ onUnmounted(() => {
                                 class="chip"
                                 @click="onNavigate"
                             >
-                                <span class="material-symbols-rounded text-[14px]">link</span>
+                                <span class="material-symbols-rounded text-[0.875em]">link</span>
                                 {{ link.label || link.path }}
                             </NuxtLink>
                         </div>
@@ -274,7 +274,7 @@ onUnmounted(() => {
                             <p class="line-clamp-2 text-xs font-medium text-gray-900 dark:text-gray-100">
                                 {{ pendingFavorite.anime_title }}
                             </p>
-                            <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+                            <p class="mt-0.5 text-[0.6875em] text-gray-500 dark:text-gray-400">
                                 {{ pendingFavorite.action === 'add' ? '加入收藏' : '移出收藏' }}
                             </p>
                         </div>
@@ -291,7 +291,7 @@ onUnmounted(() => {
             </div>
 
             <form
-                class="flex shrink-0 flex-col gap-2 border-t border-black/10 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] dark:border-white/10"
+                class="flex shrink-0 flex-col gap-2 border-t border-black/10 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0em))] dark:border-white/10"
                 @submit.prevent="sendMessage"
             >
                 <div
@@ -299,7 +299,7 @@ onUnmounted(() => {
                     class="flex items-center justify-between gap-2 rounded-xl bg-black/[0.04] px-3 py-2 text-xs text-gray-700 ring-1 ring-black/5 dark:bg-white/[0.06] dark:text-gray-200 dark:ring-white/10"
                 >
                     <span>{{ CHAT_TOO_LONG }}</span>
-                    <button type="button" class="btn-solid shrink-0 px-2.5 py-1 text-[11px]" :disabled="busy" @click="clearChat">
+                    <button type="button" class="btn-solid shrink-0 px-2.5 py-1 text-[0.6875em]" :disabled="busy" @click="clearChat">
                         建立新對話
                     </button>
                 </div>
@@ -334,7 +334,7 @@ onUnmounted(() => {
                         :disabled="!canSend"
                         aria-label="送出"
                     >
-                        <span class="material-symbols-rounded text-[18px]">{{ loading ? 'hourglass_empty' : 'arrow_upward' }}</span>
+                        <span class="material-symbols-rounded text-[1.125em]">{{ loading ? 'hourglass_empty' : 'arrow_upward' }}</span>
                     </button>
                 </div>
             </form>
@@ -347,7 +347,7 @@ onUnmounted(() => {
     @apply flex h-8 w-8 items-center justify-center rounded-full hover:bg-black/5 disabled:opacity-40 dark:hover:bg-white/10;
 }
 .chip {
-    @apply inline-flex items-center leading-none gap-1 rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:bg-black/10 dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/15;
+    @apply inline-flex items-center leading-none gap-1 rounded-full bg-black/5 px-2.5 py-1 text-[0.6875em] font-medium text-gray-700 hover:bg-black/10 dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/15;
 }
 .btn-ghost {
     @apply rounded-full bg-black/5 px-3 text-xs font-medium text-gray-700 hover:bg-black/10 disabled:opacity-50 dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/15;
@@ -364,7 +364,7 @@ onUnmounted(() => {
 @keyframes msg-in {
     from {
         opacity: 0;
-        transform: translateY(6px);
+        transform: translateY(0.375em);
     }
     to {
         opacity: 1;
@@ -376,10 +376,10 @@ onUnmounted(() => {
 }
 .stream-caret {
     display: inline-block;
-    width: 2px;
+    width: 0.125em;
     height: 0.9em;
-    margin-left: 2px;
-    vertical-align: -1px;
+    margin-left: 0.125em;
+    vertical-align: -0.0625em;
     background: currentColor;
     animation: caret-blink 1s steps(1) infinite;
 }
@@ -391,13 +391,13 @@ onUnmounted(() => {
 .thinking-dots {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 0.3125em;
     height: 1rem;
 }
 .thinking-dots span {
-    width: 6px;
-    height: 6px;
-    border-radius: 9999px;
+    width: 0.375em;
+    height: 0.375em;
+    border-radius: 624.9375em;
     background: currentColor;
     opacity: 0.35;
     animation: thinking-bounce 1.05s ease-in-out infinite;
@@ -417,7 +417,7 @@ onUnmounted(() => {
     }
     40% {
         opacity: 0.9;
-        transform: translateY(-3px);
+        transform: translateY(-0.1875em);
     }
 }
 </style>

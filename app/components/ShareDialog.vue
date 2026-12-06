@@ -42,7 +42,7 @@ async function copyUrl() {
             const textArea = document.createElement("textarea")
             textArea.value = finalUrl.value // Use computed URL
             textArea.style.position = "fixed"
-            textArea.style.left = "-999999px"
+            textArea.style.left = "-62499.9375em"
             document.body.appendChild(textArea)
             textArea.select()
             try {
@@ -172,7 +172,7 @@ async function shareNative() {
 /* When copied: enlarge button slightly and show check icon */
 .copy-btn.scale-105 {
     transform: scale(1.05);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 0.375em 1.125em rgba(0, 0, 0, 0.18);
     transition: transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 180ms linear;
 }
 
@@ -193,7 +193,7 @@ async function shareNative() {
 }
 
 /* keep button accessible on small screens */
-@media (max-width: 420px) {
+@media (max-width: 26.25em) {
     .copy-btn {
         padding-left: 0.75rem;
         padding-right: 0.75rem;

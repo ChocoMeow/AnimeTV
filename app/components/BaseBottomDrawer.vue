@@ -187,7 +187,7 @@ onBeforeUnmount(() => {
             >
                 <div
                     ref="drawerRef"
-                    class="drawer-sheet flex w-full flex-col rounded-t-3xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-gray-950 dark:ring-white/10 md:mx-auto md:max-w-[500px]"
+                    class="drawer-sheet flex w-full flex-col rounded-t-3xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-gray-950 dark:ring-white/10 md:mx-auto md:max-w-[31.25em]"
                     :class="maxHeight"
                     @click.stop
                 >
@@ -215,7 +215,7 @@ onBeforeUnmount(() => {
                     <div
                         ref="contentRef"
                         class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4"
-                        :class="$slots.footer ? 'pb-4' : 'pb-[calc(1rem+env(safe-area-inset-bottom,0px))]'"
+                        :class="$slots.footer ? 'pb-4' : 'pb-[calc(1rem+env(safe-area-inset-bottom,0em))]'"
                         @touchstart.passive="onContentStart"
                         @touchmove="onContentMove"
                         @touchend="onContentEnd"
@@ -226,7 +226,7 @@ onBeforeUnmount(() => {
 
                     <div
                         v-if="$slots.footer"
-                        class="shrink-0 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
+                        class="shrink-0 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0em))]"
                     >
                         <slot name="footer" />
                     </div>

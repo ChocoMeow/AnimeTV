@@ -266,11 +266,11 @@ watch([totalPages, () => props.compact], ([pages]) => {
     max-width: 100%;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 40em) {
     .episode-grid-compact { grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); }
     .episode-grid-full { grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr)); }
 }
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
     .episode-grid-compact { grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr)); }
     .episode-grid-full { grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr)); }
 }
@@ -279,14 +279,14 @@ watch([totalPages, () => props.compact], ([pages]) => {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 0.125em;
     height: 0.85rem;
 }
 .ep-wave i {
     display: block;
-    width: 2px;
+    width: 0.125em;
     height: 100%;
-    border-radius: 9999px;
+    border-radius: 624.9375em;
     background: currentColor;
     animation: ep-wave 0.9s ease-in-out infinite;
 }

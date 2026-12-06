@@ -23,8 +23,8 @@ const props = defineProps({
 const SIZE_CLASS = {
     xs: 'size-4 border-2',
     sm: 'size-5 border-2',
-    md: 'size-8 border-[3px]',
-    lg: 'size-10 border-[3px]',
+    md: 'size-8 border-[0.1875em]',
+    lg: 'size-10 border-[0.1875em]',
     xl: 'size-12 border-4',
     '2xl': 'size-20 border-4',
 }

@@ -123,7 +123,7 @@ async function toggleFavorite(event) {
                 class="flex flex-1 flex-col items-center justify-center gap-2 px-5 text-center"
             >
                 <span class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-red-500/10 text-red-600 dark:text-red-400">
-                    <span class="material-symbols-rounded text-[24px]">error_outline</span>
+                    <span class="material-symbols-rounded text-[1.5em]">error_outline</span>
                 </span>
                 <p class="text-sm font-medium text-gray-900 dark:text-gray-100">無法載入詳情</p>
                 <p class="max-w-[14rem] text-xs leading-relaxed text-gray-500 dark:text-gray-400">{{ error }}</p>
@@ -251,7 +251,7 @@ async function toggleFavorite(event) {
                     </div>
                 </section>
 
-                <p v-if="loading && !details" class="mt-3 text-[11px] text-gray-400 dark:text-gray-500">
+                <p v-if="loading && !details" class="mt-3 text-[0.6875em] text-gray-400 dark:text-gray-500">
                     更新詳情中…
                 </p>
             </div>

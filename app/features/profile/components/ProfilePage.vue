@@ -213,11 +213,11 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                 class="flex-1 min-w-0 flex flex-col items-center justify-end gap-1"
                             >
                                 <div
-                                    class="w-full rounded-t bg-sky-500/70 dark:bg-sky-400/80 hover:bg-sky-500 dark:hover:bg-sky-300 min-h-[4px] transition-colors cursor-pointer"
+                                    class="w-full rounded-t bg-sky-500/70 dark:bg-sky-400/80 hover:bg-sky-500 dark:hover:bg-sky-300 min-h-[0.25em] transition-colors cursor-pointer"
                                     :style="{ height: barHeight(analytics.monthlyWatch.values, val, 140) + 'px' }"
                                     :title="analytics.monthlyWatch.labels[i] + ': ' + formatWatchLabel(val)"
                                 />
-                                <span class="text-[9px] sm:text-[10px] text-gray-500 dark:text-gray-400 truncate w-full text-center">{{ analytics.monthlyWatch.labels[i].slice(5) }}月</span>
+                                <span class="text-[0.5625em] sm:text-[0.625em] text-gray-500 dark:text-gray-400 truncate w-full text-center">{{ analytics.monthlyWatch.labels[i].slice(5) }}月</span>
                             </div>
                         </div>
                         <div class="mt-4 pt-4 border-t border-black/10 dark:border-white/10">
@@ -229,7 +229,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                     class="flex-1 min-w-0 flex flex-col items-center justify-end"
                                 >
                                     <div
-                                        class="w-full rounded-t bg-indigo-400/50 dark:bg-indigo-300/40 hover:bg-indigo-500/70 dark:hover:bg-indigo-300/70 min-h-[3px] transition-colors cursor-pointer"
+                                        class="w-full rounded-t bg-indigo-400/50 dark:bg-indigo-300/40 hover:bg-indigo-500/70 dark:hover:bg-indigo-300/70 min-h-[0.1875em] transition-colors cursor-pointer"
                                         :style="{ height: Math.max(3, (val / monthlyCumulativeMax) * 80) + 'px' }"
                                         :title="'累積至 ' + analytics.monthlyWatch.labels[i] + ': ' + formatWatchLabel(val)"
                                     />
@@ -248,7 +248,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                     </div>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mb-5">每日觀看時間熱圖</p>
                     <div class="grid gap-1 mb-1" style="grid-template-columns: repeat(7, minmax(0, 1fr))">
-                        <span v-for="d in ['一','二','三','四','五','六','日']" :key="d" class="text-[9px] text-gray-500 dark:text-gray-400 text-center">{{ d }}</span>
+                        <span v-for="d in ['一','二','三','四','五','六','日']" :key="d" class="text-[0.5625em] text-gray-500 dark:text-gray-400 text-center">{{ d }}</span>
                     </div>
                     <div class="grid gap-1" style="grid-template-columns: repeat(7, minmax(0, 1fr))">
                         <div
@@ -296,16 +296,16 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                 class="flex-1 min-w-0 flex flex-col items-center justify-end"
                             >
                                 <div
-                                    class="w-full bg-gray-400/80 dark:bg-gray-500/80 hover:bg-gray-600 dark:hover:bg-gray-300 rounded-t min-h-[2px] transition-colors cursor-pointer"
+                                    class="w-full bg-gray-400/80 dark:bg-gray-500/80 hover:bg-gray-600 dark:hover:bg-gray-300 rounded-t min-h-[0.125em] transition-colors cursor-pointer"
                                     :style="{ height: Math.max(2, (val / Math.max(1, ...analytics.watchByHour.values)) * 100) + 'px' }"
                                     :title="`${i}:00 — ${formatWatchLabel(val)}`"
                                 />
                             </div>
                         </div>
                         <div v-if="analytics.watchByHour.values.some(v => v > 0)" class="flex justify-between mt-1">
-                            <span class="text-[10px] text-gray-500 dark:text-gray-400">0時</span>
-                            <span class="text-[10px] text-gray-500 dark:text-gray-400">12時</span>
-                            <span class="text-[10px] text-gray-500 dark:text-gray-400">23時</span>
+                            <span class="text-[0.625em] text-gray-500 dark:text-gray-400">0時</span>
+                            <span class="text-[0.625em] text-gray-500 dark:text-gray-400">12時</span>
+                            <span class="text-[0.625em] text-gray-500 dark:text-gray-400">23時</span>
                         </div>
                         <p v-else class="text-sm text-gray-500 dark:text-gray-400 py-4">尚無資料</p>
                     </div>
@@ -318,7 +318,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                 class="flex-1 flex flex-col items-center justify-end"
                             >
                                 <div
-                                    class="w-full bg-gray-500/80 dark:bg-gray-400/80 hover:bg-gray-700 dark:hover:bg-gray-200 rounded-t min-h-[4px] transition-colors cursor-pointer"
+                                    class="w-full bg-gray-500/80 dark:bg-gray-400/80 hover:bg-gray-700 dark:hover:bg-gray-200 rounded-t min-h-[0.25em] transition-colors cursor-pointer"
                                     :style="{ height: Math.max(4, (val / Math.max(1, ...analytics.watchByWeekday.values)) * 100) + 'px' }"
                                     :title="`${analytics.watchByWeekday.labels[i]}: ${formatWatchLabel(val)}`"
                                 />
@@ -328,7 +328,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                             <span
                                 v-for="(label, i) in analytics.watchByWeekday.labels"
                                 :key="i"
-                                class="flex-1 text-[10px] text-gray-500 dark:text-gray-400 text-center leading-tight"
+                                class="flex-1 text-[0.625em] text-gray-500 dark:text-gray-400 text-center leading-tight"
                             >{{ label.replace('週', '') }}</span>
                         </div>
                         <p v-else class="text-sm text-gray-500 dark:text-gray-400 py-4">尚無資料</p>
@@ -456,11 +456,11 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                     class="flex-1 min-w-0 flex flex-col items-center justify-end gap-1"
                                 >
                                     <div
-                                        class="w-full bg-gray-400 dark:bg-gray-500 hover:bg-gray-600 dark:hover:bg-gray-300 rounded-t transition-all min-h-[4px] cursor-pointer"
+                                        class="w-full bg-gray-400 dark:bg-gray-500 hover:bg-gray-600 dark:hover:bg-gray-300 rounded-t transition-all min-h-[0.25em] cursor-pointer"
                                         :style="{ height: Math.max(4, (Math.max(0, val) / Math.max(1, ...chartData.timeSpent.values)) * 120) + 'px' }"
                                         :title="chartData.timeSpent.labels[i] + ': ' + formatWatchLabel(val)"
                                     />
-                                    <span class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 truncate w-full text-center">{{ chartData.timeSpent.labels[i] }}</span>
+                                    <span class="text-[0.625em] sm:text-xs text-gray-500 dark:text-gray-400 truncate w-full text-center">{{ chartData.timeSpent.labels[i] }}</span>
                                 </div>
                             </div>
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
@@ -533,11 +533,11 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                 class="flex-1 flex flex-col items-center justify-end gap-1"
                             >
                                 <div
-                                    class="w-full bg-amber-600/70 dark:bg-amber-400/80 hover:bg-amber-500 dark:hover:bg-amber-300 rounded-t min-h-[4px] transition-colors cursor-pointer"
+                                    class="w-full bg-amber-600/70 dark:bg-amber-400/80 hover:bg-amber-500 dark:hover:bg-amber-300 rounded-t min-h-[0.25em] transition-colors cursor-pointer"
                                     :style="{ height: (s.seconds / periodStudioMax) * 96 + 'px' }"
                                     :title="s.label + ': ' + formatWatchLabel(s.seconds)"
                                 />
-                                <span class="text-[9px] text-gray-500 dark:text-gray-400 truncate w-full text-center" :title="s.label">{{ s.label.slice(0, 4) }}</span>
+                                <span class="text-[0.5625em] text-gray-500 dark:text-gray-400 truncate w-full text-center" :title="s.label">{{ s.label.slice(0, 4) }}</span>
                             </div>
                         </div>
                         <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">懸停長條查看完整名稱</p>
@@ -563,11 +563,11 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                 class="flex-1 flex flex-col items-center justify-end gap-1"
                             >
                                 <div
-                                    class="w-full rounded-t bg-violet-500/70 dark:bg-violet-400/80 hover:bg-violet-500 dark:hover:bg-violet-300 min-h-[4px] transition-colors cursor-pointer"
+                                    class="w-full rounded-t bg-violet-500/70 dark:bg-violet-400/80 hover:bg-violet-500 dark:hover:bg-violet-300 min-h-[0.25em] transition-colors cursor-pointer"
                                     :style="{ height: barHeight(analytics.progressHistogram.values, val, 120) + 'px' }"
                                     :title="analytics.progressHistogram.labels[i] + ': ' + val + ' 筆'"
                                 />
-                                <span class="text-[10px] text-gray-500 text-center leading-tight">{{ analytics.progressHistogram.labels[i] }}</span>
+                                <span class="text-[0.625em] text-gray-500 text-center leading-tight">{{ analytics.progressHistogram.labels[i] }}</span>
                             </div>
                         </div>
                         <p v-else class="text-sm text-gray-500 dark:text-gray-400">尚無資料</p>
@@ -582,11 +582,11 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                 class="flex-1 flex flex-col items-center justify-end gap-1"
                             >
                                 <div
-                                    class="w-full rounded-t bg-fuchsia-500/70 dark:bg-fuchsia-400/80 hover:bg-fuchsia-500 dark:hover:bg-fuchsia-300 min-h-[4px] transition-colors cursor-pointer"
+                                    class="w-full rounded-t bg-fuchsia-500/70 dark:bg-fuchsia-400/80 hover:bg-fuchsia-500 dark:hover:bg-fuchsia-300 min-h-[0.25em] transition-colors cursor-pointer"
                                     :style="{ height: barHeight(analytics.episodeBuckets.values, val, 120) + 'px' }"
                                     :title="analytics.episodeBuckets.labels[i] + ': ' + formatWatchLabel(val)"
                                 />
-                                <span class="text-[10px] text-gray-500 text-center leading-tight">第{{ analytics.episodeBuckets.labels[i] }}集</span>
+                                <span class="text-[0.625em] text-gray-500 text-center leading-tight">第{{ analytics.episodeBuckets.labels[i] }}集</span>
                             </div>
                         </div>
                         <p v-else class="text-sm text-gray-500 dark:text-gray-400">尚無資料</p>

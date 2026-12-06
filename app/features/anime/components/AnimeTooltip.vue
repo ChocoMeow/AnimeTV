@@ -203,7 +203,7 @@ async function toggleFavorite(event) {
                                 <h3 class="title-text">{{ animeDetails.title || '載入中…' }}</h3>
                                 <p
                                     v-if="statusMeta || nextAiringLabel"
-                                    class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-snug sm:text-xs"
+                                    class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.6875em] leading-snug sm:text-xs"
                                 >
                                     <span
                                         v-if="statusMeta"
@@ -312,20 +312,20 @@ async function toggleFavorite(event) {
 .anime-tooltip {
     position: fixed;
     z-index: 10050;
-    width: min(380px, calc(100vw - 32px));
+    width: min(23.75em, calc(100vw - 2em));
 }
-.anime-tooltip.tooltip-top { transform: translate(-50%, -100%); margin-top: -16px; transform-origin: bottom center; }
-.anime-tooltip.tooltip-bottom { transform: translate(-50%, 0); margin-top: 16px; transform-origin: top center; }
-.anime-tooltip.tooltip-left { transform: translate(-100%, -50%); margin-left: -16px; transform-origin: right center; }
-.anime-tooltip.tooltip-right { transform: translate(0, -50%); margin-left: 16px; transform-origin: left center; }
+.anime-tooltip.tooltip-top { transform: translate(-50%, -100%); margin-top: -1em; transform-origin: bottom center; }
+.anime-tooltip.tooltip-bottom { transform: translate(-50%, 0); margin-top: 1em; transform-origin: top center; }
+.anime-tooltip.tooltip-left { transform: translate(-100%, -50%); margin-left: -1em; transform-origin: right center; }
+.anime-tooltip.tooltip-right { transform: translate(0, -50%); margin-left: 1em; transform-origin: left center; }
 
-@media (max-width: 767px) {
+@media (max-width: 47.9375em) {
     .anime-tooltip {
         top: 50% !important;
         left: 50% !important;
         transform: translate(-50%, -50%) !important;
-        max-width: calc(100vw - 32px);
-        max-height: calc(100vh - 64px);
+        max-width: calc(100vw - 2em);
+        max-height: calc(100vh - 4em);
         overflow-y: auto;
         margin: 0 !important;
     }
@@ -346,12 +346,12 @@ async function toggleFavorite(event) {
 }
 .hero-slot > .tooltip-hero { min-height: 0; }
 
-/* Covers a 1px seam that can escape the mask on half-pixel placements */
+/* Covers a 0.0625em seam that can escape the mask on half-pixel placements */
 .hero-slot::after {
     content: '';
     position: absolute;
     inset: auto 0 0;
-    height: 2px;
+    height: 0.125em;
     pointer-events: none;
     @apply bg-white dark:bg-gray-950;
 }
@@ -378,7 +378,7 @@ async function toggleFavorite(event) {
     transform-origin: center 35%;
     animation: hero-drift 20s ease-in-out infinite alternate;
 }
-:deep(.hero-media.is-blur) { filter: blur(14px); opacity: 0.85; }
+:deep(.hero-media.is-blur) { filter: blur(0.875em); opacity: 0.85; }
 @keyframes hero-drift {
     from { transform: scale(1.12); }
     to { transform: scale(1.24) translate3d(-1.5%, -1%, 0); }
@@ -428,7 +428,7 @@ async function toggleFavorite(event) {
     flex-shrink: 0;
     border-radius: 0.75rem;
     overflow: hidden;
-    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.2);
+    box-shadow: 0 0.625em 0.9375em -0.1875em rgb(0 0 0 / 0.2);
 }
 
 .title-text {
@@ -457,7 +457,7 @@ async function toggleFavorite(event) {
     font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 .stat-value { @apply font-bold text-black dark:text-white; }
-.stat-label { @apply text-[10px] font-normal opacity-60; }
+.stat-label { @apply text-[0.625em] font-normal opacity-60; }
 
 .desc { @apply line-clamp-3 text-xs text-gray-700 dark:text-gray-300 sm:text-sm; }
 .meta-grid { @apply space-y-1 text-xs; }
@@ -467,7 +467,7 @@ async function toggleFavorite(event) {
 .tag-link {
     @apply cursor-pointer text-gray-700 transition-colors hover:bg-black/10 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20;
 }
-.error-note { @apply text-[11px] text-red-500; }
+.error-note { @apply text-[0.6875em] text-red-500; }
 
 .favorite-btn {
     @apply absolute top-3 right-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 transition-colors hover:bg-black/10 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 disabled:opacity-50 dark:bg-white/10 dark:hover:bg-white/20 dark:focus:ring-gray-500 dark:focus:ring-offset-gray-950;
@@ -486,20 +486,20 @@ async function toggleFavorite(event) {
 
 .tooltip-arrow { position: absolute; width: 0; height: 0; }
 .tooltip-top .tooltip-arrow {
-    bottom: -8px; left: 50%; transform: translateX(-50%);
-    border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 8px solid white;
+    bottom: -0.5em; left: 50%; transform: translateX(-50%);
+    border-left: 0.5em solid transparent; border-right: 0.5em solid transparent; border-top: 0.5em solid white;
 }
 .tooltip-bottom .tooltip-arrow {
-    top: -8px; left: 50%; transform: translateX(-50%);
-    border-left: 8px solid transparent; border-right: 8px solid transparent; border-bottom: 8px solid white;
+    top: -0.5em; left: 50%; transform: translateX(-50%);
+    border-left: 0.5em solid transparent; border-right: 0.5em solid transparent; border-bottom: 0.5em solid white;
 }
 .tooltip-left .tooltip-arrow {
-    right: -8px; top: 50%; transform: translateY(-50%);
-    border-top: 8px solid transparent; border-bottom: 8px solid transparent; border-left: 8px solid white;
+    right: -0.5em; top: 50%; transform: translateY(-50%);
+    border-top: 0.5em solid transparent; border-bottom: 0.5em solid transparent; border-left: 0.5em solid white;
 }
 .tooltip-right .tooltip-arrow {
-    left: -8px; top: 50%; transform: translateY(-50%);
-    border-top: 8px solid transparent; border-bottom: 8px solid transparent; border-right: 8px solid white;
+    left: -0.5em; top: 50%; transform: translateY(-50%);
+    border-top: 0.5em solid transparent; border-bottom: 0.5em solid transparent; border-right: 0.5em solid white;
 }
 .dark .tooltip-top .tooltip-arrow { border-top-color: #030712; }
 .dark .tooltip-bottom .tooltip-arrow { border-bottom-color: #030712; }

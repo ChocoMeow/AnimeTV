@@ -24,8 +24,8 @@ defineEmits(['delete', 'cancel'])
             <div
                 class="pointer-events-auto flex w-full max-w-lg items-center gap-3 rounded-full py-2 pl-5 pr-2
                        border border-white/10 bg-[rgba(28,28,30,0.92)]
-                       shadow-[0_12px_40px_rgba(0,0,0,0.45)]
-                       backdrop-blur-[20px] backdrop-saturate-[180%]"
+                       shadow-[0_0.75em_2.5em_rgba(0,0,0,0.45)]
+                       backdrop-blur-[1.25em] backdrop-saturate-[180%]"
             >
                 <!-- Selection count -->
                 <p class="min-w-0 flex-1 truncate text-sm font-medium leading-none text-white/90">

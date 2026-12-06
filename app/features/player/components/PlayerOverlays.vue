@@ -59,12 +59,12 @@ const emit = defineEmits(['toggle-play', 'next-episode', 'dismiss-autoplay'])
             v-if="isFullscreen && showControls && src && animeMeta?.title"
             class="absolute top-0 left-0 z-[3] px-4 pt-4 pointer-events-none"
         >
-            <p class="text-white font-semibold text-sm sm:text-base leading-tight [text-shadow:0_2px_10px_rgba(0,0,0,0.7)]">
+            <p class="text-white font-semibold text-sm sm:text-base leading-tight [text-shadow:0_0.125em_0.625em_rgba(0,0,0,0.7)]">
                 {{ animeMeta.title }}
             </p>
             <p
                 v-if="animeMeta.episode"
-                class="text-white/75 text-xs sm:text-sm mt-0.5 [text-shadow:0_2px_8px_rgba(0,0,0,0.7)]"
+                class="text-white/75 text-xs sm:text-sm mt-0.5 [text-shadow:0_0.125em_0.5em_rgba(0,0,0,0.7)]"
             >
                 第 {{ animeMeta.episode }} 集
             </p>

@@ -19,7 +19,7 @@ const activeTabIndex = computed(() => Math.max(0, TABS.findIndex((t) => t.id ===
 /* ---- Sliding underline ---- */
 const tabBarEl = ref(null)
 const buttonEls = ref([])
-const underline = ref({ width: '0px', transform: 'translateX(0px)', opacity: 0 })
+const underline = ref({ width: '0em', transform: 'translateX(0em)', opacity: 0 })
 
 function setButtonRef(el, i) {
     if (el) buttonEls.value[i] = el
@@ -158,7 +158,7 @@ defineExpose({ reset })
                 ]"
                 @click="selectTab(tab.id)"
             >
-                <span class="material-symbols-rounded" :class="[mobile ? 'text-[18px]' : 'text-[20px]', activeTab !== tab.id && 'outlined']">{{ tab.icon }}</span>
+                <span class="material-symbols-rounded" :class="[mobile ? 'text-[1.125em]' : 'text-[1.25em]', activeTab !== tab.id && 'outlined']">{{ tab.icon }}</span>
                 {{ tab.label }}
             </button>
             <span
@@ -213,11 +213,11 @@ defineExpose({ reset })
                                     :class="mobile ? 'top-1.5 right-1.5 size-5' : 'top-2 right-2 size-6 shadow-md shadow-sky-500/40'"
                                     title="共同觀看"
                                 >
-                                    <span class="material-symbols-rounded" :class="mobile ? 'text-[11px]' : 'text-[13px]'">group</span>
+                                    <span class="material-symbols-rounded" :class="mobile ? 'text-[0.6875em]' : 'text-[0.8125em]'">group</span>
                                 </div>
                                 <div class="absolute bottom-0 left-0 right-0 space-y-1" :class="mobile ? 'p-1.5' : 'p-2'">
-                                    <p class="font-medium text-gray-100 truncate" :class="mobile ? 'text-[10px]' : 'text-[11px]'">{{ anime.anime_title }}</p>
-                                    <div class="flex items-center justify-between text-gray-300" :class="mobile ? 'text-[9px]' : 'text-[10px]'">
+                                    <p class="font-medium text-gray-100 truncate" :class="mobile ? 'text-[0.625em]' : 'text-[0.6875em]'">{{ anime.anime_title }}</p>
+                                    <div class="flex items-center justify-between text-gray-300" :class="mobile ? 'text-[0.5625em]' : 'text-[0.625em]'">
                                         <span>第 {{ anime.episode_number }} 集</span>
                                         <span>{{ anime.progress_percentage }}%</span>
                                     </div>
@@ -273,11 +273,11 @@ defineExpose({ reset })
                                     ]"
                                     :title="anime.isMutual ? '共同收藏' : '收藏'"
                                 >
-                                    <span class="material-symbols-rounded" :class="mobile ? 'text-[11px]' : 'text-[13px]'">{{ anime.isMutual ? 'favorite' : 'bookmark' }}</span>
+                                    <span class="material-symbols-rounded" :class="mobile ? 'text-[0.6875em]' : 'text-[0.8125em]'">{{ anime.isMutual ? 'favorite' : 'bookmark' }}</span>
                                 </div>
                                 <div class="absolute bottom-0 left-0 right-0" :class="mobile ? 'p-1.5' : 'p-2'">
-                                    <p class="font-medium text-gray-100 truncate" :class="mobile ? 'text-[10px]' : 'text-[11px]'">{{ anime.anime_title }}</p>
-                                    <p class="text-gray-300" :class="mobile ? 'text-[9px]' : 'text-[10px]'">收藏於 {{ formatRelative(anime.created_at) }}</p>
+                                    <p class="font-medium text-gray-100 truncate" :class="mobile ? 'text-[0.625em]' : 'text-[0.6875em]'">{{ anime.anime_title }}</p>
+                                    <p class="text-gray-300" :class="mobile ? 'text-[0.5625em]' : 'text-[0.625em]'">收藏於 {{ formatRelative(anime.created_at) }}</p>
                                 </div>
                             </AppImage>
                         </NuxtLink>

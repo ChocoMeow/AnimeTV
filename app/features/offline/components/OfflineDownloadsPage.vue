@@ -347,7 +347,7 @@ useHead({ title: `下載管理 | ${appConfig.siteName}` })
                                     :style="{ width: `${taskPercent(task)}%` }"
                                 />
                             </div>
-                            <span class="text-[11px] tabular-nums text-gray-500 dark:text-gray-400 shrink-0 w-7 text-right">
+                            <span class="text-[0.6875em] tabular-nums text-gray-500 dark:text-gray-400 shrink-0 w-7 text-right">
                                 {{ taskPercent(task) }}%
                             </span>
                         </div>

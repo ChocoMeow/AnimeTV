@@ -108,7 +108,7 @@ watch(
 }
 
 .dialog-enter-from > div {
-    transform: scale(0.95) translateY(20px);
+    transform: scale(0.95) translateY(1.25em);
 }
 
 .dialog-leave-to {
@@ -116,6 +116,6 @@ watch(
 }
 
 .dialog-leave-to > div {
-    transform: scale(0.95) translateY(20px);
+    transform: scale(0.95) translateY(1.25em);
 }
 </style>

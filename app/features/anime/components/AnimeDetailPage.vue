@@ -103,7 +103,7 @@ const {
                                 :src="coverSrc"
                                 alt=""
                                 class="absolute inset-0"
-                                img-class="object-cover object-center blur-[2px]"
+                                img-class="object-cover object-center blur-[0.125em]"
                                 loading="eager"
                                 :placeholder="false"
                                 :reveal="false"
@@ -365,7 +365,7 @@ const {
 
 <style scoped>
 .slide-down-enter-active, .slide-down-leave-active { transition: all 0.4s ease-out; }
-.slide-down-enter-from, .slide-down-leave-to { opacity: 0; transform: translateY(-20px); }
+.slide-down-enter-from, .slide-down-leave-to { opacity: 0; transform: translateY(-1.25em); }
 
 *:focus-visible { @apply outline-none ring-2 ring-gray-900 dark:ring-white ring-offset-2 dark:ring-offset-gray-950; }
 </style>

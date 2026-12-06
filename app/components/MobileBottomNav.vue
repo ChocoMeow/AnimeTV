@@ -84,14 +84,14 @@ const collapsed = computed(() => headerHiddenMobile.value)
 const barClass = computed(() => [
     'pointer-events-auto flex h-[3.75rem] min-h-[3.75rem] w-full max-w-md items-stretch overflow-hidden rounded-full p-1',
     'border border-black/20 bg-[rgba(28,28,30,0.82)] dark:border-white/12 dark:bg-[rgba(22,22,24,0.88)]',
-    'backdrop-blur-[20px] backdrop-saturate-[180%] shadow-[0_8px_32px_rgba(0,0,0,0.38)]',
+    'backdrop-blur-[1.25em] backdrop-saturate-[180%] shadow-[0_0.5em_2em_rgba(0,0,0,0.38)]',
     // Uniform scale keeps proportions consistent across devices (esp. iOS)
     'origin-bottom transition-transform duration-[700ms] ease-[cubic-bezier(0.4_0_0.2_1)]',
     collapsed.value ? 'scale-[0.82]' : 'scale-100',
 ])
 
 function iconClass(active) {
-    return ['material-symbols-rounded text-[28px] leading-none', active ? '' : 'outlined']
+    return ['material-symbols-rounded text-[1.75em] leading-none', active ? '' : 'outlined']
 }
 
 const ITEM_CLASS =
@@ -131,7 +131,7 @@ function itemColorClass(active) {
                             <UserAvatar
                                 v-if="item.id === 'profile'"
                                 v-bind="userAvatar"
-                                class="h-[30px] w-[30px] shrink-0 text-[11px]"
+                                class="h-[1.875em] w-[1.875em] shrink-0 text-[0.6875em]"
                                 :dot="hasIncomingRequests"
                                 :img-class="isIncognito ? 'ring-2 ring-amber-500' : isItemActive(item) ? 'ring-2 ring-white' : 'ring-1 ring-white/30'"
                             />

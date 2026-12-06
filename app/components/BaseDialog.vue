@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
 }
 
 .base-dialog-content::-webkit-scrollbar {
-    width: 6px;
+    width: 0.375em;
 }
 
 .base-dialog-content::-webkit-scrollbar-track {
@@ -135,7 +135,7 @@ onBeforeUnmount(() => {
 
 .base-dialog-content::-webkit-scrollbar-thumb {
     background: rgb(156 163 175 / 0.5);
-    border-radius: 3px;
+    border-radius: 0.1875em;
 }
 
 .base-dialog-content::-webkit-scrollbar-thumb:hover {

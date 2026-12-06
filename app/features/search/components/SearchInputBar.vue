@@ -35,20 +35,20 @@ defineExpose({ focus: () => inputRef.value?.focus() })
     >
         <span
             class="relative inline-flex shrink-0 items-center justify-center overflow-hidden text-gray-400"
-            :class="embedded ? 'h-[18px] w-[18px]' : 'h-9 w-6'"
+            :class="embedded ? 'h-[1.125em] w-[1.125em]' : 'h-9 w-6'"
             aria-hidden="true"
         >
             <span
                 class="material-symbols-rounded absolute leading-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 :class="[
-                    embedded ? 'text-[18px]' : 'text-[22px]',
+                    embedded ? 'text-[1.125em]' : 'text-[1.375em]',
                     isAskIntent ? 'translate-y-2 scale-75 opacity-0' : 'translate-y-0 scale-100 opacity-100',
                 ]"
             >search</span>
             <span
                 class="material-symbols-rounded absolute leading-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 :class="[
-                    embedded ? 'text-[18px]' : 'text-[22px]',
+                    embedded ? 'text-[1.125em]' : 'text-[1.375em]',
                     isAskIntent ? 'translate-y-0 scale-100 opacity-100' : '-translate-y-2 scale-75 opacity-0',
                 ]"
             >smart_toy</span>
@@ -95,7 +95,7 @@ defineExpose({ focus: () => inputRef.value?.focus() })
             aria-label="關閉"
             @click="$emit('close')"
         >
-            <span class="material-symbols-rounded text-[22px]">close</span>
+            <span class="material-symbols-rounded text-[1.375em]">close</span>
         </button>
     </div>
     <SearchIntentSwitcher

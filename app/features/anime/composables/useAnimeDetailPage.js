@@ -828,7 +828,7 @@ export function useAnimeDetailPage() {
     onBeforeUnmount(() => handleLeave())
 
     onMounted(() => {
-        const mq = window.matchMedia('(min-width: 768px)')
+        const mq = window.matchMedia('(min-width: 48em)')
         const syncLayout = () => { toolbarRowLayout.value = mq.matches }
         syncLayout()
         mq.addEventListener('change', syncLayout)

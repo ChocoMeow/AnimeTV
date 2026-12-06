@@ -124,8 +124,8 @@ function handleMouseLeave() {
 
 @media (hover: hover) and (pointer: fine) {
     .badge-year {
-        -webkit-backdrop-filter: blur(4px);
-        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(0.25em);
+        backdrop-filter: blur(0.25em);
     }
 }
 
@@ -133,7 +133,7 @@ function handleMouseLeave() {
 @keyframes fadeInUp {
     from {
         opacity: 0;
-        transform: translateY(16px);
+        transform: translateY(1em);
     }
     to {
         opacity: 1;

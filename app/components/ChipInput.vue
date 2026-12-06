@@ -47,7 +47,7 @@ function removeChip(value) {
                 {{ chip }}
                 <button
                     type="button"
-                    class="material-symbols-rounded text-[14px]"
+                    class="material-symbols-rounded text-[0.875em]"
                     @click="removeChip(chip)"
                 >close</button>
             </span>
@@ -60,6 +60,6 @@ function removeChip(value) {
                 @input="onInput"
             />
         </div>
-        <p v-if="hint" class="text-[11px] text-gray-400 dark:text-gray-500">{{ hint }}</p>
+        <p v-if="hint" class="text-[0.6875em] text-gray-400 dark:text-gray-500">{{ hint }}</p>
     </div>
 </template>

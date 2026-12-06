@@ -155,7 +155,7 @@ watch(
                             class="icon-label group relative w-full gap-2 rounded-full bg-black/5 px-4 py-2 text-left text-sm text-gray-500 outline-none transition-colors hover:bg-black/8 focus-visible:ring-2 focus-visible:ring-black/20 dark:bg-white/10 dark:text-gray-400 dark:hover:bg-white/15 dark:focus-visible:ring-white/20"
                             @click="openSearch"
                         >
-                            <span class="material-symbols-rounded text-[18px] text-gray-400">search</span>
+                            <span class="material-symbols-rounded text-[1.125em] text-gray-400">search</span>
                             <span class="flex-1">搜尋動漫...</span>
                         </button>
                     </div>
@@ -171,7 +171,7 @@ watch(
                         aria-label="更新網站"
                         @click="applyPwaUpdate"
                     >
-                        <span class="material-symbols-rounded text-[18px]">download</span>
+                        <span class="material-symbols-rounded text-[1.125em]">download</span>
                         <span>新更新</span>
                     </button>
 
@@ -228,7 +228,7 @@ watch(
                                             class="icon-label w-full gap-3 px-4 py-2.5 text-left text-gray-700 transition-colors hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10"
                                             @click="closeUserMenu"
                                         >
-                                            <span class="material-symbols-rounded text-[20px] text-gray-500 dark:text-gray-400">{{ item.icon }}</span>
+                                            <span class="material-symbols-rounded text-[1.25em] text-gray-500 dark:text-gray-400">{{ item.icon }}</span>
                                             <span class="text-sm font-medium">{{ item.label }}</span>
                                             <span v-if="item.notify && hasIncomingRequests" class="notice-dot ml-auto" />
                                         </NuxtLink>
@@ -243,7 +243,7 @@ watch(
                                             "
                                             @click="item.action()"
                                         >
-                                            <span class="material-symbols-rounded text-[20px]">{{ item.icon }}</span>
+                                            <span class="material-symbols-rounded text-[1.25em]">{{ item.icon }}</span>
                                             <span class="text-sm font-medium">{{ item.label }}</span>
                                         </button>
                                     </template>

@@ -305,7 +305,7 @@ onUnmounted(() => {
                 <span class="md:hidden">{{ tab.labelShort }}</span>
                 <span
                     v-if="tab.badge && tab.badge > 0"
-                    :class="['inline-flex h-4 min-w-4 items-center justify-center px-1 text-[10px] font-bold leading-none rounded-full', activeTab === tab.id ? 'bg-white/20 dark:bg-black/10' : tab.badgeColor]"
+                    :class="['inline-flex h-4 min-w-4 items-center justify-center px-1 text-[0.625em] font-bold leading-none rounded-full', activeTab === tab.id ? 'bg-white/20 dark:bg-black/10' : tab.badgeColor]"
                 >
                     {{ tab.badge }}
                 </span>
@@ -360,15 +360,15 @@ onUnmounted(() => {
                                     class="absolute right-0 top-full z-10 mt-1 w-48 origin-top-right rounded-xl border border-black/5 bg-white py-1 shadow-xl dark:border-white/10 dark:bg-gray-950"
                                 >
                                     <button @click="openConfirmModal(friend, 'friendProfile')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10">
-                                        <span class="material-symbols-rounded text-[20px]">analytics</span>
+                                        <span class="material-symbols-rounded text-[1.25em]">analytics</span>
                                         查看好友
                                     </button>
                                     <button @click="openConfirmModal(friend, 'delete')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10">
-                                        <span class="material-symbols-rounded text-[20px]">person_remove</span>
+                                        <span class="material-symbols-rounded text-[1.25em]">person_remove</span>
                                         移除好友
                                     </button>
                                     <button @click="openConfirmModal(friend, 'block')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-500/10 dark:text-red-400">
-                                        <span class="material-symbols-rounded text-[20px]">block</span>
+                                        <span class="material-symbols-rounded text-[1.25em]">block</span>
                                         封鎖用戶
                                     </button>
                                 </div>

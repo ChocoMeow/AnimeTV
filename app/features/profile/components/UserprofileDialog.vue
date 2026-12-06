@@ -220,13 +220,13 @@ watch(
                     <h2 class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{ friendName }}</h2>
                     <div class="flex items-center gap-1.5 mt-0.5 w-full">
                         <span class="w-2 h-2 rounded-full flex-shrink-0" :class="activityStatus.dotClass" />
-                        <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ activityStatus.label }}</span>
+                        <span class="text-[0.6875em] text-gray-500 dark:text-gray-400">{{ activityStatus.label }}</span>
                         <div class="flex gap-1.5 flex-shrink-0 ml-auto">
-                            <div class="icon-label gap-1 px-2 py-1 rounded-lg bg-gray-100 dark:bg-white/5 text-[11px] text-gray-500 dark:text-gray-300">
+                            <div class="icon-label gap-1 px-2 py-1 rounded-lg bg-gray-100 dark:bg-white/5 text-[0.6875em] text-gray-500 dark:text-gray-300">
                                 <span class="material-symbols-rounded text-xs text-gray-400">movie</span>
                                 {{ stats.totalWatched }}
                             </div>
-                            <div class="icon-label gap-1 px-2 py-1 rounded-lg bg-gray-100 dark:bg-white/5 text-[11px] text-gray-500 dark:text-gray-300">
+                            <div class="icon-label gap-1 px-2 py-1 rounded-lg bg-gray-100 dark:bg-white/5 text-[0.6875em] text-gray-500 dark:text-gray-300">
                                 <span class="material-symbols-rounded text-xs text-rose-400">bookmark</span>
                                 {{ stats.totalFavorites }}
                             </div>
@@ -264,7 +264,7 @@ watch(
                             <span class="material-symbols-rounded text-emerald-400 text-lg">play_circle</span>
                             <div class="flex-1 min-w-0">
                                 <p class="text-sm font-semibold text-white truncate">{{ watchingNow.anime_title }}</p>
-                                <p class="text-[11px] text-white/65 mt-0.5">第 {{ watchingNow.episode_number }} 集 · 正在觀看</p>
+                                <p class="text-[0.6875em] text-white/65 mt-0.5">第 {{ watchingNow.episode_number }} 集 · 正在觀看</p>
                             </div>
                             <span class="material-symbols-rounded text-white/50 group-hover:text-white/90 transition-colors text-xl">chevron_right</span>
                         </div>

@@ -13,7 +13,7 @@ defineEmits(['select'])
         aria-label="輸入模式"
     >
         <div
-            class="intent-switcher-pill absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-black/10 dark:bg-white/10"
+            class="intent-switcher-pill absolute inset-y-1 left-1 w-[calc(50%-0.25em)] rounded-full bg-black/10 dark:bg-white/10"
             :class="{ 'is-ask': ask }"
             aria-hidden="true"
         />

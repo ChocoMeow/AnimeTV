@@ -266,13 +266,13 @@ useHead({
     padding: 0 0 3rem;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 40em) {
     .hero-section {
         padding-bottom: 4rem;
     }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
     .hero-section {
         padding-bottom: 5rem;
     }
@@ -302,7 +302,7 @@ useHead({
     padding-block: 2rem 2.5rem;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 40em) {
     .hero-banner {
         align-items: center;
         min-height: clamp(32rem, 92vh, 48rem);
@@ -313,7 +313,7 @@ useHead({
     }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
     .hero-banner {
         min-height: clamp(36rem, 94vh, 52rem);
     }
@@ -343,7 +343,7 @@ useHead({
 .hero-word-b {
     animation-delay: 0.12s;
     color: transparent;
-    -webkit-text-stroke: 2px #f5f5f0;
+    -webkit-text-stroke: 0.125em #f5f5f0;
 }
 
 .hero-rest {
@@ -368,7 +368,7 @@ useHead({
     from {
         opacity: 0;
         transform: translateY(1.5rem) scale(0.92);
-        filter: blur(6px);
+        filter: blur(0.375em);
     }
     60% { filter: blur(0); }
     to {
@@ -430,7 +430,7 @@ useHead({
 }
 
 .closing-plate {
-    border-top: 3px solid #0D0D0D;
+    border-top: 0.1875em solid #0D0D0D;
     padding-top: 2.5rem;
 }
 
@@ -447,7 +447,7 @@ useHead({
     font-size: 0.875rem;
     font-weight: 500;
     text-decoration: underline;
-    text-underline-offset: 3px;
+    text-underline-offset: 0.1875em;
     color: #4A4A4A;
 }
 

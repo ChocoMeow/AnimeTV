@@ -130,7 +130,7 @@ const {
                 </div>
 
                 <!-- List Card -->
-                <div class="admin-panel flex flex-col max-h-[600px]">
+                <div class="admin-panel flex flex-col max-h-[37.5em]">
                     <div class="px-4 py-3 border-b border-black/5 dark:border-white/10 flex items-center justify-between">
                         <div class="icon-label gap-2">
                             <span class="material-symbols-rounded text-base text-gray-500 dark:text-gray-400">view_list</span>
@@ -169,7 +169,7 @@ const {
                                     icon-class="text-lg"
                                 >
                                     <template #error>
-                                        <span class="text-[10px] text-gray-400 dark:text-gray-500">無封面</span>
+                                        <span class="text-[0.625em] text-gray-400 dark:text-gray-500">無封面</span>
                                     </template>
                                 </AppImage>
 
@@ -314,13 +314,13 @@ const {
                                         </AppTooltip>
                                         <span
                                             v-if="field.isPrimaryKey"
-                                            class="px-1.5 py-0.5 rounded-full bg-black/80 dark:bg-white text-white dark:text-black text-[10px] font-semibold"
+                                            class="px-1.5 py-0.5 rounded-full bg-black/80 dark:bg-white text-white dark:text-black text-[0.625em] font-semibold"
                                         >
                                             主鍵
                                         </span>
                                         <span
                                             v-else-if="field.readOnly"
-                                            class="px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-white/10 text-[10px] text-gray-600 dark:text-gray-300"
+                                            class="px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-white/10 text-[0.625em] text-gray-600 dark:text-gray-300"
                                         >
                                             只讀
                                         </span>
@@ -575,7 +575,7 @@ const {
                                peer-focus-visible:ring-2 peer-focus-visible:ring-black/20 dark:peer-focus-visible:ring-white/20"
                         aria-hidden="true"
                     >
-                        <span class="material-symbols-rounded text-[16px]">check</span>
+                        <span class="material-symbols-rounded text-[1em]">check</span>
                     </span>
                     <span class="text-sm text-gray-400 dark:text-gray-500 peer-checked:text-gray-800 dark:peer-checked:text-gray-100 truncate transition-colors">
                         {{ field.label }}

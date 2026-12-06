@@ -2,6 +2,7 @@
  * Prefetch when a sentinel nears the viewport (IntersectionObserver).
  * rootMargin uses viewport % so mobile and desktop feel similar; sentinel should sit at the end of the list (not the document).
  */
+// rootMargin must be px or % — em is rejected by IntersectionObserver
 export function useInfiniteScroll(onLoadMore, { rootMargin = '80% 0px' } = {}) {
     const sentinelRef = ref(null)
     let observer = null

@@ -358,7 +358,7 @@ useHead({
                                     無痕模式
                                     <span
                                         v-if="isIncognito"
-                                        class="icon-label gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/30"
+                                        class="icon-label gap-1 px-2 py-0.5 rounded-full text-[0.625em] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/30"
                                     >
                                         <span class="material-symbols-rounded text-xs">eyeglasses_3</span>
                                         進行中

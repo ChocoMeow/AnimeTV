@@ -117,7 +117,7 @@ onBeforeUnmount(() => {
         ref="el"
         class="absolute z-[6] max-w-[92%] text-center leading-snug select-none touch-none cursor-grab active:cursor-grabbing"
         :class="{
-            '[text-shadow:0_1px_3px_rgba(0,0,0,0.9),0_0_6px_rgba(0,0,0,0.7)]': !captionStyle.background,
+            '[text-shadow:0_0.0625em_0.1875em_rgba(0,0,0,0.9),0_0_0.375em_rgba(0,0,0,0.7)]': !captionStyle.background,
             'transition-[top] duration-200 ease-out': !draftPos,
         }"
         :style="{

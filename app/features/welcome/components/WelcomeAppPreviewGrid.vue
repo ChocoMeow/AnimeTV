@@ -135,7 +135,7 @@ const {
                                             <h3 class="feature-title">{{ activeSpotlight.title }}</h3>
                                             <span class="feature-cta icon-label">
                                                 <span class="play-orb" aria-hidden="true">
-                                                    <span class="material-symbols-rounded text-[18px]">play_arrow</span>
+                                                    <span class="material-symbols-rounded text-[1.125em]">play_arrow</span>
                                                 </span>
                                                 立即觀看
                                             </span>
@@ -364,10 +364,10 @@ const {
                                             >
                                                 <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
                                                 <div class="absolute bottom-0 left-0 right-0 p-2.5 space-y-1.5">
-                                                    <p class="text-[11px] font-medium text-gray-100 line-clamp-2 leading-snug">{{ item.title }}</p>
+                                                    <p class="text-[0.6875em] font-medium text-gray-100 line-clamp-2 leading-snug">{{ item.title }}</p>
                                                     <div class="flex items-center justify-between gap-2 text-xs text-gray-200">
                                 <span class="icon-label gap-1">
-                                    <span class="material-symbols-rounded text-[14px] text-yellow-400">star</span>
+                                    <span class="material-symbols-rounded text-[0.875em] text-yellow-400">star</span>
                                                             <span class="tabular-nums">{{ item.score }}</span>
                                                         </span>
                                                         <span v-if="item.year" class="leading-none tabular-nums">{{ item.year }}</span>
