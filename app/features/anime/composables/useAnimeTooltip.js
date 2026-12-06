@@ -113,7 +113,7 @@ export function useAnimeTooltip() {
         lastPreferredPlacement = preferredPlacement
 
         const refId = item.refId || item.id
-        const episodeCount = item.episode ?? item.episodes ?? null
+        const episodeCount = item.episodeCount ?? null
         const previousRefId = hoveredAnime.value
         hoveredAnime.value = refId
         anchorElement.value = anchorEl

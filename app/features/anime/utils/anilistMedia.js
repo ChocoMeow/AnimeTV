@@ -63,21 +63,19 @@ export function resolveAnilistFormat(format) {
     }
 }
 
-/** AniList total-episode label when DB/list has no count. */
+/** Total-episode label (共x集). */
 export function formatAnilistEpisodeTotal(episodes) {
     const n = Number(episodes)
     if (!Number.isFinite(n) || n <= 0) return null
     return `共${n}集`
 }
 
-/** Prefer local count; AniList totals use 共x集; else episode-map size. */
+/** Pick first available total (local → AniList → episode-map size), then format. */
 export function resolveEpisodeLabel(episodeCount, anilistEpisodes, episodesMap) {
-    const fromAnilist = formatAnilistEpisodeTotal(anilistEpisodes)
-    const local = episodeCount != null && episodeCount !== '' ? String(episodeCount) : null
-    if (local && !(fromAnilist && Number(local) === Number(anilistEpisodes))) return local
-    if (fromAnilist) return fromAnilist
-    const n = episodesMap ? Object.keys(episodesMap).length : 0
-    return n || null
+    const total = [episodeCount, anilistEpisodes, episodesMap ? Object.keys(episodesMap).length : null]
+        .map(Number)
+        .find((n) => Number.isFinite(n) && n > 0)
+    return formatAnilistEpisodeTotal(total)
 }
 
 /** Muted autoplay embed; poster curtain covers load chrome. */
