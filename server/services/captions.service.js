@@ -236,11 +236,21 @@ async function translateVttGoogle(sourceVtt, tl, onPartial) {
     return buildVtt(parsed, bodies)
 }
 
-/** SFX / empty — skip language checks. Standalone "I"/"A" are real words. */
+/** SFX / empty / numbers / drawing paths — skip language checks. Standalone "I"/"A" are real words. */
 function isNonlinguistic(text) {
     const t = plain(text)
-    if (!t || /^[IA]$/i.test(t)) return !t
-    return t.replace(/[^A-Za-z0-9\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g, '').length <= 1
+    if (!t) return true
+    if (/^[IA]$/i.test(t)) return false
+    // Ignore digits & punctuation: "2500", "12|34", "!!!" are not language.
+    const letters = t.replace(/[^A-Za-z\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g, '')
+    if (letters.length <= 1) return true
+    // ASS/SVG vector cues: path commands + coordinates (often joined with `|`).
+    const digits = (t.match(/\d/g) || []).length
+    if (digits < 4) return false
+    if (/^[mnlbspcMLHhVvCcQqSsTtAaZz\d\s.,+\-|eE]+$/.test(t)) return true
+    const pathCmds = new Set('mnlbspchvqsta')
+    const unique = [...new Set(letters.toLowerCase())]
+    return unique.length > 0 && unique.every((c) => pathCmds.has(c))
 }
 
 function postProcess(text, langDef) {
@@ -330,7 +340,8 @@ async function translateIds(items, { langDef, repair = false, ...meta }) {
 /** Translate one chunk; retry missing / wrong-language ids. Unresolved keep source. */
 async function translateChunk(bodies, meta) {
     const langDef = captionLang(meta?.targetLang)
-    const out = bodies.map((t) => (t.trim() ? undefined : t))
+    // Empty + nonlinguistic (numbers / drawing paths) pass through — don't send to AI.
+    const out = bodies.map((t) => (!t.trim() || isNonlinguistic(t) ? t : undefined))
     let pending = bodies.map((text, id) => ({ id, text })).filter((x) => out[x.id] === undefined)
 
     for (let pass = 1; pass <= CHUNK_PASSES && pending.length; pass++) {
