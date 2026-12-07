@@ -131,7 +131,7 @@ function itemColorClass(active) {
                             <UserAvatar
                                 v-if="item.id === 'profile'"
                                 v-bind="userAvatar"
-                                class="h-[1.875em] w-[1.875em] shrink-0 text-[0.6875em]"
+                                class="h-[1.875rem] w-[1.875rem] shrink-0 text-[0.6875rem]"
                                 :dot="hasIncomingRequests"
                                 :img-class="isIncognito ? 'ring-2 ring-amber-500' : isItemActive(item) ? 'ring-2 ring-white' : 'ring-1 ring-white/30'"
                             />
