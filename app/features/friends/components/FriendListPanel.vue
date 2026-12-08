@@ -47,7 +47,7 @@ function statusLabel(section, friend) {
                         :style="{ backgroundImage: `url(${friend.animeBackground})` }"
                     />
                     <div
-                        class="absolute inset-0 bg-gradient-to-r from-white via-white/90 to-white/60 dark:from-gray-950 dark:via-gray-950/90 dark:to-gray-950/60"
+                        class="absolute inset-0 bg-gradient-to-r from-white/95 via-white/75 to-white/40 dark:from-gray-950/95 dark:via-gray-950/75 dark:to-gray-950/40"
                         aria-hidden="true"
                     />
                 </template>
@@ -57,9 +57,7 @@ function statusLabel(section, friend) {
                         :src="friend.avatar"
                         :name="friend.name"
                         class="size-full"
-                        :img-class="section.isWatching
-                            ? 'border-2 border-white shadow-lg dark:border-gray-200'
-                            : 'border-2 border-black/10 dark:border-white/10'"
+                        :img-class="section.isWatching ? 'shadow-lg' : ''"
                         :grayscale="section.isOffline"
                     />
                     <span
@@ -112,13 +110,13 @@ function statusLabel(section, friend) {
 }
 
 @keyframes anime-bg-in {
-    to { opacity: 0.45; }
+    to { opacity: 0.55; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .anime-bg {
         animation: none;
-        opacity: 0.45;
+        opacity: 0.55;
     }
 }
 </style>

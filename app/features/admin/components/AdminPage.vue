@@ -119,7 +119,7 @@ const {
                             </button>
                             <button
                                 type="button"
-                                class="btn-primary icon-label gap-1.5"
+                                class="btn-primary"
                                 @click="applySearch"
                             >
                                 <span class="material-symbols-rounded">search</span>
@@ -198,7 +198,7 @@ const {
                         <div class="flex items-center gap-2">
                             <button
                                 type="button"
-                                class="px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
+                                class="btn-modal-cancel"
                                 :disabled="page <= 1"
                                 @click="changePage(page - 1)"
                             >
@@ -206,7 +206,7 @@ const {
                             </button>
                             <button
                                 type="button"
-                                class="px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
+                                class="btn-modal-cancel"
                                 :disabled="page >= totalPages"
                                 @click="changePage(page + 1)"
                             >
@@ -229,28 +229,28 @@ const {
                     <div class="flex items-center gap-2">
                         <button
                             type="button"
-                            class="btn-modal-cancel icon-label gap-1.5"
+                            class="btn-modal-cancel"
                             title="欄位設定"
                             @click="showFieldSettings = true"
                         >
-                            <span class="material-symbols-rounded text-base">settings</span>
+                            <span class="material-symbols-rounded">settings</span>
                             <span class="hidden sm:inline">欄位設定</span>
                         </button>
                         <button
                             type="button"
-                            class="btn-modal-cancel icon-label gap-1.5"
+                            class="btn-modal-cancel"
                             @click="handleCreateNew"
                         >
-                            <span class="material-symbols-rounded text-base">add</span>
+                            <span class="material-symbols-rounded">add</span>
                             <span class="hidden sm:inline">新增紀錄</span>
                         </button>
                         <NuxtLink
                             v-if="selectedRecord?.source_id"
                             :to="`/anime/${selectedRecord.source_id}`"
                             target="_blank"
-                            class="icon-label gap-2 text-sm px-4 py-2 rounded-full bg-blue-500 text-white hover:bg-blue-600 transition-colors"
+                            class="btn-primary"
                         >
-                            <span class="material-symbols-rounded text-base">open_in_new</span>
+                            <span class="material-symbols-rounded">open_in_new</span>
                             <span class="hidden sm:inline">查看動漫</span>
                         </NuxtLink>
                     </div>
@@ -362,7 +362,7 @@ const {
                                                 :class="{ 'pointer-events-none opacity-40': !editableRecord[field.name] }"
                                                 :title="action.title"
                                             >
-                                                <span class="material-symbols-rounded text-xl">open_in_new</span>
+                                                <span class="material-symbols-rounded">open_in_new</span>
                                             </a>
                                             <button
                                                 v-else-if="action.type === 'autofill'"
@@ -373,7 +373,7 @@ const {
                                                 @click="handleAutofill"
                                             >
                                                 <span
-                                                    class="material-symbols-rounded text-xl"
+                                                    class="material-symbols-rounded"
                                                     :class="autofilling ? 'animate-spin' : ''"
                                                 >
                                                     {{ autofilling ? 'progress_activity' : 'auto_fix' }}
@@ -486,20 +486,20 @@ const {
                             <button
                                 v-if="selectedRecord"
                                 type="button"
-                                class="icon-label gap-2 text-sm px-4 py-2 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                                class="btn-modal-danger"
                                 :disabled="saving"
                                 @click="handleDelete"
                             >
-                                <span class="material-symbols-rounded text-base">delete</span>
+                                <span class="material-symbols-rounded">delete</span>
                                 <span class="hidden sm:inline">刪除</span>
                             </button>
                             <button
                                 type="button"
-                                class="btn-primary icon-label gap-1.5"
+                                class="btn-primary"
                                 :disabled="saving || !editableRecord"
                                 @click="handleSave"
                             >
-                                <span class="material-symbols-rounded text-base">save</span>
+                                <span class="material-symbols-rounded">save</span>
                                 <span class="hidden sm:inline">{{ saving ? "儲存中..." : "儲存" }}</span>
                             </button>
                         </div>

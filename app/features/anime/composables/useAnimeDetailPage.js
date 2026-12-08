@@ -89,7 +89,6 @@ export function useAnimeDetailPage() {
     const showShortcutsModal = ref(false)
     const showOfflineDownloadDialog = ref(false)
     const showToolbarOverflowMenu = ref(false)
-    const toolbarOverflowRoot = ref(null)
     const shareUrl = ref('')
 
     // Offline
@@ -345,9 +344,6 @@ export function useAnimeDetailPage() {
 
     const formatRating = (score) => (score ? parseFloat(score).toFixed(1) : 'N/A')
 
-    // ─── Toolbar overflow click-outside ──────────────────────────────────────
-    let toolbarOverflowClickHandler = null
-
     watch(toolbarHeaderRef, (el) => {
         toolbarResizeObserver?.disconnect()
         if (!el) return
@@ -355,23 +351,6 @@ export function useAnimeDetailPage() {
             toolbarHeaderWidth.value = entry.contentRect.width
         })
         toolbarResizeObserver.observe(el)
-    })
-
-    watch(showToolbarOverflowMenu, (open) => {
-        if (!import.meta.client) return
-        if (toolbarOverflowClickHandler) {
-            document.removeEventListener('click', toolbarOverflowClickHandler, true)
-            toolbarOverflowClickHandler = null
-        }
-        if (!open) return
-        toolbarOverflowClickHandler = (e) => {
-            if (!toolbarOverflowRoot.value?.contains(e.target)) showToolbarOverflowMenu.value = false
-        }
-        nextTick(() =>
-            setTimeout(() => {
-                if (showToolbarOverflowMenu.value) document.addEventListener('click', toolbarOverflowClickHandler, true)
-            }, 0),
-        )
     })
 
     watch(
@@ -845,7 +824,6 @@ export function useAnimeDetailPage() {
         revokeOfflinePlayback()
         revokeOfflineThumbnails()
         revokeOfflineCover()
-        if (toolbarOverflowClickHandler) document.removeEventListener('click', toolbarOverflowClickHandler, true)
         window.removeEventListener('beforeunload', handleLeave)
         window.removeEventListener('keydown', handleShortcutsKeydown)
         cleanupAnimeTooltip()
@@ -901,7 +879,6 @@ export function useAnimeDetailPage() {
         animeToolbarActions,
         toolbarActionsSplit,
         showToolbarOverflowMenu,
-        toolbarOverflowRoot,
         additionalDetails,
 
         // Related tooltip

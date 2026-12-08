@@ -40,7 +40,6 @@ const {
     animeToolbarActions,
     toolbarActionsSplit,
     showToolbarOverflowMenu,
-    toolbarOverflowRoot,
     additionalDetails,
     hoveredAnime,
     animeDetails,
@@ -180,35 +179,24 @@ const {
                                     <span class="material-symbols-rounded text-xl" :class="action.iconClass">{{ action.icon }}</span>
                                     <span class="text-sm font-medium text-gray-900 dark:text-white whitespace-nowrap">{{ action.label }}</span>
                                 </button>
-                                <div v-if="toolbarActionsSplit.overflow.length" ref="toolbarOverflowRoot" class="relative">
-                                    <button type="button"
-                                        class="w-10 h-10 bg-black/5 dark:bg-white/10 rounded-full ring-1 ring-black/5 dark:ring-white/10 hover:bg-black/10 dark:hover:bg-white/20 transition-all flex items-center justify-center focus:outline-none"
-                                        title="更多" aria-label="更多操作"
-                                        :aria-expanded="showToolbarOverflowMenu"
-                                        @click.stop="showToolbarOverflowMenu = !showToolbarOverflowMenu">
-                                        <span class="material-symbols-rounded text-xl text-gray-900 dark:text-white">more_vert</span>
-                                    </button>
-                                    <Transition name="menu-pop">
-                                        <div
-                                            v-show="showToolbarOverflowMenu"
-                                            class="absolute right-0 top-full z-10 mt-2 min-w-[11rem] origin-top-right rounded-xl bg-white py-1 shadow-xl ring-1 ring-black/5 dark:bg-gray-950 dark:ring-white/10"
-                                            role="menu"
-                                            @click.stop
+                                <ContextMenu
+                                    v-if="toolbarActionsSplit.overflow.length"
+                                    v-model:open="showToolbarOverflowMenu"
+                                    :items="toolbarActionsSplit.overflow"
+                                >
+                                    <template #trigger="{ open, toggle }">
+                                        <button
+                                            type="button"
+                                            class="flex h-10 w-10 items-center justify-center rounded-full bg-black/5 ring-1 ring-black/5 transition-all hover:bg-black/10 focus:outline-none dark:bg-white/10 dark:ring-white/10 dark:hover:bg-white/20"
+                                            title="更多"
+                                            aria-label="更多操作"
+                                            :aria-expanded="open"
+                                            @click.stop="toggle"
                                         >
-                                            <button
-                                                v-for="action in toolbarActionsSplit.overflow"
-                                                :key="action.key"
-                                                type="button"
-                                                class="icon-label w-full gap-2 px-3 py-2.5 text-left text-sm text-gray-900 hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
-                                                role="menuitem"
-                                                @click="action.run(); showToolbarOverflowMenu = false"
-                                            >
-                                                <span class="material-symbols-rounded text-xl" :class="action.iconClass">{{ action.icon }}</span>
-                                                <span>{{ action.label }}</span>
-                                            </button>
-                                        </div>
-                                    </Transition>
-                                </div>
+                                            <span class="material-symbols-rounded text-xl text-gray-900 dark:text-white">more_vert</span>
+                                        </button>
+                                    </template>
+                                </ContextMenu>
                             </div>
                         </div>
 

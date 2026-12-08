@@ -149,16 +149,16 @@ defineExpose({ reset })
                 :key="tab.id"
                 :ref="(el) => setButtonRef(el, i)"
                 type="button"
-                class="icon-label relative gap-1.5 pb-3 text-sm font-medium transition-colors duration-200"
+                class="icon-label relative gap-1.5 pb-3 font-medium transition-colors duration-200"
                 :class="[
-                    mobile ? 'flex-1 justify-center text-xs' : '',
+                    mobile ? 'flex-1 justify-center text-xs' : 'text-sm',
                     activeTab === tab.id
                         ? 'text-gray-950 dark:text-white'
                         : 'text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300',
                 ]"
                 @click="selectTab(tab.id)"
             >
-                <span class="material-symbols-rounded" :class="[mobile ? 'text-[1.125em]' : 'text-[1.25em]', activeTab !== tab.id && 'outlined']">{{ tab.icon }}</span>
+                <span class="material-symbols-rounded" :class="[mobile ? 'text-[1.125rem]' : 'text-[1.25rem]', activeTab !== tab.id && 'outlined']">{{ tab.icon }}</span>
                 {{ tab.label }}
             </button>
             <span

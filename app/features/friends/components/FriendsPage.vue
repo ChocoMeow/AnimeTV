@@ -61,20 +61,12 @@ const showProfileDialog = ref(false)
 
 let searchTimeout = null
 
-// Toggle dropdown
-const toggleDropdown = (friendId) => {
-    openDropdown.value = openDropdown.value === friendId ? null : friendId
-}
-
-// Close dropdown when clicking outside
-if (import.meta.client) {
-    onMounted(() => {
-        document.addEventListener('click', (e) => {
-            if (!e.target.closest('.friend-dropdown')) {
-                openDropdown.value = null
-            }
-        })
-    })
+function friendMenuItems(friend) {
+    return [
+        { key: 'profile', label: '查看好友', icon: 'analytics', run: () => openConfirmModal(friend, 'friendProfile') },
+        { key: 'delete', label: '移除好友', icon: 'person_remove', run: () => openConfirmModal(friend, 'delete') },
+        { key: 'block', label: '封鎖用戶', icon: 'block', danger: true, run: () => openConfirmModal(friend, 'block') },
+    ]
 }
 
 // Computed for incoming/outgoing requests
@@ -347,33 +339,23 @@ onUnmounted(() => {
                             </div>
                         </div>
 
-                        <!-- Dropdown menu -->
-                        <div class="relative friend-dropdown">
-                            <button @click.stop="toggleDropdown(friend.id)" class="p-2 flex items-center justify-center text-gray-600 hover:bg-black/5 dark:text-gray-400 dark:hover:bg-white/10 rounded-lg transition-colors" title="更多選項">
-                                <span class="material-symbols-rounded">more_vert</span>
-                            </button>
-
-                            <!-- Dropdown content -->
-                            <Transition name="menu-pop">
-                                <div
-                                    v-if="openDropdown === friend.id"
-                                    class="absolute right-0 top-full z-10 mt-1 w-48 origin-top-right rounded-xl border border-black/5 bg-white py-1 shadow-xl dark:border-white/10 dark:bg-gray-950"
+                        <ContextMenu
+                            :open="openDropdown === friend.id"
+                            :items="friendMenuItems(friend)"
+                            @update:open="(v) => { openDropdown = v ? friend.id : null }"
+                        >
+                            <template #trigger="{ open, toggle }">
+                                <button
+                                    type="button"
+                                    class="flex items-center justify-center rounded-lg p-2 text-gray-600 transition-colors hover:bg-black/5 dark:text-gray-400 dark:hover:bg-white/10"
+                                    title="更多選項"
+                                    :aria-expanded="open"
+                                    @click.stop="toggle"
                                 >
-                                    <button @click="openConfirmModal(friend, 'friendProfile')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10">
-                                        <span class="material-symbols-rounded text-[1.25em]">analytics</span>
-                                        查看好友
-                                    </button>
-                                    <button @click="openConfirmModal(friend, 'delete')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10">
-                                        <span class="material-symbols-rounded text-[1.25em]">person_remove</span>
-                                        移除好友
-                                    </button>
-                                    <button @click="openConfirmModal(friend, 'block')" class="icon-label w-full gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-500/10 dark:text-red-400">
-                                        <span class="material-symbols-rounded text-[1.25em]">block</span>
-                                        封鎖用戶
-                                    </button>
-                                </div>
-                            </Transition>
-                        </div>
+                                    <span class="material-symbols-rounded">more_vert</span>
+                                </button>
+                            </template>
+                        </ContextMenu>
                     </div>
                 </div>
             </div>
