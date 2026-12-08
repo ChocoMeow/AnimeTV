@@ -7,7 +7,7 @@
  */
 import crypto from 'node:crypto'
 import vm from 'node:vm'
-import { CAPTION_CANONICAL, resolveCaptionSrclang } from '#shared/utils/captions'
+import { CAPTION_CANONICAL, isForcedCaptionTrack, resolveCaptionSrclang } from '#shared/utils/captions'
 import { getRequestLogger } from '~~/server/utils/logger'
 import {
     decodePrefixedToken,
@@ -676,6 +676,8 @@ function mapCaptions(subtitles) {
             srclang: String(t.srclang || 'en'),
         })
     }
+    // Full dialogue before Forced/signs so same-lang dedupe keeps the complete track.
+    out.sort((a, b) => Number(isForcedCaptionTrack(a)) - Number(isForcedCaptionTrack(b)))
     return out
 }
 

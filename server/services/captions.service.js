@@ -8,7 +8,14 @@
 import { createHash } from 'node:crypto'
 import { createError } from 'h3'
 import { serverSupabaseServiceRole } from '#supabase/server'
-import { CAPTION_LANGS, CAPTION_EN, captionLang, trackMatchesCaptionLang } from '#shared/utils/captions'
+import {
+    CAPTION_LANGS,
+    CAPTION_EN,
+    captionLang,
+    trackMatchesCaptionLang,
+    translateTrackId,
+    translateTrackLabel,
+} from '#shared/utils/captions'
 import { getProvider } from '~~/server/lib/videoProviders'
 import { completeAiChat } from '~~/server/services/ai.service.js'
 import { moduleLogger } from '~~/server/utils/logger'
@@ -47,13 +54,17 @@ const plain = (s) => String(s || '').replace(/<\/?[^>]+>/g, '').replace(/\s+/g, 
 const isTimeoutErr = (err) =>
     err?.name === 'TimeoutError' || err?.code === 23 || /timed? out/i.test(String(err?.message || ''))
 
-function captionOut(langDef, vttText) {
-    return { srclang: langDef.srclang, label: langDef.label, vttText }
+function captionOut(langDef, vttText, engine = 'ai') {
+    return {
+        srclang: translateTrackId(langDef.srclang, engine),
+        label: translateTrackLabel(langDef, engine),
+        vttText,
+    }
 }
 
-/** DB target_lang: AI=`TW`, Google=`TW-g` (same player track either way). */
+/** DB target_lang: AI=`TW`, Google=`TW-g`. */
 function cacheLang(langDef, engine) {
-    return engine === 'google' ? `${langDef.srclang}-g` : langDef.srclang
+    return translateTrackId(langDef.srclang, engine)
 }
 
 export function providerSupportsAiCaptions(source) {
@@ -460,10 +471,10 @@ async function runJob(client, { media, sourceId, ep, sourceLang, langDef, engine
     log.info(meta, 'caption saved')
 }
 
-function pendingResult(langDef, jobKey) {
+function pendingResult(langDef, jobKey, engine = 'ai') {
     const vttText = partials.get(jobKey)
     return vttText
-        ? { status: 'pending', caption: captionOut(langDef, vttText) }
+        ? { status: 'pending', caption: captionOut(langDef, vttText, engine) }
         : { status: 'pending' }
 }
 
@@ -498,15 +509,15 @@ export async function generateAiCaption(event, {
     const job = { sourceId: Number(sourceId), ep: String(episode), lang }
     const jobKey = `${job.sourceId}|${job.ep}|${job.lang}|v${TRANSLATOR_VERSION}`
 
-    if (inflight.has(jobKey)) return pendingResult(langDef, jobKey)
+    if (inflight.has(jobKey)) return pendingResult(langDef, jobKey, engine)
 
     const client = await serverSupabaseServiceRole(event)
     const cached = await readCachedVtt(client, job)
     if (cached) {
         partials.delete(jobKey)
-        return { status: 'ready', caption: captionOut(langDef, cached) }
+        return { status: 'ready', caption: captionOut(langDef, cached, engine) }
     }
-    if (inflight.has(jobKey)) return pendingResult(langDef, jobKey)
+    if (inflight.has(jobKey)) return pendingResult(langDef, jobKey, engine)
 
     const failed = failures.get(jobKey)
     if (failed && failed.until > Date.now()) throw failed.error
@@ -533,5 +544,5 @@ export async function generateAiCaption(event, {
         })
         .finally(() => inflight.delete(jobKey))
     inflight.set(jobKey, work)
-    return pendingResult(langDef, jobKey)
+    return pendingResult(langDef, jobKey, engine)
 }

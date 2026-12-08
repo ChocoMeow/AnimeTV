@@ -2,11 +2,17 @@ import {
     captionDisplayLabel,
     captionLang,
     captionMenuRank,
-    isEnCaptionCode,
+    captionPrefFamily,
+    findTrackForPref,
     isEnCaptionTrack,
+    isForcedCaptionTrack,
     isTwCaptionTrack,
     normCaptionCode,
+    pickFullCaptionTrack,
     pickPreferredCaptionLang,
+    preferFullCaptionTrack,
+    translateTrackId,
+    translateTrackLabel,
 } from '#shared/utils/captions'
 
 const LANG_KEY = 'videoCaptionLang'
@@ -36,9 +42,11 @@ function normalizeList(raw) {
         .filter((c) => c?.srclang && (c?.src || c?.vttText))
         .map((c) => {
             const srclang = String(c.srclang)
+            const label = String(c.label || '')
             return {
                 srclang,
-                label: captionDisplayLabel(srclang, c.label),
+                label: captionDisplayLabel(srclang, label),
+                forced: isForcedCaptionTrack(c),
                 ...(c.vttText ? { vttText: String(c.vttText) } : { src: String(c.src) }),
             }
         })
@@ -48,19 +56,20 @@ function pickLang(tracks, allowOff = true) {
     if (!tracks.length) return null
     const saved = storageGet(LANG_KEY)
     if (allowOff && saved === OFF) return null
-    if (saved && saved !== OFF) {
-        const hit = findMeta(tracks, saved)
+    // Honor saved preference across episodes (English stays English, Chinese stays Chinese).
+    for (const pref of [saved, storageGet(LAST_KEY)]) {
+        if (!pref || pref === OFF) continue
+        const hit = findTrackForPref(tracks, pref)
         if (hit) return hit.srclang
     }
-    const last = findMeta(tracks, storageGet(LAST_KEY))?.srclang
-    // Remembered English loses to 繁中 when available.
-    if (last && !(isEnCaptionCode(last) && tracks.some(isTwCaptionTrack))) return last
+    // Default language: Chinese.
     return pickPreferredCaptionLang(tracks)
 }
 
 function pickAiSourceTrack(tracks, targetLang) {
+    // Forced English is never used as translate source.
     const candidates = tracks.filter((t) => t?.src && !sameLang(t.srclang, targetLang))
-    return candidates.find(isEnCaptionTrack) || candidates[0] || null
+    return pickFullCaptionTrack(candidates, isEnCaptionTrack) || pickFullCaptionTrack(candidates)
 }
 
 /**
@@ -74,29 +83,34 @@ export function useVideoCaptions({ videoRef, captions, aiCaptionLangs, episodeTo
     /** Optimistic AI tracks until the parent merges them into `captions`. */
     const localExtras = ref([])
     const available = computed(() => {
-        const seen = new Set()
-        const out = []
+        const byLang = new Map()
         for (const t of [...baseTracks.value, ...localExtras.value]) {
-            if (!t?.srclang || seen.has(t.srclang)) continue
-            seen.add(t.srclang)
-            out.push(t)
+            if (!t?.srclang) continue
+            byLang.set(t.srclang, preferFullCaptionTrack(byLang.get(t.srclang), t))
         }
-        return out.sort((a, b) => captionMenuRank(a) - captionMenuRank(b) || a.label.localeCompare(b.label, 'zh'))
+        return [...byLang.values()].sort(
+            (a, b) => captionMenuRank(a) - captionMenuRank(b) || a.label.localeCompare(b.label, 'zh'),
+        )
     })
-    /** Pending translate options — Google always; AI only when `aiEnabled`. */
+    /** Pending translate options — hidden when upstream already has that language. */
     const pendingAiLangs = computed(() => {
         const have = new Set(available.value.map((t) => t.srclang))
+        const engines = [
+            ...(aiEnabled ? [{ engine: 'ai', icon: 'auto_awesome' }] : []),
+            { engine: 'google', icon: 'translate' },
+        ]
         return (toValue(aiCaptionLangs) || [])
             .flatMap((code) => {
                 const m = captionLang(code)
-                if (!m || have.has(m.srclang)) return []
-                const opts = [
-                    { srclang: m.srclang, label: `${m.label}（Google）`, engine: 'google', icon: 'translate' },
-                ]
-                if (aiEnabled) {
-                    opts.unshift({ srclang: m.srclang, label: `${m.label}（AI）`, engine: 'ai', icon: 'auto_awesome' })
-                }
-                return opts
+                if (!m) return []
+                return engines
+                    .filter((e) => !have.has(translateTrackId(m.srclang, e.engine)))
+                    .map((e) => ({
+                        srclang: m.srclang,
+                        label: translateTrackLabel(m, e.engine),
+                        engine: e.engine,
+                        icon: e.icon,
+                    }))
             })
             .sort((a, b) => captionMenuRank(a) - captionMenuRank(b))
     })
@@ -201,13 +215,17 @@ export function useVideoCaptions({ videoRef, captions, aiCaptionLangs, episodeTo
         applyModes()
     }
 
-    function setCaptionLang(lang) {
+    function rememberLang(lang) {
         if (lang) {
             storageSet(LANG_KEY, lang)
             storageSet(LAST_KEY, lang)
         } else {
             storageSet(LANG_KEY, OFF)
         }
+    }
+
+    function setCaptionLang(lang) {
+        rememberLang(lang || null)
         show(lang || null)
         const name = lang ? (findMeta(available.value, lang)?.label || lang) : '關閉'
         notify?.(`字幕 ${name}`, lang ? 'closed_caption' : 'closed_caption_disabled')
@@ -225,21 +243,20 @@ export function useVideoCaptions({ videoRef, captions, aiCaptionLangs, episodeTo
         cache.delete(lang)
     }
 
-    /** Apply AI VTT locally; `persist` merges into parent only on final ready. */
+    /** Apply AI/Google VTT locally; `persist` merges into parent only on final ready. */
     async function applyAiCaption(caption, { persist = false, notifyReady = false } = {}) {
         if (!caption?.vttText || !caption?.srclang) return null
         const srclang = String(caption.srclang)
         const track = {
             srclang,
-            label: captionDisplayLabel(srclang, caption.label),
+            label: String(caption.label || captionDisplayLabel(srclang)),
             vttText: String(caption.vttText),
         }
         const rest = localExtras.value.filter((t) => !sameLang(t.srclang, srclang))
         localExtras.value = [...rest, track]
         revokeLang(srclang)
         if (persist) onCaptionAdded?.(track)
-        storageSet(LANG_KEY, srclang)
-        storageSet(LAST_KEY, srclang)
+        rememberLang(srclang)
         if (notifyReady) notify?.(`字幕 ${track.label}`, 'closed_caption')
         await nextTick()
         await show(srclang)
@@ -252,8 +269,10 @@ export function useVideoCaptions({ videoRef, captions, aiCaptionLangs, episodeTo
         const meta = captionLang(lang)
         const token = String(toValue(episodeToken) || '').trim()
         if (!meta || !token || aiLoadingLang.value) return false
-        if (findMeta(available.value, meta.srclang)) {
-            setCaptionLang(meta.srclang)
+
+        const trackId = translateTrackId(meta.srclang, engine)
+        if (findMeta(available.value, trackId)) {
+            setCaptionLang(trackId)
             return true
         }
 
@@ -264,7 +283,6 @@ export function useVideoCaptions({ videoRef, captions, aiCaptionLangs, episodeTo
             return false
         }
 
-        // Disambiguate loading when both AI + Google share the same srclang.
         const loadingKey = `${engine}:${meta.srclang}`
         aiLoadingLang.value = loadingKey
         aiError.value = ''
@@ -316,11 +334,21 @@ export function useVideoCaptions({ videoRef, captions, aiCaptionLangs, episodeTo
         revokeCache()
         localExtras.value = []
         aiError.value = ''
+
+        const pref = storageGet(LANG_KEY)
+        if (pref === OFF) {
+            show(null)
+            return
+        }
+
         show(pickLang(list))
-        // No 繁中 → auto AI when enabled (unless captions off). Google stays manual.
-        const canAiTw = aiEnabled && (toValue(aiCaptionLangs) || []).some((c) => captionLang(c)?.srclang === 'TW')
-        if (storageGet(LANG_KEY) !== OFF && !list.some(isTwCaptionTrack) && canAiTw) {
-            requestAiCaption({ srclang: 'TW', engine: 'ai' }, { silent: true })
+
+        // Default / saved Chinese preference + no Chinese track yet → auto-translate.
+        const wantsZh = captionPrefFamily(pref || 'TW') === 'zh'
+        const canTw = (toValue(aiCaptionLangs) || []).some((c) => captionLang(c)?.srclang === 'TW')
+        if (wantsZh && canTw && !list.some(isTwCaptionTrack)) {
+            // AI when enabled, otherwise Google.
+            requestAiCaption({ srclang: 'TW', engine: aiEnabled ? 'ai' : 'google' }, { silent: true })
         }
     }, { immediate: true })
 

@@ -538,11 +538,8 @@ export function useAnimeDetailPage() {
         if (!ep || typeof ep !== 'object' || !track?.srclang || !(track?.src || track?.vttText)) return
         const captions = Array.isArray(ep.captions) ? [...ep.captions] : []
         if (!captions.some((c) => c?.srclang === track.srclang)) captions.push(track)
-        anime.value.episodes[epKey] = {
-            ...ep,
-            captions,
-            aiCaptionLangs: (ep.aiCaptionLangs || []).filter((code) => code !== track.srclang),
-        }
+        // Keep aiCaptionLangs — pending AI/Google options hide per-engine when that track exists.
+        anime.value.episodes[epKey] = { ...ep, captions }
     }
 
     async function fetchOnlineVideoUrl(epNum, server = '') {
