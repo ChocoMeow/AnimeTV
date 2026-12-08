@@ -48,7 +48,7 @@ watch(
             class="search-mic-pill"
             :class="[
                 listening && !error
-                    ? 'is-listening bg-gray-900 text-white shadow-[0_0_0_1px_rgba(0,0,0,0.08)] dark:bg-white dark:text-gray-950 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.14)]'
+                    ? 'is-listening bg-gray-900 text-white shadow-[0_0_0_0.0625em_rgba(0,0,0,0.08)] dark:bg-white dark:text-gray-950 dark:shadow-[0_0_0_0.0625em_rgba(255,255,255,0.14)]'
                     : '',
                 error
                     ? 'is-error bg-white text-red-500 ring-1 ring-red-400/50 dark:bg-gray-950 dark:text-red-400 dark:ring-red-400/40'
@@ -67,7 +67,7 @@ watch(
         <transition name="mic-tip">
             <div
                 v-if="error"
-                class="search-mic-tooltip bg-gray-950 text-white shadow-[0_8px_24px_rgba(0,0,0,0.28)] dark:bg-white dark:text-gray-950 dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
+                class="search-mic-tooltip bg-gray-950 text-white shadow-[0_0.5em_1.5em_rgba(0,0,0,0.28)] dark:bg-white dark:text-gray-950 dark:shadow-[0_0.5em_1.5em_rgba(0,0,0,0.45)]"
                 :class="{
                     'is-above': isInline && tipPlacement === 'above',
                     'is-below': isInline && tipPlacement === 'below',
@@ -105,7 +105,7 @@ watch(
     justify-content: center;
     border: 0;
     padding: 0;
-    border-radius: 9999px;
+    border-radius: 624.9375em;
     cursor: pointer;
     outline: none;
     transition:
@@ -136,16 +136,16 @@ watch(
         transform: translateX(0);
     }
     20% {
-        transform: translateX(-3px) rotate(-6deg);
+        transform: translateX(-0.1875em) rotate(-6deg);
     }
     40% {
-        transform: translateX(3px) rotate(6deg);
+        transform: translateX(0.1875em) rotate(6deg);
     }
     60% {
-        transform: translateX(-2px) rotate(-4deg);
+        transform: translateX(-0.125em) rotate(-4deg);
     }
     80% {
-        transform: translateX(2px) rotate(4deg);
+        transform: translateX(0.125em) rotate(4deg);
     }
 }
 
@@ -159,7 +159,7 @@ watch(
     width: max-content;
     max-width: min(16rem, calc(100vw - 2rem));
     padding: 0.45rem 0.75rem;
-    border-radius: 9999px;
+    border-radius: 624.9375em;
     font-size: 0.75rem;
     line-height: 1.35;
     pointer-events: none;
@@ -177,7 +177,7 @@ watch(
     max-width: min(14rem, calc(100vw - 2rem));
 }
 .search-mic-tooltip.is-below::before {
-    top: -4px;
+    top: -0.25em;
     bottom: auto;
     right: 50%;
     left: auto;
@@ -191,11 +191,11 @@ watch(
 }
 .search-mic-tooltip.is-above::before {
     top: auto;
-    bottom: -4px;
+    bottom: -0.25em;
     right: 1.125rem;
     left: auto;
-    width: 8px;
-    height: 8px;
+    width: 0.5em;
+    height: 0.5em;
     content: '';
     position: absolute;
     background: inherit;
@@ -204,11 +204,11 @@ watch(
 .search-mic-tooltip::before {
     content: '';
     position: absolute;
-    top: -4px;
+    top: -0.25em;
     right: 1rem;
     left: auto;
-    width: 8px;
-    height: 8px;
+    width: 0.5em;
+    height: 0.5em;
     background: inherit;
     transform: translateX(50%) rotate(45deg);
 }
@@ -220,29 +220,29 @@ watch(
 .mic-tip-enter-from,
 .mic-tip-leave-to {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-0.25em);
 }
 .search-mic-tooltip.is-above.mic-tip-enter-from,
 .search-mic-tooltip.is-above.mic-tip-leave-to {
-    transform: translateY(4px);
+    transform: translateY(0.25em);
 }
 .search-mic-tooltip.is-below.mic-tip-enter-from,
 .search-mic-tooltip.is-below.mic-tip-leave-to {
-    transform: translateX(50%) translateY(-4px);
+    transform: translateX(50%) translateY(-0.25em);
 }
 
 .search-mic-wave {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 0.125em;
     height: 0.9rem;
 }
 .search-mic-wave i {
     display: block;
-    width: 2px;
+    width: 0.125em;
     height: 100%;
-    border-radius: 9999px;
+    border-radius: 624.9375em;
     background: currentColor;
     animation: search-mic-wave 0.9s ease-in-out infinite;
 }

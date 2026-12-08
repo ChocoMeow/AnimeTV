@@ -341,7 +341,7 @@ useHead({ title: `登入 | ${appConfig.siteName}` })
                         </div>
                     </div>
 
-                    <p class="text-xs text-gray-500 dark:text-gray-400 flex items-center justify-center gap-1">
+                    <p class="flex w-full items-center justify-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                         <span class="material-symbols-rounded text-xs">schedule</span>
                         正在重定向到{{ redirectPath !== '/' ? "您的目標頁面" : "首頁" }}...
                     </p>
@@ -359,8 +359,8 @@ useHead({ title: `登入 | ${appConfig.siteName}` })
                     <h2 class="text-2xl font-bold text-gray-950 dark:text-white">登入失敗</h2>
 
                     <div class="bg-red-50 dark:bg-red-500/10 rounded-xl p-4 border border-red-200 dark:border-red-500/30">
-                        <div class="flex items-center">
-                            <span class="material-symbols-rounded text-red-600 dark:text-red-400 text-xl flex-shrink-0">info</span>
+                        <div class="icon-label gap-3">
+                            <span class="material-symbols-rounded text-red-600 dark:text-red-400 text-xl">info</span>
                             <p class="text-sm font-medium text-red-800 dark:text-red-300 flex-1">{{ authMessage || error }}</p>
                         </div>
                     </div>
@@ -383,7 +383,7 @@ useHead({ title: `登入 | ${appConfig.siteName}` })
 
                     <Transition name="fade">
                         <div v-if="error" class="p-4 bg-red-50 dark:bg-red-500/10 backdrop-blur-sm border border-red-200 dark:border-red-500/30 rounded-xl">
-                            <div class="flex items-center gap-2 text-red-600 dark:text-red-400">
+                            <div class="icon-label gap-2 text-red-600 dark:text-red-400">
                                 <span class="material-symbols-rounded text-sm">error</span>
                                 <p class="text-sm font-medium">{{ error }}</p>
                             </div>

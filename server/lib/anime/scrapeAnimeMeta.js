@@ -1,8 +1,16 @@
 import * as cheerio from 'cheerio'
-import { GAMER_BASE_URL } from '#shared/utils/anime'
-import { DEFAULT_VIDEO_SOURCE } from '~~/server/lib/videoProviders'
+import {
+    GAMER_BASE_URL,
+    parsePremiereDate,
+    seasonFromPremiereDate,
+} from '#shared/utils/anime'
+import { DEFAULT_VIDEO_SOURCE, fillFromDefaultProvider } from '~~/server/lib/videoProviders'
 import { cfFetch } from '~~/server/lib/anime/cfFetch'
-import { matchAnime } from '~~/server/lib/anime/match'
+import {
+    isAgeRestrictedGamerDetail,
+    isMissingGamerAnimePage,
+    mapGamerThemeCards,
+} from '~~/server/lib/anime/gamerListing'
 import { isNumericString, parseViews } from '#shared/utils/format'
 import { moduleLogger } from '~~/server/utils/logger'
 
@@ -17,17 +25,7 @@ export const normalizeUserRating = (userRating) => {
     }
 }
 
-export const parsePremiereDate = (value) => {
-    if (!value) return null
-    const str = String(value)
-    const iso = str.match(/^(\d{4})-(\d{2})-(\d{2})$/)
-    if (iso) return iso[0]
-    const slash = str.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/)
-    if (slash) return `${slash[1]}-${slash[2].padStart(2, '0')}-${slash[3].padStart(2, '0')}`
-    return null
-}
-
-export async function scrapeAnimeDetailByRefId(refId) {
+export async function scrapeAnimeDetailByRefId(refId, { autofill = true } = {}) {
     if (!isNumericString(refId)) throw new Error(`Invalid reference ID: "${refId}"`)
 
     try {
@@ -38,37 +36,36 @@ export async function scrapeAnimeDetailByRefId(refId) {
             return attr ? el.attr(attr)?.trim() || null : el.text().trim() || null
         }
 
-        const title = get('.data-file img', 'alt')
-        if (!title) {
-            scrapeLog.error({ refId }, 'No title found for refId')
+        if (isMissingGamerAnimePage($)) {
+            scrapeLog.info({ refId }, 'ani.gamer sn not found')
             return null
         }
 
-        const premiereDate = get('.type-list li:nth-child(1) .content')
-        const rawRelatedAnime = $('.old_list .anime_slider .theme-list-main')
-            .map((_, el) => {
-                const $el = $(el)
-                const href = $el.attr('href') || ''
-                return {
-                    refId: href.match(/sn=(\d+)/)?.[1] || null,
-                    image: $el.find('.theme-img').attr('data-src')?.trim() || null,
-                    title: $el.find('.theme-name').text().trim() || null,
-                    year: $el.find('.theme-time').text().trim() || null,
-                    episodes: $el.find('.theme-number').text().trim() || null,
-                    views: $el.find('.show-view-number p').text().trim() || null,
-                }
-            })
-            .get()
+        // Poster alt only (not h1). animeRef→animeVideo: alt omits「年齡限制版」, h1/title keep it.
+        const imgAlt = get('.data-file img', 'alt')
+        const h1 = $('h1').first().text().replace(/\s+/g, ' ').trim() || null
+        const docTitle = $('title').first().text().trim() || null
+        const ogTitle = $('meta[property="og:title"]').attr('content')?.trim() || null
+        if (!imgAlt) {
+            scrapeLog.error({ refId }, 'No title found for refId')
+            return null
+        }
+        if (isAgeRestrictedGamerDetail(imgAlt, h1, docTitle, ogTitle)) {
+            scrapeLog.info({ refId, title: imgAlt }, 'Skipping age-restricted listing')
+            return null
+        }
 
-        const [relatedAnime, mainMatchRow] = await Promise.all([
-            matchAnime(rawRelatedAnime),
-            matchAnime([{ refId, title, year: premiereDate }]).then((r) => r[0] ?? null),
-        ])
+        const title = imgAlt
+        const premiereDate = get('.type-list li:nth-child(1) .content')
+        const relatedAnime = mapGamerThemeCards($, '.old_list .anime_slider .theme-list-main')
+        const filled = autofill ? await fillFromDefaultProvider(title, premiereDate) : null
 
         return {
             refId,
             detailId: get('.data .data-intro .link-button', 'href')?.match(/s=(\d+)/)?.[1] || null,
             title,
+            englishTitle: filled?.english_title || null,
+            anilistId: filled?.anilist_id ?? null,
             description: get('.data .data-intro p'),
             views: get('.anime-title .anime_name .newanime-count span'),
             image: get('.data .data-img', 'data-src'),
@@ -82,8 +79,8 @@ export async function scrapeAnimeDetailByRefId(refId) {
                 count: get('.score-overall-people')?.replace('人評價', '') || null,
             },
             relatedAnime,
-            videoId: mainMatchRow?.matchedVideo?.id ?? null,
-            season: mainMatchRow?.matchedVideo?.season ?? null,
+            videoId: filled?.video_id ?? null,
+            season: filled?.season || null,
         }
     } catch (err) {
         scrapeLog.error({ err, refId }, 'Error scraping anime detail')
@@ -93,11 +90,14 @@ export async function scrapeAnimeDetailByRefId(refId) {
 
 export function buildAnimeMetaPayload(scraped) {
     const { score, votes } = normalizeUserRating(scraped.userRating)
+    const premiere_date = parsePremiereDate(scraped.premiereDate)
     return {
         title: scraped.title,
+        english_title: scraped.englishTitle || null,
+        anilist_id: scraped.anilistId ?? null,
         description: scraped.description,
         thumbnail: scraped.image,
-        premiere_date: parsePremiereDate(scraped.premiereDate),
+        premiere_date,
         director: scraped.director,
         distributor: scraped.distributor,
         production_company: scraped.productionCompany,
@@ -110,6 +110,6 @@ export function buildAnimeMetaPayload(scraped) {
         source_details_id: scraped.detailId,
         video_id: scraped.videoId || null,
         video_source: scraped.videoId ? DEFAULT_VIDEO_SOURCE : null,
-        season: scraped.season || null,
+        season: scraped.season || seasonFromPremiereDate(premiere_date) || null,
     }
 }

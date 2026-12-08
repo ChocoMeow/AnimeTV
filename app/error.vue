@@ -62,12 +62,12 @@ useHead({
 
                 <!-- Error Details (for non-404/403 errors) -->
                 <div v-if="error?.message && !is404 && !is403" class="max-w-2xl mx-auto">
-                    <details class="text-left group">
-                        <summary class="cursor-pointer text-sm text-gray-500 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors flex items-center justify-center gap-2">
+                    <details class="group flex flex-col items-center">
+                        <summary class="icon-label cursor-pointer text-sm text-gray-500 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors gap-2">
                             <span class="material-symbols-rounded text-base group-open:rotate-180 transition-transform">expand_more</span>
                             技術細節
                         </summary>
-                        <div class="mt-4 p-4 bg-black/[0.02] dark:bg-white/5 rounded-lg ring-1 ring-black/5 dark:ring-white/10">
+                        <div class="mt-4 w-full p-4 text-left bg-black/[0.02] dark:bg-white/5 rounded-lg ring-1 ring-black/5 dark:ring-white/10">
                             <code class="text-sm text-red-600 dark:text-red-400 font-mono break-words">
                                 {{ error.message }}
                             </code>
@@ -77,11 +77,11 @@ useHead({
 
                 <!-- Action Buttons -->
                 <div class="flex flex-col sm:flex-row gap-4 justify-center items-center pt-6">
-                    <button @click="goHome" class="action-btn primary group">
+                    <button @click="goHome" class="action-btn primary group icon-label">
                         <span class="material-symbols-rounded text-xl group-hover:scale-110 transition-transform">home</span>
                         <span>返回首頁</span>
                     </button>
-                    <button @click="goBack" class="action-btn secondary group">
+                    <button @click="goBack" class="action-btn secondary group icon-label">
                         <span class="material-symbols-rounded text-xl group-hover:-translate-x-1 transition-transform">arrow_back</span>
                         <span>返回上一頁</span>
                     </button>
@@ -94,16 +94,16 @@ useHead({
 <style scoped>
 /* Grid Pattern Background */
 .bg-grid-pattern {
-    background-image: linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px);
-    background-size: 40px 40px;
+    background-image: linear-gradient(to right, currentColor 0.0625em, transparent 0.0625em), linear-gradient(to bottom, currentColor 0.0625em, transparent 0.0625em);
+    background-size: 2.5em 2.5em;
 }
 
 /* Action Buttons */
 .action-btn {
-    @apply px-8 py-4 rounded-full font-semibold text-base
-           flex items-center justify-center gap-3
+    @apply inline-flex items-center leading-none px-8 py-4 rounded-full font-semibold text-base
+           justify-center gap-3
            transition-all duration-300
-           w-full sm:w-auto min-w-[180px]
+           w-full sm:w-auto min-w-[11.25em]
            focus:outline-none focus:ring-2 focus:ring-offset-2;
 }
 
@@ -128,7 +128,7 @@ useHead({
 @keyframes fadeInUp {
     from {
         opacity: 0;
-        transform: translateY(30px);
+        transform: translateY(1.875em);
     }
     to {
         opacity: 1;

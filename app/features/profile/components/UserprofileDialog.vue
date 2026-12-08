@@ -195,7 +195,10 @@ watch(
     async ([id, open]) => {
         if (!open || !id) return
         await load()
-        tabsRef.value?.reset()
+        // Tabs remount after loading=false; wait a tick, and guard the method
+        // (`?.reset()` only skips a nullish ref — not a missing function).
+        await nextTick()
+        tabsRef.value?.reset?.()
     },
     { immediate: true },
 )
@@ -217,13 +220,13 @@ watch(
                     <h2 class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{ friendName }}</h2>
                     <div class="flex items-center gap-1.5 mt-0.5 w-full">
                         <span class="w-2 h-2 rounded-full flex-shrink-0" :class="activityStatus.dotClass" />
-                        <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ activityStatus.label }}</span>
+                        <span class="text-[0.6875em] text-gray-500 dark:text-gray-400">{{ activityStatus.label }}</span>
                         <div class="flex gap-1.5 flex-shrink-0 ml-auto">
-                            <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-100 dark:bg-white/5 text-[11px] text-gray-500 dark:text-gray-300">
+                            <div class="icon-label gap-1 px-2 py-1 rounded-lg bg-gray-100 dark:bg-white/5 text-[0.6875em] text-gray-500 dark:text-gray-300">
                                 <span class="material-symbols-rounded text-xs text-gray-400">movie</span>
                                 {{ stats.totalWatched }}
                             </div>
-                            <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-100 dark:bg-white/5 text-[11px] text-gray-500 dark:text-gray-300">
+                            <div class="icon-label gap-1 px-2 py-1 rounded-lg bg-gray-100 dark:bg-white/5 text-[0.6875em] text-gray-500 dark:text-gray-300">
                                 <span class="material-symbols-rounded text-xs text-rose-400">bookmark</span>
                                 {{ stats.totalFavorites }}
                             </div>
@@ -257,13 +260,13 @@ watch(
                         >
                             <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/65 to-black/45" />
                         </AppImage>
-                        <div class="relative z-10 flex flex-1 items-center gap-2.5 min-w-0 px-3">
-                            <span class="material-symbols-rounded text-emerald-400 text-lg shrink-0">play_circle</span>
+                        <div class="icon-label relative z-10 flex-1 gap-2.5 min-w-0 px-3">
+                            <span class="material-symbols-rounded text-emerald-400 text-lg">play_circle</span>
                             <div class="flex-1 min-w-0">
                                 <p class="text-sm font-semibold text-white truncate">{{ watchingNow.anime_title }}</p>
-                                <p class="text-[11px] text-white/65 mt-0.5">第 {{ watchingNow.episode_number }} 集 · 正在觀看</p>
+                                <p class="text-[0.6875em] text-white/65 mt-0.5">第 {{ watchingNow.episode_number }} 集 · 正在觀看</p>
                             </div>
-                            <span class="material-symbols-rounded text-white/50 group-hover:text-white/90 transition-colors shrink-0 text-xl">chevron_right</span>
+                            <span class="material-symbols-rounded text-white/50 group-hover:text-white/90 transition-colors text-xl">chevron_right</span>
                         </div>
                     </NuxtLink>
                 </div>
@@ -337,11 +340,11 @@ watch(
                                 <span class="w-2 h-2 rounded-full" :class="activityStatus.dotClass" />
                                 <span class="text-gray-700 dark:text-gray-200">{{ activityStatus.label }}</span>
                             </div>
-                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10">
+                            <div class="icon-label gap-1.5 px-3 py-1 rounded-full bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10">
                                 <span class="material-symbols-rounded text-sm text-gray-500 dark:text-gray-400">movie</span>
                                 <span class="text-gray-700 dark:text-gray-200">{{ stats.totalWatched }} 個觀看紀錄</span>
                             </div>
-                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10">
+                            <div class="icon-label gap-1.5 px-3 py-1 rounded-full bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10">
                                 <span class="material-symbols-rounded text-sm text-rose-500">bookmark</span>
                                 <span class="text-gray-700 dark:text-gray-200">{{ stats.totalFavorites }} 個收藏</span>
                             </div>
@@ -364,13 +367,13 @@ watch(
                             >
                                 <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/65 to-black/45" />
                             </AppImage>
-                            <div class="relative z-10 flex flex-1 items-center gap-3 min-w-0 px-4">
-                                <span class="material-symbols-rounded text-emerald-400 text-xl shrink-0">play_circle</span>
+                            <div class="icon-label relative z-10 flex-1 gap-3 min-w-0 px-4">
+                                <span class="material-symbols-rounded text-emerald-400 text-xl">play_circle</span>
                                 <div class="flex-1 min-w-0">
                                     <p class="text-sm font-semibold text-white truncate">{{ watchingNow.anime_title }}</p>
                                     <p class="text-xs text-white/65 mt-0.5">第 {{ watchingNow.episode_number }} 集 · 正在觀看</p>
                                 </div>
-                                <span class="material-symbols-rounded text-white/50 group-hover:text-white/90 transition-colors shrink-0 pr-1">chevron_right</span>
+                                <span class="material-symbols-rounded text-white/50 group-hover:text-white/90 transition-colors pr-1">chevron_right</span>
                             </div>
                         </NuxtLink>
                     </div>

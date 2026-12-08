@@ -51,11 +51,11 @@ const RANK_TONE = [
 const CARD = 'rounded-2xl bg-white shadow-sm ring-1 ring-black/10 dark:bg-white/[0.04] dark:ring-white/10'
 const TITLE = 'text-base font-semibold tracking-tight text-gray-900 dark:text-gray-100'
 const SUBTITLE = 'mt-0.5 text-xs text-gray-500 dark:text-gray-400'
-const META = 'text-[11px] text-gray-500 dark:text-gray-400'
+const META = 'text-[0.6875em] text-gray-500 dark:text-gray-400'
 const REMOVE_BTN =
     'inline-flex h-7 w-7 items-center justify-center rounded-full text-gray-400 opacity-0 transition-opacity hover:bg-black/8 hover:text-gray-600 group-hover:opacity-100 dark:hover:bg-white/10 dark:hover:text-gray-200'
 const HOVER_ARROW =
-    'material-symbols-rounded inline-flex h-7 w-7 items-center justify-center text-[20px] text-gray-300 opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-100 dark:text-gray-600'
+    'material-symbols-rounded inline-flex h-7 w-7 items-center justify-center text-[1.25em] text-gray-300 opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-100 dark:text-gray-600'
 const POSTER_LG =
     'aspect-[2/3] w-[5rem] shrink-0 overflow-hidden rounded-xl bg-black/5 ring-1 ring-black/5 dark:bg-white/10 dark:ring-white/10'
 const POSTER_SM =
@@ -155,7 +155,7 @@ defineExpose({ loadTrending, tab, scrollEl: scrollRef })
                 v-for="t in TABS"
                 :key="t.id"
                 type="button"
-                class="flex h-9 shrink-0 items-center gap-2.5 rounded-full px-3.5 text-sm transition-colors md:w-full"
+                class="icon-label h-9 shrink-0 gap-2.5 rounded-full px-3.5 text-sm transition-colors md:w-full"
                 :class="
                     tab === t.id
                         ? 'bg-black/[0.06] font-medium text-gray-900 dark:bg-white/10 dark:text-gray-100'
@@ -163,7 +163,7 @@ defineExpose({ loadTrending, tab, scrollEl: scrollRef })
                 "
                 @click="tab = t.id"
             >
-                <span class="material-symbols-rounded text-[18px]">{{ t.icon }}</span>
+                <span class="material-symbols-rounded text-[1.125em]">{{ t.icon }}</span>
                 <span>{{ t.label }}</span>
             </button>
         </nav>
@@ -201,7 +201,7 @@ defineExpose({ loadTrending, tab, scrollEl: scrollRef })
                                     : 'h-9 w-9 bg-black/5 text-gray-500 dark:bg-white/10 dark:text-gray-400'
                             "
                         >
-                            <span class="material-symbols-rounded" :class="i === 0 ? 'text-[22px]' : 'text-[18px]'">
+                            <span class="material-symbols-rounded" :class="i === 0 ? 'text-[1.375em]' : 'text-[1.125em]'">
                                 {{ i === 0 ? 'search' : 'history' }}
                             </span>
                         </span>
@@ -219,7 +219,7 @@ defineExpose({ loadTrending, tab, scrollEl: scrollRef })
                     </button>
                     <span class="flex shrink-0 items-center gap-0.5 pr-3">
                         <button type="button" :class="REMOVE_BTN" title="移除紀錄" @mousedown.left.prevent.stop="emit('remove-history', item.id)">
-                            <span class="material-symbols-rounded text-[18px]">close</span>
+                            <span class="material-symbols-rounded text-[1.125em]">close</span>
                         </button>
                         <span v-if="i === 0" :class="HOVER_ARROW" aria-hidden="true">arrow_forward</span>
                     </span>
@@ -227,7 +227,7 @@ defineExpose({ loadTrending, tab, scrollEl: scrollRef })
 
                 <div v-if="!sortedHistory.length" :class="[CARD, 'flex flex-col items-center px-6 py-12 text-center']">
                     <span class="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-black/5 text-gray-400 dark:bg-white/10">
-                        <span class="material-symbols-rounded text-[28px]">history</span>
+                        <span class="material-symbols-rounded text-[1.75em]">history</span>
                     </span>
                     <p class="text-sm font-medium text-gray-900 dark:text-gray-100">尚無搜尋紀錄</p>
                     <p :class="['mt-1 max-w-[14rem] leading-relaxed', META]">搜尋過的關鍵字會保存在這裡，方便你快速再次搜尋</p>
@@ -289,7 +289,13 @@ defineExpose({ loadTrending, tab, scrollEl: scrollRef })
                     <span v-if="i === 0" :class="HOVER_ARROW" aria-hidden="true">arrow_forward</span>
                 </button>
 
-                <p v-if="!trending.length && !loading" class="py-8 text-center text-sm text-gray-400">目前沒有熱門資料</p>
+                <div v-if="!trending.length && !loading" :class="[CARD, 'flex flex-col items-center px-6 py-12 text-center']">
+                    <span class="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-black/5 text-gray-400 dark:bg-white/10">
+                        <span class="material-symbols-rounded text-[1.75em]">trending_up</span>
+                    </span>
+                    <p class="text-sm font-medium text-gray-900 dark:text-gray-100">目前沒有熱門資料</p>
+                    <p :class="['mt-1 max-w-[14rem] leading-relaxed', META]">熱門作品會顯示在這裡，稍後再回來看看</p>
+                </div>
             </div>
 
             <!-- Categories -->
@@ -314,7 +320,7 @@ defineExpose({ loadTrending, tab, scrollEl: scrollRef })
                             @click="emit('select-category', format.id)"
                         >
                             <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-black/5 text-gray-700 transition-colors group-hover:bg-black/8 dark:bg-white/10 dark:text-gray-200 dark:group-hover:bg-white/15">
-                                <span class="material-symbols-rounded text-[20px]">{{ format.icon }}</span>
+                                <span class="material-symbols-rounded text-[1.25em]">{{ format.icon }}</span>
                             </span>
                             <span class="min-w-0">
                                 <span class="block text-sm font-semibold text-gray-900 dark:text-gray-100">{{ format.id }}</span>
@@ -328,7 +334,7 @@ defineExpose({ loadTrending, tab, scrollEl: scrollRef })
                     <h4 class="mb-2.5 text-xs font-semibold text-gray-500 dark:text-gray-400">題材標籤</h4>
                     <div class="space-y-3">
                         <div v-for="group in TAG_GROUPS" :key="group.label">
-                            <p class="mb-1.5 text-[11px] font-medium text-gray-400 dark:text-gray-500">{{ group.label }}</p>
+                            <p class="mb-1.5 text-[0.6875em] font-medium text-gray-400 dark:text-gray-500">{{ group.label }}</p>
                             <div class="flex flex-wrap gap-1.5">
                                 <button
                                     v-for="tag in group.tags"
@@ -357,7 +363,7 @@ defineExpose({ loadTrending, tab, scrollEl: scrollRef })
 @keyframes discover-rise {
     from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(0.5em);
     }
     to {
         opacity: 1;

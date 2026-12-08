@@ -143,10 +143,10 @@ onMounted(resetAndLoad)
                     >
                         <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
                         <div class="absolute bottom-0 left-0 right-0 p-2.5 space-y-1.5">
-                            <p class="text-[11px] font-medium text-gray-100 line-clamp-2 leading-snug">{{ item.title }}</p>
+                            <p class="text-[0.6875em] font-medium text-gray-100 line-clamp-2 leading-snug">{{ item.title }}</p>
                             <div class="flex items-center justify-between gap-2 text-xs text-gray-200">
-                                <span class="inline-flex items-center gap-1 leading-none">
-                                    <span class="material-symbols-rounded text-[14px] leading-none text-yellow-400">star</span>
+                                <span class="icon-label gap-1">
+                                    <span class="material-symbols-rounded text-[0.875em] text-yellow-400">star</span>
                                     <span v-if="item.score" class="leading-none tabular-nums">{{ item.score.toFixed(1) }}</span>
                                 </span>
                                 <span v-if="item.premiereDate" class="leading-none tabular-nums">{{ item.premiereDate.slice(0, 4) }}</span>
@@ -169,10 +169,10 @@ onMounted(resetAndLoad)
     gap: 0.75rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-@container (min-width: 360px) {
+@container (min-width: 22.5em) {
     .related-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@container (min-width: 520px) {
+@container (min-width: 32.5em) {
     .related-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 </style>

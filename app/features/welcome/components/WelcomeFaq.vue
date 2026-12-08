@@ -51,9 +51,9 @@ function toggle(i) {
 .faq-item {
     width: 100%;
     border-radius: 0.875rem;
-    border: 1.5px solid rgba(13, 13, 13, 0.1);
+    border: 0.0938em solid rgba(13, 13, 13, 0.1);
     background: rgba(255, 255, 255, 0.65);
-    backdrop-filter: blur(6px);
+    backdrop-filter: blur(0.375em);
     overflow: hidden;
     transition:
         border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
@@ -67,12 +67,12 @@ function toggle(i) {
 
 .faq-item--open {
     border-color: rgba(13, 13, 13, 0.18);
-    box-shadow: 0 8px 24px -12px rgba(13, 13, 13, 0.12);
+    box-shadow: 0 0.5em 1.5em -0.75em rgba(13, 13, 13, 0.12);
 }
 
 .dark .faq-item--open {
     border-color: rgba(255, 255, 255, 0.16);
-    box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 0.5em 1.5em -0.75em rgba(0, 0, 0, 0.35);
 }
 
 .faq-question {
@@ -99,11 +99,11 @@ function toggle(i) {
 
 .faq-question:focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 2px rgba(13, 13, 13, 0.35);
+    box-shadow: inset 0 0 0 0.125em rgba(13, 13, 13, 0.35);
 }
 
 .dark .faq-question:focus-visible {
-    box-shadow: inset 0 0 0 2px rgba(245, 245, 240, 0.35);
+    box-shadow: inset 0 0 0 0.125em rgba(245, 245, 240, 0.35);
 }
 
 .faq-question-text {
@@ -112,7 +112,6 @@ function toggle(i) {
 }
 
 .faq-icon {
-    flex-shrink: 0;
     font-size: 1.25rem;
     color: #6b6b6b;
     transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);

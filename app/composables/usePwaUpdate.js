@@ -1,67 +1,44 @@
 /**
- * PWA update UX: no mid-session auto-reload.
- * - Shows when a new SW is waiting ($pwa.needRefresh)
- * - Applies on header download click, or automatically after a manual page refresh
+ * PWA update: apply from header only.
+ * Auto-apply on reload looped with pull-to-refresh + false-positive needRefresh.
  */
 export function usePwaUpdate() {
     const nuxtApp = useNuxtApp()
     const { activeCount } = useOfflineDownloadQueue()
-
-    // $pwa is reactive(); nested refs are unwrapped
     const needRefresh = computed(() => Boolean(nuxtApp.$pwa?.needRefresh))
+    const LOCK = 'pwa-upd'
 
     async function applyUpdate() {
         if (!import.meta.client || !('serviceWorker' in navigator)) return
-        if (activeCount.value > 0) return
+        if (activeCount.value || sessionStorage.getItem(LOCK)) return
+        sessionStorage.setItem(LOCK, '1')
 
-        const pwa = nuxtApp.$pwa
-        let reloaded = false
+        let done = false
         const reload = () => {
-            if (reloaded) return
-            reloaded = true
-            window.location.reload()
+            if (done) return
+            done = true
+            location.reload()
         }
-
-        // New SW takes control → reload (clientsClaim + skipWaiting)
-        navigator.serviceWorker.addEventListener('controllerchange', reload)
 
         try {
-            const registration = await navigator.serviceWorker.getRegistration()
-
-            // Ensure waiting worker gets SKIP_WAITING even if workbox-window state is stale
-            if (registration?.waiting) {
-                registration.waiting.postMessage({ type: 'SKIP_WAITING' })
+            const reg = await navigator.serviceWorker.getRegistration()
+            if (!reg?.waiting) {
+                sessionStorage.removeItem(LOCK)
+                return
             }
-
-            await pwa?.updateServiceWorker?.(true)
+            navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true })
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' })
+            await nuxtApp.$pwa?.updateServiceWorker?.(true)
+            setTimeout(() => { if (!done) reload() }, 1500)
         } catch {
-            // Fall through to timeout reload
+            sessionStorage.removeItem(LOCK)
         }
-
-        // Fallback: controlling may not fire on some browsers / SW versions
-        window.setTimeout(reload, 500)
     }
 
     if (import.meta.client) {
-        const isManualReload = (() => {
-            try {
-                const nav = performance.getEntriesByType('navigation')[0]
-                return nav?.type === 'reload'
-            } catch {
-                return false
-            }
-        })()
-
-        let autoApplied = false
-        watch(
-            needRefresh,
-            (needs) => {
-                if (!needs || !isManualReload || autoApplied || activeCount.value > 0) return
-                autoApplied = true
-                applyUpdate()
-            },
-            { immediate: true },
-        )
+        watch(needRefresh, (needs) => {
+            if (!needs) sessionStorage.removeItem(LOCK)
+        }, { immediate: true })
     }
 
     return { needRefresh, applyUpdate }

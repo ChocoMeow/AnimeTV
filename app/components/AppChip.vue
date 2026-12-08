@@ -36,7 +36,7 @@ const isStatic = computed(() => !props.to && props.as === 'div')
         :to="to || undefined"
         :type="isNativeButton ? type : undefined"
         :disabled="isNativeButton ? disabled : undefined"
-        class="app-chip"
+        class="app-chip icon-label"
         :class="[
             `app-chip--${tone}`,
             size === 'sm' && 'app-chip--sm',
@@ -46,10 +46,10 @@ const isStatic = computed(() => !props.to && props.as === 'div')
     >
         <span
             v-if="icon"
-            class="material-symbols-rounded shrink-0 text-lg leading-none"
+            class="material-symbols-rounded text-lg"
             aria-hidden="true"
         >{{ icon }}</span>
-        <span v-if="$slots.default" class="leading-none"><slot /></span>
+        <span v-if="$slots.default" class="inline-flex items-center gap-1 leading-none"><slot /></span>
     </component>
 </template>
 

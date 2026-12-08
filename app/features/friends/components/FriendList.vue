@@ -1,14 +1,13 @@
 <script setup>
 const STORAGE_KEY = 'friendListOpen'
 const SECTION_META = [
-    { status: 'watching', title: '正在觀看', dotColorClass: 'bg-green-500', icon: 'play_circle', text: '在線', isWatching: true },
+    { status: 'watching', title: '正在觀看', dotColorClass: 'bg-green-500', icon: 'play_circle', isWatching: true },
     { status: 'online', title: '在線中', dotColorClass: 'bg-green-500', icon: 'computer', text: '在線' },
     { status: 'idle', title: '閒置中', dotColorClass: 'bg-yellow-500', icon: 'schedule', text: '暫時離開' },
-    { status: 'offline', title: '離線', dotColorClass: 'bg-gray-400', icon: null, text: null, isOffline: true },
+    { status: 'offline', title: '離線', dotColorClass: 'bg-gray-400', isOffline: true },
 ]
 
-const { userSettings } = useUserSettings()
-const userId = computed(() => userSettings.value?.id || null)
+const { userId } = useAuthUserId()
 const { friends } = useFriends(userId)
 
 const friendSections = computed(() =>
@@ -61,7 +60,7 @@ watch(isOpen, (open) => {
 
 onMounted(() => {
     if (!import.meta.client) return
-    lgMq = window.matchMedia('(min-width: 1024px)')
+    lgMq = window.matchMedia('(min-width: 64em)')
     isLg.value = lgMq.matches
     lgMq.addEventListener('change', onBreakpointChange)
     if (isLg.value && localStorage.getItem(STORAGE_KEY) === 'true') isOpen.value = true
@@ -83,11 +82,11 @@ onBeforeUnmount(() => {
         >
             <button
                 type="button"
-                class="shrink-0 rounded-l-lg bg-white p-2 ring-1 ring-black/10 transition-[box-shadow] hover:ring-black/20 dark:bg-gray-950 dark:ring-white/15 dark:hover:ring-white/25"
+                class="inline-flex shrink-0 items-center justify-center rounded-l-lg bg-white px-3 py-4 ring-1 ring-black/10 transition-[box-shadow] hover:ring-black/20 dark:bg-gray-950 dark:ring-white/15 dark:hover:ring-white/25"
                 title="關閉好友列表"
                 @click="isOpen = false"
             >
-                <span class="material-symbols-rounded text-lg text-gray-600 dark:text-gray-300">chevron_right</span>
+                <span class="material-symbols-rounded text-xl text-gray-600 dark:text-gray-300">chevron_right</span>
             </button>
             <div class="flex h-full w-80 flex-col border-l border-black/10 bg-white pt-16 shadow-2xl dark:border-white/10 dark:bg-gray-950">
                 <div class="flex-1 overflow-y-auto p-3 pt-6">
@@ -111,7 +110,7 @@ onBeforeUnmount(() => {
                 <button
                     v-if="showToggle"
                     type="button"
-                    class="flex rounded-full bg-white p-2.5 shadow-md ring-1 ring-black/10 hover:ring-black/20 dark:bg-gray-950 dark:ring-white/15 dark:hover:ring-white/25"
+                    class="inline-flex items-center justify-center rounded-full bg-white px-3 py-4 shadow-md ring-1 ring-black/10 hover:ring-black/20 dark:bg-gray-950 dark:ring-white/15 dark:hover:ring-white/25"
                     title="顯示好友列表"
                     @click="isOpen = true"
                 >

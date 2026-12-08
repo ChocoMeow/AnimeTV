@@ -19,9 +19,9 @@ const FILE = 'media/file'
 const SEEK_VTT = 'media/seek-vtt'
 
 /** Open owned episode token and resolve upstream playback once. */
-export async function resolveOwnedPlayback(sealedToken, userId) {
+export async function resolveOwnedPlayback(sealedToken, userId, opts = {}) {
     const sealed = openOwnedEpisodeToken(sealedToken, userId)
-    const result = await resolvePlaybackForSource(sealed.source, sealed.token)
+    const result = await resolvePlaybackForSource(sealed.source, sealed.token, opts)
     const url = absoluteMediaUrl(result?.s?.[0]?.src)
     if (!url) return { sealed, result, url: null, cookie: '', referer: '', isHls: false }
     return {
@@ -87,16 +87,18 @@ function proxyOrDirect(url, cookie, referer, userId) {
 }
 
 /** Standard playback body: stream + captions + seek thumbnails + chapters. */
-export async function getEpisodePlayback(token, userId, log) {
-    const { sealed, result, url, cookie, referer, isHls } = await resolveOwnedPlayback(token, userId)
+export async function getEpisodePlayback(token, userId, log, opts = {}) {
+    const { sealed, result, url, cookie, referer, isHls } = await resolveOwnedPlayback(token, userId, opts)
     if (!url) return { error: 'No available source' }
 
     log.debug({ source: sealed.source, isHls, userId }, 'Video resolve ok')
 
     const ctx = { cookie, referer, userId, source: sealed.source }
+    const servers = result?.servers
     return {
         proxyUrl: mediaProxyUrl('media/proxy', { url, cookie, referer, hls: isHls, userId }),
         isHls,
+        ...(servers?.length ? { servers, server: result.server || null } : {}),
         ...assembleCaptions(result.captions, ctx),
         ...assembleThumbnailsFromPlayback(sealed, result, ctx),
         ...(result?.chapters ? { chapters: result.chapters } : {}),

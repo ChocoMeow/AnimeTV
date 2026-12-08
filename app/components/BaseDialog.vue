@@ -75,7 +75,7 @@ onBeforeUnmount(() => {
 
     <!-- Wide: centered dialog (shadcn-like fade + zoom) -->
     <Teleport v-else to="body">
-        <Transition name="dialog">
+        <Transition name="dialog" appear>
             <div
                 v-if="modelValue"
                 class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
 }
 
 .base-dialog-content::-webkit-scrollbar {
-    width: 6px;
+    width: 0.375em;
 }
 
 .base-dialog-content::-webkit-scrollbar-track {
@@ -135,7 +135,7 @@ onBeforeUnmount(() => {
 
 .base-dialog-content::-webkit-scrollbar-thumb {
     background: rgb(156 163 175 / 0.5);
-    border-radius: 3px;
+    border-radius: 0.1875em;
 }
 
 .base-dialog-content::-webkit-scrollbar-thumb:hover {

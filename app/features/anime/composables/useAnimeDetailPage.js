@@ -89,7 +89,6 @@ export function useAnimeDetailPage() {
     const showShortcutsModal = ref(false)
     const showOfflineDownloadDialog = ref(false)
     const showToolbarOverflowMenu = ref(false)
-    const toolbarOverflowRoot = ref(null)
     const shareUrl = ref('')
 
     // Offline
@@ -111,6 +110,8 @@ export function useAnimeDetailPage() {
     const videoPlayer = ref(null)
     const isTheaterMode = ref(false)
     const streamResumeTime = ref(null)
+    const streamServers = ref([])
+    const activeStreamServer = ref('')
     const MAX_STREAM_RECOVERY = 3
     const episodeLoading = ref(false)
     let streamRecoveryAttempts = 0
@@ -273,6 +274,7 @@ export function useAnimeDetailPage() {
     }
     const offlineCoverUrl = ref(null)
     const offlineCoverRevoke = ref(null)
+    // offline cover → DB thumbnail
     const coverSrc = computed(() => offlineCoverUrl.value || anime.value?.image || '')
 
     function revokeOfflineCover() {
@@ -342,9 +344,6 @@ export function useAnimeDetailPage() {
 
     const formatRating = (score) => (score ? parseFloat(score).toFixed(1) : 'N/A')
 
-    // ─── Toolbar overflow click-outside ──────────────────────────────────────
-    let toolbarOverflowClickHandler = null
-
     watch(toolbarHeaderRef, (el) => {
         toolbarResizeObserver?.disconnect()
         if (!el) return
@@ -352,23 +351,6 @@ export function useAnimeDetailPage() {
             toolbarHeaderWidth.value = entry.contentRect.width
         })
         toolbarResizeObserver.observe(el)
-    })
-
-    watch(showToolbarOverflowMenu, (open) => {
-        if (!import.meta.client) return
-        if (toolbarOverflowClickHandler) {
-            document.removeEventListener('click', toolbarOverflowClickHandler, true)
-            toolbarOverflowClickHandler = null
-        }
-        if (!open) return
-        toolbarOverflowClickHandler = (e) => {
-            if (!toolbarOverflowRoot.value?.contains(e.target)) showToolbarOverflowMenu.value = false
-        }
-        nextTick(() =>
-            setTimeout(() => {
-                if (showToolbarOverflowMenu.value) document.addEventListener('click', toolbarOverflowClickHandler, true)
-            }, 0),
-        )
     })
 
     watch(
@@ -427,10 +409,12 @@ export function useAnimeDetailPage() {
         setOnline()
     }
 
+    const watchUserId = () => userSettings.value.id || user.value?.sub
+
     async function fetchLastWatched() {
-        if (!userSettings.value.id || !anime.value) return
+        const userId = watchUserId()
+        if (!userId || !anime.value) return
         try {
-            const userId = userSettings.value.id
             const local = await listOfflineWatchHistory(userId, anime.value.refId)
             let remote = []
             if (!isClientOffline()) {
@@ -451,6 +435,13 @@ export function useAnimeDetailPage() {
         } catch (err) {
             console.error('Failed to fetch last watched:', err)
         }
+    }
+
+    /** Run now if user id is ready; otherwise wait once. */
+    function loadWatchHistory() {
+        if (!anime.value) return
+        if (watchUserId()) fetchLastWatched()
+        else watch(watchUserId, (id) => { if (id) fetchLastWatched() }, { once: true })
     }
 
     // ─── Continue watching / episode nav ─────────────────────────────────────
@@ -547,24 +538,24 @@ export function useAnimeDetailPage() {
         if (!ep || typeof ep !== 'object' || !track?.srclang || !(track?.src || track?.vttText)) return
         const captions = Array.isArray(ep.captions) ? [...ep.captions] : []
         if (!captions.some((c) => c?.srclang === track.srclang)) captions.push(track)
-        anime.value.episodes[epKey] = {
-            ...ep,
-            captions,
-            aiCaptionLangs: (ep.aiCaptionLangs || []).filter((code) => code !== track.srclang),
-        }
+        // Keep aiCaptionLangs — pending AI/Google options hide per-engine when that track exists.
+        anime.value.episodes[epKey] = { ...ep, captions }
     }
 
-    async function fetchOnlineVideoUrl(epNum) {
+    async function fetchOnlineVideoUrl(epNum, server = '') {
         if (isOfflineView.value || isClientOffline()) return false
         const token = anime.value?.episodes[String(epNum)]?.token
         if (!token) {
             videoUrl.value = null
             videoIsHls.value = false
+            streamServers.value = []
+            activeStreamServer.value = ''
             return false
         }
 
         try {
-            const res = await $fetch(`/api/episode/${encodeURIComponent(token)}`)
+            const q = server ? `?server=${encodeURIComponent(server)}` : ''
+            const res = await $fetch(`/api/episode/${encodeURIComponent(token)}${q}`)
             if (!res?.proxyUrl) {
                 videoUrl.value = null
                 videoIsHls.value = false
@@ -572,6 +563,8 @@ export function useAnimeDetailPage() {
             }
             videoUrl.value = res.proxyUrl
             videoIsHls.value = Boolean(res.isHls)
+            streamServers.value = res.servers || []
+            activeStreamServer.value = res.server || ''
             mergeEpisodePlaybackMeta(String(epNum), res)
             return true
         } catch (err) {
@@ -597,10 +590,25 @@ export function useAnimeDetailPage() {
         showToast('正在重新連線…', 'info')
 
         try {
-            const ok = await fetchOnlineVideoUrl(selectedEpisode.value)
+            const ok = await fetchOnlineVideoUrl(selectedEpisode.value, activeStreamServer.value || '')
             if (!ok) showToast('影片重新連線失敗', 'error')
         } finally {
             streamRecovering = false
+        }
+    }
+
+    async function handleSetStreamServer(serverId) {
+        if (!selectedEpisode.value || !serverId || serverId === activeStreamServer.value) return
+        if (isOfflineView.value || isClientOffline()) return
+        streamResumeTime.value = videoPlayer.value?.currentTime ?? 0
+        episodeLoading.value = true
+        showToast('正在切換來源…', 'info')
+        try {
+            const ok = await fetchOnlineVideoUrl(selectedEpisode.value, serverId)
+            if (!ok) showToast('切換來源失敗', 'error')
+            else streamRecoveryAttempts = 0
+        } finally {
+            episodeLoading.value = false
         }
     }
 
@@ -624,6 +632,8 @@ export function useAnimeDetailPage() {
 
         videoUrl.value = null
         videoIsHls.value = false
+        streamServers.value = []
+        activeStreamServer.value = ''
         episodeLoading.value = true
 
         revokeOfflinePlayback()
@@ -713,7 +723,7 @@ export function useAnimeDetailPage() {
         isOfflineView.value = true
         pageTitle.value = `${snap.title} | ${appConfig.siteName}`
         await refreshOfflineEpisodeList()
-        await fetchLastWatched()
+        loadWatchHistory()
         applyEpisodeQueryFromRoute()
         return true
     }
@@ -727,6 +737,9 @@ export function useAnimeDetailPage() {
         episodeLoading.value = false
         episodeFetchId++
         isOfflineView.value = false
+        lastWatchedData.value = null
+        showContinuePrompt.value = false
+        allWatchProgress.value = {}
         revokeOfflinePlayback()
         revokeOfflineThumbnails()
         revokeOfflineCover()
@@ -736,11 +749,15 @@ export function useAnimeDetailPage() {
         resetDetailState()
         const refId = String(route.params.id)
 
+        const notFound = (detail) => {
+            pageTitle.value = `找不到影片 | ${appConfig.siteName}`
+            error.value = detail
+        }
+
         // Offline: use local snapshot only. SW may cache detail API without episodes.
         if (isClientOffline()) {
             if (!(await applyOfflineSnapshot(refId))) {
-                pageTitle.value = `載入動漫詳情失敗 | ${appConfig.siteName}`
-                error.value = '離線模式下找不到此動漫的下載資料'
+                notFound('離線模式下找不到此動漫的下載資料')
             }
             loading.value = false
             return
@@ -749,15 +766,16 @@ export function useAnimeDetailPage() {
         try {
             const res = await $fetch(`/api/anime/${refId}?withRelated=true`)
             if (!res || !Object.keys(res).length) {
-                error.value = '找不到此動漫的詳細資訊'
+                notFound('此動漫不存在或目前無法觀看')
                 return
             }
 
             anime.value = { ...res, episodes: {} }
             isFavorite.value = res.isFavorite
             pageTitle.value = `${res.title} | ${appConfig.siteName}`
-            fetchLastWatched().catch((err) => console.error('Last watched fetch failed:', err))
+            loadWatchHistory()
             refreshOfflineEpisodeList().catch((err) => console.error('Offline episode list refresh failed:', err))
+            if (!res.videoId) return
             fetchEpisodes(refId)
                 .then(async ({ episodes }) => {
                     if (String(route.params.id) !== refId || !anime.value) return
@@ -768,8 +786,7 @@ export function useAnimeDetailPage() {
                 .catch((err) => console.error('Episodes fetch flow failed:', err))
         } catch {
             if (await applyOfflineSnapshot(refId)) return
-            pageTitle.value = `載入動漫詳情失敗 | ${appConfig.siteName}`
-            error.value = '載入動漫詳情失敗，請稍後再試'
+            notFound('此動漫不存在或目前無法觀看')
         } finally {
             loading.value = false
         }
@@ -787,7 +804,7 @@ export function useAnimeDetailPage() {
     onBeforeUnmount(() => handleLeave())
 
     onMounted(() => {
-        const mq = window.matchMedia('(min-width: 768px)')
+        const mq = window.matchMedia('(min-width: 48em)')
         const syncLayout = () => { toolbarRowLayout.value = mq.matches }
         syncLayout()
         mq.addEventListener('change', syncLayout)
@@ -804,7 +821,6 @@ export function useAnimeDetailPage() {
         revokeOfflinePlayback()
         revokeOfflineThumbnails()
         revokeOfflineCover()
-        if (toolbarOverflowClickHandler) document.removeEventListener('click', toolbarOverflowClickHandler, true)
         window.removeEventListener('beforeunload', handleLeave)
         window.removeEventListener('keydown', handleShortcutsKeydown)
         cleanupAnimeTooltip()
@@ -823,6 +839,8 @@ export function useAnimeDetailPage() {
         selectedEpisode,
         videoUrl,
         videoIsHls,
+        streamServers,
+        activeStreamServer,
         error,
         loading,
         episodesLoading,
@@ -844,6 +862,7 @@ export function useAnimeDetailPage() {
         handlePreviousEpisode,
         onVideoReady,
         handleStreamError,
+        handleSetStreamServer,
         handleCaptionAdded,
 
         // Continue / history
@@ -857,7 +876,6 @@ export function useAnimeDetailPage() {
         animeToolbarActions,
         toolbarActionsSplit,
         showToolbarOverflowMenu,
-        toolbarOverflowRoot,
         additionalDetails,
 
         // Related tooltip

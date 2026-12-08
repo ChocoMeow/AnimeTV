@@ -51,7 +51,7 @@ const {
                             <h2 class="feature-title">{{ featured.title }}</h2>
                             <span class="feature-cta">
                                 <span class="play-orb" aria-hidden="true">
-                                    <span class="material-symbols-rounded text-[18px]">play_arrow</span>
+                                    <span class="material-symbols-rounded text-[1.125em]">play_arrow</span>
                                 </span>
                                 立即觀看
                             </span>
@@ -181,6 +181,7 @@ const {
                                 v-for="item in items"
                                 :key="item.refId || item.video_url"
                                 :anime="item"
+                                :to="`/anime/${item.refId}`"
                                 :on-mouse-enter="handleMouseEnter"
                                 :on-mouse-leave="handleMouseLeave"
                             />
@@ -215,7 +216,7 @@ const {
 
 .feature-card {
     @apply relative block overflow-hidden rounded-[1.4rem] bg-gray-200
-    shadow-[0_28px_60px_-32px_rgba(0,0,0,0.65)]
+    shadow-[0_1.75em_3.75em_-2em_rgba(0,0,0,0.65)]
     ring-1 ring-black/10
     dark:bg-white/5 dark:ring-white/10
     sm:rounded-[1.75rem];
@@ -223,7 +224,7 @@ const {
 
 .feature-stage {
     @apply absolute inset-0;
-    perspective: 900px;
+    perspective: 56.25em;
 }
 
 .feature-photo {
@@ -253,7 +254,7 @@ const {
 
 .feature-kicker,
 .feature-ep {
-    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-white
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.6875em] font-semibold text-white
     ring-1 ring-white/20 sm:text-xs;
 }
 
@@ -277,11 +278,11 @@ const {
 
 .feature-title {
     @apply mb-4 line-clamp-2 text-[1.65rem] font-extrabold leading-[1.12] tracking-tight text-white sm:mb-5 sm:text-4xl lg:text-[2.6rem];
-    text-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    text-shadow: 0 0.5em 1.75em rgba(0, 0, 0, 0.45);
 }
 
 .feature-cta {
-    @apply inline-flex w-fit items-center gap-2.5 self-start rounded-full bg-white py-1.5 pl-1.5 pr-4
+    @apply inline-flex items-center leading-none w-fit gap-2.5 self-start rounded-full bg-white py-1.5 pl-1.5 pr-4
     text-sm font-semibold text-black shadow-lg shadow-black/30
     transition-transform duration-200;
 }
@@ -332,7 +333,7 @@ const {
 }
 
 .spot-ep {
-    @apply absolute left-2.5 top-2.5 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white;
+    @apply absolute left-2.5 top-2.5 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[0.625em] font-semibold text-white;
 }
 
 .spot-copy {
@@ -341,7 +342,7 @@ const {
 }
 
 .spot-index {
-    @apply mb-1 text-[10px] font-semibold tracking-[0.22em] text-white/70;
+    @apply mb-1 text-[0.625em] font-semibold tracking-[0.22em] text-white/70;
 }
 
 .spot-title {
@@ -349,7 +350,7 @@ const {
 }
 
 .spot-go {
-    @apply mt-1.5 inline-flex items-center gap-0.5 text-[11px] font-semibold text-white/80;
+    @apply inline-flex items-center leading-none mt-1.5 gap-0.5 text-[0.6875em] font-semibold text-white/80;
 }
 
 .spot-skel {
@@ -428,8 +429,8 @@ const {
 }
 
 .daily-badge {
-    @apply absolute left-2 top-2 z-10 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white
-    sm:left-2.5 sm:top-2.5 sm:text-[11px];
+    @apply absolute left-2 top-2 z-10 rounded-full bg-black/70 px-2 py-0.5 text-[0.625em] font-semibold text-white
+    sm:left-2.5 sm:top-2.5 sm:text-[0.6875em];
 }
 
 .daily-copy {
@@ -438,15 +439,15 @@ const {
 
 .daily-title {
     @apply line-clamp-2 text-xs font-bold leading-tight tracking-tight text-white sm:text-sm;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    text-shadow: 0 0.125em 0.75em rgba(0, 0, 0, 0.5);
 }
 
 .feature-card:focus-visible,
 .spot-card:focus-visible,
 .daily-card:focus-visible,
 .day-rail-btn:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 3px;
+    outline: 0.125em solid currentColor;
+    outline-offset: 0.1875em;
 }
 
 .rise-in {
@@ -456,7 +457,7 @@ const {
 @keyframes rise-in {
     from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(0.5em);
     }
     to {
         opacity: 1;
@@ -466,14 +467,14 @@ const {
 
 @keyframes kicker-pulse {
     70% {
-        box-shadow: 0 0 0 6px rgba(255, 255, 255, 0);
+        box-shadow: 0 0 0 0.375em rgba(255, 255, 255, 0);
     }
     100% {
         box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
     }
 }
 
-@media (min-width: 640px) {
+@media (min-width: 40em) {
     .spot-rail {
         gap: 0.9rem;
         scroll-padding-inline: 1rem;
@@ -486,14 +487,14 @@ const {
     }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 48em) {
     .spot-rail {
         scroll-padding-inline: 1.5rem;
         padding-inline: 1.5rem;
     }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
     .discover-layout {
         display: grid;
         grid-template-columns: minmax(0, 1.7fr) minmax(18.5rem, 0.9fr);
@@ -567,7 +568,7 @@ const {
         padding: 0.4rem 0.85rem 0.4rem 0.95rem;
     }
     .spot-index {
-        @apply text-[11px] text-gray-400 dark:text-gray-500;
+        @apply text-[0.6875em] text-gray-400 dark:text-gray-500;
     }
     .spot-title {
         @apply text-[0.95rem] text-gray-950 dark:text-white;
@@ -582,14 +583,14 @@ const {
     .feature-ep,
     .spot-ep,
     .daily-badge {
-        -webkit-backdrop-filter: blur(12px);
-        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(0.75em);
+        backdrop-filter: blur(0.75em);
     }
     .feature-card:hover .feature-photo {
         transition: none;
     }
     .feature-card:hover .feature-cta {
-        transform: translateY(-1px);
+        transform: translateY(-0.0625em);
     }
     .spot-card:hover :deep(.spot-img) {
         transform: scale(1.06);
@@ -599,7 +600,7 @@ const {
     }
 }
 
-@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+@media (hover: hover) and (pointer: fine) and (min-width: 64em) {
     .spot-card {
         transition: background-color 0.25s ease;
     }

@@ -17,9 +17,25 @@ const globalState = {
 
 const errorMessage = (err, fallback) => (err instanceof Error ? err.message : fallback)
 const sortedPair = (a, b) => [a, b].sort()
+// Heartbeat 1m / server timeout 2m — stale last_seen means offline (no SQL).
+// last_seen is `timestamp without time zone` (UTC); parseTimestamp avoids local-TZ skew.
+const STALE_MS = 3 * 60 * 1000
+const liveStatus = (status, lastSeen) => {
+    const seenAt = parseTimestamp(lastSeen).getTime()
+    if (!Number.isFinite(seenAt) || Date.now() - seenAt > STALE_MS) return 'offline'
+    return status || 'offline'
+}
 
+const hasIncomingRequests = computed(() => {
+    const uid = globalState.currentUserId.value
+    return !!uid && globalState.pendingRequests.value.some((r) => r.requester_id !== uid)
+})
+
+/** Pass a user id, or omit to use the signed-in Supabase user (`sub` / `id`). */
 export const useFriends = (userId) => {
     const supabase = useSupabaseClient()
+    const user = useSupabaseUser()
+    const resolveFromAuth = userId === undefined
 
     // Use global shared state
     const friends = globalState.friends
@@ -29,8 +45,8 @@ export const useFriends = (userId) => {
 
     // Computed user ID
     const userIdRef = computed(() => {
-        const id = toValue(userId)
-        return id || null
+        if (!resolveFromAuth) return toValue(userId) || null
+        return user.value?.sub || user.value?.id || null
     })
 
     // Fetch friends with status using RPC function
@@ -51,7 +67,7 @@ export const useFriends = (userId) => {
                 id: item.friend_user_id,
                 name: item.friend_name,
                 avatar: item.friend_avatar,
-                status: item.friend_status || "offline",
+                status: liveStatus(item.friend_status, item.last_seen),
                 currentAnime: item.current_anime,
                 currentEpisode: item.current_episode,
                 animeId: item.current_anime_ref_id,
@@ -357,15 +373,16 @@ export const useFriends = (userId) => {
             const friendIndex = friends.value.findIndex((f) => f.id === updatedStatus.user_id)
             if (friendIndex === -1) return
 
+            const lastSeen = updatedStatus.last_seen || new Date().toISOString()
             // Create a new object (and use splice) to trigger reactivity
             friends.value.splice(friendIndex, 1, {
                 ...friends.value[friendIndex],
-                status: updatedStatus.status || "offline",
+                status: liveStatus(updatedStatus.status, lastSeen),
                 currentAnime: updatedStatus.anime_title || null,
                 currentEpisode: updatedStatus.episode_number || null,
                 animeId: updatedStatus.anime_ref_id || null,
                 animeBackground: updatedStatus.anime_image || null,
-                lastSeen: updatedStatus.last_seen || new Date().toISOString(),
+                lastSeen,
             })
         }
 
@@ -439,7 +456,8 @@ export const useFriends = (userId) => {
                     subscribeToFriendUpdates()
                     subscribeToStatusUpdates()
                 }
-            } else if (!newUserId) {
+            } else if (!newUserId && oldUserId) {
+                // Ignore immediate null from callers whose id is still loading
                 unsubscribe()
                 friends.value = []
                 pendingRequests.value = []
@@ -465,6 +483,7 @@ export const useFriends = (userId) => {
     return {
         friends: readonly(friends),
         pendingRequests: readonly(pendingRequests),
+        hasIncomingRequests,
         loading: readonly(loading),
         error: readonly(error),
         fetchFriends,

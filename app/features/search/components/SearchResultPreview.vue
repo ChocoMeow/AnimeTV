@@ -123,7 +123,7 @@ async function toggleFavorite(event) {
                 class="flex flex-1 flex-col items-center justify-center gap-2 px-5 text-center"
             >
                 <span class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-red-500/10 text-red-600 dark:text-red-400">
-                    <span class="material-symbols-rounded text-[24px]">error_outline</span>
+                    <span class="material-symbols-rounded text-[1.5em]">error_outline</span>
                 </span>
                 <p class="text-sm font-medium text-gray-900 dark:text-gray-100">無法載入詳情</p>
                 <p class="max-w-[14rem] text-xs leading-relaxed text-gray-500 dark:text-gray-400">{{ error }}</p>
@@ -165,7 +165,7 @@ async function toggleFavorite(event) {
                 >
                     <div v-if="scoreLabel" class="inline-flex items-center gap-1.5">
                         <dt class="sr-only">評分</dt>
-                        <dd class="inline-flex items-center gap-1">
+                        <dd class="icon-label gap-1">
                             <span class="material-symbols-rounded text-sm text-yellow-400">star</span>
                             <span class="font-bold text-gray-900 dark:text-white">{{ scoreLabel }}</span>
                             <span v-if="details?.userRating?.votes" class="text-xs text-gray-500 dark:text-gray-400">
@@ -175,14 +175,14 @@ async function toggleFavorite(event) {
                     </div>
                     <div v-if="display.views != null" class="inline-flex items-center gap-1.5">
                         <dt class="sr-only">觀看</dt>
-                        <dd class="inline-flex items-center gap-1.5">
+                        <dd class="icon-label gap-1.5">
                             <span class="material-symbols-rounded text-sm">visibility</span>
                             {{ formatViews(display.views) }}
                         </dd>
                     </div>
                     <div v-if="episodeLabel" class="inline-flex items-center gap-1.5">
                         <dt class="sr-only">集數</dt>
-                        <dd class="inline-flex items-center gap-1.5">
+                        <dd class="icon-label gap-1.5">
                             <span class="material-symbols-rounded text-sm">movie</span>
                             {{ episodeLabel }}
                         </dd>
@@ -219,7 +219,7 @@ async function toggleFavorite(event) {
                         v-for="tag in details.tags.slice(0, 6)"
                         :key="tag"
                         :to="{ path: '/show-all-anime', query: { tags: tag } }"
-                        class="inline-flex items-center gap-1 rounded-full bg-black/5 px-2.5 py-1 text-xs font-medium text-gray-900 ring-1 ring-black/5 transition-all hover:bg-black/10 hover:ring-black/10 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:hover:bg-white/20 dark:hover:ring-white/20"
+                        class="icon-label gap-1 rounded-full bg-black/5 px-2.5 py-1 text-xs font-medium text-gray-900 ring-1 ring-black/5 transition-all hover:bg-black/10 hover:ring-black/10 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:hover:bg-white/20 dark:hover:ring-white/20"
                         @click.stop
                     >
                         <span class="material-symbols-rounded text-xs">tag</span>
@@ -251,7 +251,7 @@ async function toggleFavorite(event) {
                     </div>
                 </section>
 
-                <p v-if="loading && !details" class="mt-3 text-[11px] text-gray-400 dark:text-gray-500">
+                <p v-if="loading && !details" class="mt-3 text-[0.6875em] text-gray-400 dark:text-gray-500">
                     更新詳情中…
                 </p>
             </div>

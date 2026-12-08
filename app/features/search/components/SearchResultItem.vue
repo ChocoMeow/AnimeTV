@@ -35,32 +35,32 @@ function onEnter(e) {
         <div class="min-w-0 flex-1">
             <h4 class="truncate text-sm font-medium text-gray-900 dark:text-gray-100" v-html="titleHtml" />
             <p v-if="descHtml" class="mt-0.5 line-clamp-3 text-xs text-gray-500 dark:text-gray-400" v-html="descHtml" />
-            <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+            <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.6875em] text-gray-500 dark:text-gray-400">
                 <AppTooltip v-if="result.year" text="首播時間">
                     <span>{{ result.year }}</span>
                 </AppTooltip>
                 <AppTooltip v-if="result.score" text="評分">
-                    <span class="inline-flex items-center gap-0.5">
-                        <span class="material-symbols-rounded text-[12px]">star</span>
+                    <span class="icon-label gap-0.5">
+                        <span class="material-symbols-rounded text-[0.75em]">star</span>
                         {{ result.score }}
                     </span>
                 </AppTooltip>
                 <AppTooltip v-if="result.episodes" text="集數">
-                    <span class="inline-flex items-center gap-0.5">
-                        <span class="material-symbols-rounded text-[12px]">play_circle</span>
+                    <span class="icon-label gap-0.5">
+                        <span class="material-symbols-rounded text-[0.75em]">play_circle</span>
                         {{ result.episodes }}
                     </span>
                 </AppTooltip>
                 <AppTooltip v-if="result.views" text="觀看次數">
-                    <span class="inline-flex items-center gap-0.5">
-                        <span class="material-symbols-rounded text-[12px]">visibility</span>
+                    <span class="icon-label gap-0.5">
+                        <span class="material-symbols-rounded text-[0.75em]">visibility</span>
                         {{ formatViews(result.views) }}
                     </span>
                 </AppTooltip>
             </div>
         </div>
         <span
-            class="hidden shrink-0 self-center rounded-full px-2 py-1 text-[11px] sm:inline"
+            class="hidden shrink-0 self-center rounded-full px-2 py-1 text-[0.6875em] sm:inline"
             :class="active ? 'bg-black/5 text-gray-600 dark:bg-white/10 dark:text-gray-300' : 'invisible'"
             aria-hidden="true"
         >
@@ -73,7 +73,7 @@ function onEnter(e) {
 :deep(.search-hl) {
     background-color: rgb(245 158 11 / 0.28);
     color: inherit;
-    border-radius: 2px;
-    padding: 0 1px;
+    border-radius: 0.125em;
+    padding: 0 0.0625em;
 }
 </style>

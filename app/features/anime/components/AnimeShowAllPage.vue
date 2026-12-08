@@ -176,7 +176,7 @@ onUnmounted(() => {
                     <button
                         v-if="selectedTags.length || selectedCategory || selectedSort !== '1'"
                         @click="clearAllFilters"
-                        class="text-sm text-black/70 dark:text-white hover:text-black/100 dark:hover:text-white font-medium transition-colors flex items-center gap-1"
+                        class="icon-label gap-1 text-sm text-black/70 dark:text-white hover:text-black/100 dark:hover:text-white font-medium transition-colors"
                     >
                         <span class="material-symbols-rounded text-sm">clear</span>
                         清除全部
@@ -188,7 +188,7 @@ onUnmounted(() => {
                         class="flex h-9 w-9 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10"
                         @click="showFilters = !showFilters"
                     >
-                        <span class="material-symbols-rounded text-[20px] leading-none">
+                        <span class="material-symbols-rounded text-[1.25em]">
                             {{ showFilters ? "expand_less" : "expand_more" }}
                         </span>
                     </button>
@@ -200,7 +200,7 @@ onUnmounted(() => {
                 <div v-if="showFilters" class="space-y-4 mt-4">
                     <!-- Sort Mode -->
                     <div class="flex flex-wrap items-center gap-3">
-                        <label class="text-sm font-medium text-gray-700 dark:text-gray-300 min-w-[60px]">排序:</label>
+                        <label class="text-sm font-medium text-gray-700 dark:text-gray-300 min-w-[3.75em]">排序:</label>
                         <div class="flex flex-wrap gap-2">
                             <AppChip
                                 v-for="option in sortOptions"
@@ -215,7 +215,7 @@ onUnmounted(() => {
 
                     <!-- Category Filter -->
                     <div class="flex flex-wrap items-center gap-3">
-                        <label class="text-sm font-medium text-gray-700 dark:text-gray-300 min-w-[60px]">類型:</label>
+                        <label class="text-sm font-medium text-gray-700 dark:text-gray-300 min-w-[3.75em]">類型:</label>
                         <div class="flex flex-wrap gap-2">
                             <AppChip
                                 :active="selectedCategory === ''"
@@ -236,7 +236,7 @@ onUnmounted(() => {
 
                     <!-- Tags Filter -->
                     <div class="flex flex-wrap items-start gap-3">
-                        <label class="text-sm font-medium text-gray-700 dark:text-gray-300 min-w-[60px] pt-1.5">標籤:</label>
+                        <label class="text-sm font-medium text-gray-700 dark:text-gray-300 min-w-[3.75em] pt-1.5">標籤:</label>
                         <div class="flex flex-wrap gap-2 flex-1">
                             <AppChip
                                 v-for="tag in tags"
@@ -271,7 +271,7 @@ onUnmounted(() => {
         </div>
 
         <!-- Empty State -->
-        <div v-else-if="!animeList.length" class="flex flex-col items-center justify-center min-h-[400px] text-center rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5">
+        <div v-else-if="!animeList.length" class="flex flex-col items-center justify-center min-h-[25em] text-center rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5">
             <div class="w-20 h-20 bg-black/5 dark:bg-white/5 rounded-full flex items-center justify-center mb-4">
                 <span class="material-symbols-rounded text-5xl text-gray-400 dark:text-gray-500 opacity-70">search_off</span>
             </div>
@@ -286,6 +286,7 @@ onUnmounted(() => {
                 v-for="anime in animeList" 
                 :key="anime.refId" 
                 :anime="anime"
+                :to="`/anime/${anime.refId}`"
                 :show-hover-title-color="true"
                 :on-mouse-enter="handleMouseEnter"
                 :on-mouse-leave="handleMouseLeave"
@@ -328,7 +329,7 @@ onUnmounted(() => {
 .filter-expand-enter-active,
 .filter-expand-leave-active {
     transition: all 0.3s ease;
-    max-height: 500px;
+    max-height: 31.25em;
     overflow: hidden;
 }
 

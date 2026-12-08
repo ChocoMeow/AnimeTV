@@ -169,7 +169,10 @@ function onTouchEnd() {
         state.value = 'refreshing'
         window.clearTimeout(reloadTimer)
         reloadTimer = window.setTimeout(() => {
-            window.location.reload()
+            const path = (location.pathname || '/').replace(/\/$/, '') || '/'
+            // Online + /offline → home (reload raced middleware/PWA update into a loop).
+            if (navigator.onLine && path === '/offline') location.replace('/')
+            else window.location.reload()
         }, 280)
         return
     }
@@ -237,12 +240,12 @@ watch([isMobile, activeCount], updateEnabled)
             :aria-label="state === 'refreshing' ? '正在重新整理' : state === 'ready' ? '放開即可重新整理' : '下拉重新整理'"
         >
             <div
-                class="flex h-9 w-9 items-center justify-center rounded-full bg-black/50 backdrop-blur-md shadow-[0_4px_18px_rgba(0,0,0,0.22)] ring-1 ring-white/10"
+                class="flex h-9 w-9 items-center justify-center rounded-full bg-black/50 backdrop-blur-md shadow-[0_0.25em_1.125em_rgba(0,0,0,0.22)] ring-1 ring-white/10"
             >
                 <LoadingSpinner v-if="state === 'refreshing'" size="sm" variant="on-dark" />
                 <span
                     v-else
-                    class="material-symbols-rounded text-[22px] text-white"
+                    class="material-symbols-rounded text-[1.375em] text-white"
                     :style="{ transform: `rotate(${iconRotate}deg)` }"
                     aria-hidden="true"
                 >
@@ -261,7 +264,7 @@ html.ptr-enabled {
 
 <style scoped>
 .ptr-indicator {
-    top: calc(env(safe-area-inset-top, 0px) + 0.35rem);
+    top: calc(env(safe-area-inset-top, 0em) + 0.35rem);
     will-change: transform, opacity;
 }
 

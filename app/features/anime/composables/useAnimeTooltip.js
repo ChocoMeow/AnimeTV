@@ -1,135 +1,119 @@
+function seedFromItem(item, refId, episodeCount) {
+    return {
+        refId,
+        title: item.title || '',
+        image: item.image || null,
+        views: item.views ?? null,
+        episodeCount: episodeCount ?? null,
+        userRating: item.score != null && Number(item.score) > 0
+            ? { score: Number(item.score), votes: null }
+            : null,
+        tags: Array.isArray(item.tags) ? item.tags : [],
+        anilistId: item.anilistId ?? null,
+        anilist: null,
+        partial: true,
+    }
+}
+
+async function enrichWithAnilist(details) {
+    if (!details?.anilistId) return { ...details, anilist: null, partial: false }
+    const anilist = await fetchAnilistMedia(details.anilistId)
+    return {
+        ...details,
+        anilist,
+        episodeCount: details.episodeCount ?? anilist?.episodes ?? null,
+        partial: false,
+    }
+}
+
 export function useAnimeTooltip() {
     const { isNarrow } = useMobile()
-    
+
     const hoveredAnime = ref(null)
     const animeDetails = ref(null)
     const tooltipLoading = ref(false)
     const tooltipError = ref(null)
-    const tooltipPosition = ref({ x: 0, y: 0, placement: "top" })
-    
-    let hoverTimer = null
-    let leaveTimer = null
+    const tooltipPosition = ref({ x: 0, y: 0, placement: 'top' })
     const tooltipHovered = ref(false)
     const anchorElement = ref(null)
-    
     const animeCache = ref(new Map())
+
+    let hoverTimer = null
+    let leaveTimer = null
     let lastPreferredPlacement = null
+    let fetchGeneration = 0
 
     function calculatePositionFromRect(rect, preferredPlacement = null, forcePreferred = false) {
-        const tooltipWidth = 360
-        const tooltipHeight = 400
-        const padding = 16
-        
-        const viewportWidth = window.innerWidth
-        const viewportHeight = window.innerHeight
-        
+        const w = 380
+        const h = 520
+        const pad = 16
+        const vw = window.innerWidth
+        const vh = window.innerHeight
+        const space = {
+            top: rect.top,
+            bottom: vh - rect.bottom,
+            left: rect.left,
+            right: vw - rect.right,
+        }
+        const fits = (side) => space[side] >= (side === 'left' || side === 'right' ? w : h) + pad
+
+        let placement = 'top'
+        if (preferredPlacement && (forcePreferred || fits(preferredPlacement))) placement = preferredPlacement
+        else if (fits('top')) placement = 'top'
+        else if (fits('bottom')) placement = 'bottom'
+        else if (fits('right')) placement = 'right'
+        else if (fits('left')) placement = 'left'
+
         let x = rect.left + rect.width / 2
         let y = rect.top
-        let placement = "top"
-        
-        const spaceTop = rect.top
-        const spaceBottom = viewportHeight - rect.bottom
-        const spaceLeft = rect.left
-        const spaceRight = viewportWidth - rect.right
+        if (placement === 'bottom') y = rect.bottom
+        if (placement === 'right') { x = rect.right; y = rect.top + rect.height / 2 }
+        if (placement === 'left') { x = rect.left; y = rect.top + rect.height / 2 }
 
-        const applyPlacement = (next) => {
-            if (next === "top") {
-                placement = "top"
-                y = rect.top
-                x = rect.left + rect.width / 2
-            } else if (next === "bottom") {
-                placement = "bottom"
-                y = rect.bottom
-                x = rect.left + rect.width / 2
-            } else if (next === "right") {
-                placement = "right"
-                x = rect.right
-                y = rect.top + rect.height / 2
-            } else if (next === "left") {
-                placement = "left"
-                x = rect.left
-                y = rect.top + rect.height / 2
-            }
-        }
-
-        const canPlace = {
-            top: spaceTop >= tooltipHeight + padding,
-            bottom: spaceBottom >= tooltipHeight + padding,
-            right: spaceRight >= tooltipWidth + padding,
-            left: spaceLeft >= tooltipWidth + padding,
-        }
-
-        if (preferredPlacement && (forcePreferred || canPlace[preferredPlacement])) {
-            applyPlacement(preferredPlacement)
-        } else if (canPlace.top) {
-            applyPlacement("top")
-        } else if (canPlace.bottom) {
-            applyPlacement("bottom")
-        } else if (canPlace.right) {
-            applyPlacement("right")
-        } else if (canPlace.left) {
-            applyPlacement("left")
+        if (placement === 'top' || placement === 'bottom') {
+            x = Math.min(Math.max(x, w / 2 + pad), vw - w / 2 - pad)
         } else {
-            applyPlacement("top")
+            y = Math.min(Math.max(y, h / 2 + pad), vh - h / 2 - pad)
         }
-        
-        // Adjust horizontal position for top/bottom placements
-        if (placement === "top" || placement === "bottom") {
-            const halfTooltipWidth = tooltipWidth / 2
-            if (x - halfTooltipWidth < padding) {
-                x = halfTooltipWidth + padding
-            } else if (x + halfTooltipWidth > viewportWidth - padding) {
-                x = viewportWidth - halfTooltipWidth - padding
-            }
-        }
-        
-        // Adjust vertical position for left/right placements
-        if (placement === "left" || placement === "right") {
-            const halfTooltipHeight = tooltipHeight / 2
-            if (y - halfTooltipHeight < padding) {
-                y = halfTooltipHeight + padding
-            } else if (y + halfTooltipHeight > viewportHeight - padding) {
-                y = viewportHeight - halfTooltipHeight - padding
-            }
-        }
-        
-        return { x, y, placement }
+
+        return { x: Math.round(x), y: Math.round(y), placement }
     }
 
     function resolveAnchorEl(eventOrEl) {
         if (!eventOrEl) return null
-        if (typeof eventOrEl.getBoundingClientRect === 'function' && !eventOrEl.currentTarget) {
-            return eventOrEl
-        }
+        if (typeof eventOrEl.getBoundingClientRect === 'function' && !eventOrEl.currentTarget) return eventOrEl
         return eventOrEl.currentTarget || eventOrEl.target || null
     }
-    
+
     function updatePositionFromAnchor() {
         if (!anchorElement.value?.getBoundingClientRect || !hoveredAnime.value) return
-        const rect = anchorElement.value.getBoundingClientRect()
-        tooltipPosition.value = calculatePositionFromRect(rect, lastPreferredPlacement, true)
+        tooltipPosition.value = calculatePositionFromRect(
+            anchorElement.value.getBoundingClientRect(),
+            lastPreferredPlacement,
+            true,
+        )
     }
-    
+
+    function clearTimers() {
+        clearTimeout(hoverTimer)
+        clearTimeout(leaveTimer)
+        hoverTimer = null
+        leaveTimer = null
+    }
+
     async function handleMouseEnter(item, eventOrEl, options = {}) {
         if (isNarrow.value) return
-
         const anchorEl = resolveAnchorEl(eventOrEl)
         if (!anchorEl?.getBoundingClientRect) return
-        
-        if (leaveTimer) {
-            clearTimeout(leaveTimer)
-            leaveTimer = null
-        }
-        if (hoverTimer) {
-            clearTimeout(hoverTimer)
-            hoverTimer = null
-        }
-        
+
+        clearTimers()
+
         const preferredPlacement = options.preferredPlacement || null
         const forcePreferred = !!options.forcePreferred
         lastPreferredPlacement = preferredPlacement
+
         const refId = item.refId || item.id
-        const episodeCount = item.episode ?? item.episodes ?? null
+        const episodeCount = item.episodeCount ?? null
         const previousRefId = hoveredAnime.value
         hoveredAnime.value = refId
         anchorElement.value = anchorEl
@@ -139,49 +123,53 @@ export function useAnimeTooltip() {
             forcePreferred,
         )
         tooltipError.value = null
-        
-        if (animeCache.value.has(refId)) {
-            const cached = animeCache.value.get(refId)
-            // Refresh entries cached before relatedAnime was included
-            if (Array.isArray(cached.relatedAnime)) {
-                animeDetails.value = { ...cached, episodeCount: cached.episodeCount ?? episodeCount ?? null }
-                tooltipLoading.value = false
-                return
-            }
+
+        const cached = animeCache.value.get(refId)
+        if (cached?.partial === false && Array.isArray(cached.relatedAnime)) {
+            animeDetails.value = { ...cached, episodeCount: cached.episodeCount ?? episodeCount ?? null }
+            tooltipLoading.value = false
+            return
         }
-        if (previousRefId !== refId) {
-            animeDetails.value = null
+
+        if (previousRefId !== refId || !animeDetails.value) {
+            animeDetails.value = seedFromItem(item, refId, episodeCount)
         }
         tooltipLoading.value = true
+
+        // Warm AniList during hover delay + API (deduped by inflight map)
+        const anilistId = animeDetails.value?.anilistId || item.anilistId
+        if (anilistId) fetchAnilistMedia(anilistId)
+
         const delay = options.delay ?? (previousRefId !== refId ? 100 : 500)
+        const generation = ++fetchGeneration
+        const stale = () => hoveredAnime.value !== refId || generation !== fetchGeneration
+
         hoverTimer = setTimeout(async () => {
-            if (hoveredAnime.value !== refId) return
-            tooltipLoading.value = true
+            if (stale()) return
             tooltipError.value = null
             try {
-                const details = await $fetch(`/api/anime/${refId}`, {
-                    query: { withRelated: 'true' },
-                })
-                const enrichedDetails = {
+                const details = await $fetch(`/api/anime/${refId}`)
+                if (stale()) return
+                const enriched = await enrichWithAnilist({
                     ...details,
                     episodeCount: details.episodeCount ?? episodeCount ?? null,
-                }
-                if (hoveredAnime.value === refId) {
-                    animeDetails.value = enrichedDetails
-                    animeCache.value.set(refId, enrichedDetails)
-                }
+                    anilist: null,
+                    partial: true,
+                })
+                if (stale()) return
+                animeDetails.value = enriched
+                animeCache.value.set(refId, enriched)
             } catch (err) {
-                console.error("Failed to fetch anime details:", err)
-                if (hoveredAnime.value === refId) {
-                    tooltipError.value = "無法載入動畫詳情"
-                }
+                console.error('Failed to fetch anime details:', err)
+                if (!stale()) tooltipError.value = '無法載入動畫詳情'
             } finally {
-                tooltipLoading.value = false
+                if (generation === fetchGeneration) tooltipLoading.value = false
             }
         }, delay)
     }
-    
+
     function clearTooltip() {
+        fetchGeneration += 1
         hoveredAnime.value = null
         animeDetails.value = null
         tooltipLoading.value = false
@@ -190,66 +178,54 @@ export function useAnimeTooltip() {
         tooltipHovered.value = false
         lastPreferredPlacement = null
     }
-    
+
     function handleMouseLeave() {
         if (tooltipHovered.value) return
-        if (leaveTimer) {
-            clearTimeout(leaveTimer)
-            leaveTimer = null
-        }
+        clearTimeout(leaveTimer)
         leaveTimer = setTimeout(() => {
             leaveTimer = null
-            if (hoverTimer) {
-                clearTimeout(hoverTimer)
-                hoverTimer = null
-            }
+            clearTimeout(hoverTimer)
+            hoverTimer = null
             clearTooltip()
         }, 200)
     }
-    
+
     function handleTooltipEnter() {
-        if (leaveTimer) {
-            clearTimeout(leaveTimer)
-            leaveTimer = null
-        }
+        clearTimeout(leaveTimer)
+        leaveTimer = null
         tooltipHovered.value = true
     }
-    
+
     function handleTooltipLeave() {
         tooltipHovered.value = false
-        if (hoverTimer) {
-            clearTimeout(hoverTimer)
-            hoverTimer = null
-        }
+        clearTimeout(hoverTimer)
+        hoverTimer = null
         clearTooltip()
     }
-    
+
     function setFavoriteStatus(refId, isFavorite) {
         if (animeDetails.value?.refId === refId) {
             animeDetails.value = { ...animeDetails.value, isFavorite }
         }
         const cached = animeCache.value.get(refId)
-        if (cached) {
-            animeCache.value.set(refId, { ...cached, isFavorite })
-        }
+        if (cached) animeCache.value.set(refId, { ...cached, isFavorite })
     }
-    
+
+    function cleanup() {
+        clearTimers()
+        fetchGeneration += 1
+    }
+
     onMounted(() => {
-        window.addEventListener("scroll", updatePositionFromAnchor, true)
-        window.addEventListener("resize", updatePositionFromAnchor)
+        window.addEventListener('scroll', updatePositionFromAnchor, true)
+        window.addEventListener('resize', updatePositionFromAnchor)
     })
     onUnmounted(() => {
-        window.removeEventListener("scroll", updatePositionFromAnchor, true)
-        window.removeEventListener("resize", updatePositionFromAnchor)
+        window.removeEventListener('scroll', updatePositionFromAnchor, true)
+        window.removeEventListener('resize', updatePositionFromAnchor)
+        cleanup()
     })
-    
-    function cleanup() {
-        if (hoverTimer) clearTimeout(hoverTimer)
-        if (leaveTimer) clearTimeout(leaveTimer)
-        hoverTimer = null
-        leaveTimer = null
-    }
-    
+
     return {
         hoveredAnime,
         animeDetails,

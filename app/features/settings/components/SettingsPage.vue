@@ -260,8 +260,8 @@ useHead({
                 <div class="settings-panel order-1">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>
-                            <div class="flex items-center gap-3 mb-1">
-                                <span class="material-symbols-rounded text-gray-500 dark:text-gray-400">palette</span>
+                            <div class="icon-label gap-3 mb-1">
+                                <span class="material-symbols-rounded icon-md text-gray-500 dark:text-gray-400">palette</span>
                                 <h3 class="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white">外觀</h3>
                             </div>
                             <p class="text-sm text-gray-600 dark:text-gray-400">選擇淺色、深色或跟隨系統主題</p>
@@ -284,8 +284,8 @@ useHead({
                 <div class="settings-panel order-3">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>
-                            <div class="flex items-center gap-3 mb-1">
-                                <span class="material-symbols-rounded text-gray-500 dark:text-gray-400">keyboard</span>
+                            <div class="icon-label gap-3 mb-1">
+                                <span class="material-symbols-rounded icon-md text-gray-500 dark:text-gray-400">keyboard</span>
                                 <h3 class="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white">鍵盤快捷鍵</h3>
                             </div>
                             <p class="text-sm text-gray-600 dark:text-gray-400">調整影片播放器的鍵盤快捷鍵</p>
@@ -296,8 +296,8 @@ useHead({
 
                 <!-- Data Management -->
                 <div class="settings-panel order-5">
-                    <div class="flex items-center gap-3 mb-5 sm:mb-6">
-                        <span class="material-symbols-rounded text-gray-500 dark:text-gray-400">storage</span>
+                    <div class="icon-label gap-3 mb-5 sm:mb-6">
+                        <span class="material-symbols-rounded icon-md text-gray-500 dark:text-gray-400">storage</span>
                         <h3 class="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white">資料管理</h3>
                     </div>
 
@@ -328,8 +328,8 @@ useHead({
                 <div class="settings-panel order-2">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>
-                            <div class="flex items-center gap-3 mb-1">
-                                <span class="material-symbols-rounded text-gray-500 dark:text-gray-400">mic</span>
+                            <div class="icon-label gap-3 mb-1">
+                                <span class="material-symbols-rounded icon-md text-gray-500 dark:text-gray-400">mic</span>
                                 <h3 class="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white">語音輸入語言</h3>
                             </div>
                             <p class="text-sm text-gray-600 dark:text-gray-400">搜尋列與 AI 助手語音辨識使用的語言</p>
@@ -346,19 +346,19 @@ useHead({
 
                 <!-- Privacy Settings -->
                 <div class="settings-panel order-4">
-                    <div class="flex items-center gap-3 mb-5 sm:mb-6">
-                        <span class="material-symbols-rounded text-gray-500 dark:text-gray-400">privacy_tip</span>
+                    <div class="icon-label gap-3 mb-5 sm:mb-6">
+                        <span class="material-symbols-rounded icon-md text-gray-500 dark:text-gray-400">privacy_tip</span>
                         <h3 class="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white">隱私設定</h3>
                     </div>
 
                     <div class="divide-y divide-black/5 dark:divide-white/10">
                         <div class="flex items-center justify-between py-3 first:pt-0 last:pb-0">
                             <div class="flex-1 pr-4">
-                                <h4 class="font-medium text-gray-900 dark:text-gray-100 mb-1 flex items-center gap-2">
+                                <h4 class="font-medium text-gray-900 dark:text-gray-100 mb-1 icon-label gap-2">
                                     無痕模式
                                     <span
                                         v-if="isIncognito"
-                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/30"
+                                        class="icon-label gap-1 px-2 py-0.5 rounded-full text-[0.625em] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/30"
                                     >
                                         <span class="material-symbols-rounded text-xs">eyeglasses_3</span>
                                         進行中
@@ -422,7 +422,7 @@ useHead({
     </BaseModal>
 
     <!-- Shortcuts Customization Modal -->
-    <BaseModal :show="showShortcutsModal" title="自訂快捷鍵" icon="keyboard" icon-color="text-gray-500" max-width="max-w-3xl" @close="showShortcutsModal = false">
+    <BaseModal :show="showShortcutsModal" title="自訂快捷鍵" max-width="max-w-3xl" @close="showShortcutsModal = false">
         <div class="space-y-4">
             <div v-if="waitingForKey && editingShortcut" class="mb-4 p-4 bg-black/5 dark:bg-white/10 rounded-xl">
                 <p class="text-sm text-gray-700 dark:text-gray-300 font-medium">

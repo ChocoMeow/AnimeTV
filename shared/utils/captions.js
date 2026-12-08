@@ -121,15 +121,47 @@ export function trackMatchesCaptionLang(track, langDef) {
     return Boolean(langDef && matchesCode(track?.srclang, codesOf(langDef)))
 }
 
-export const isTwCaptionTrack = (t) => matchesTrack(t, TW_CODES, TW.labelHint)
+/** Strip engine suffix (`TW-g` → `TW`) for language identity. */
+export const baseCaptionLang = (code) => String(code || '').replace(/-g$/i, '')
+
+/** Player track id: AI=`TW`, Google=`TW-g`. */
+export const translateTrackId = (srclang, engine) =>
+    engine === 'google' ? `${srclang}-g` : String(srclang || '')
+
+/** Menu label: `繁體中文（AI）` / `繁體中文（Google 翻譯）`. */
+export const translateTrackLabel = (langDef, engine) =>
+    engine === 'google' ? `${langDef.label}（Google 翻譯）` : `${langDef.label}（AI）`
+
+export const isTwCaptionTrack = (t) =>
+    matchesCode(baseCaptionLang(t?.srclang), TW_CODES) || TW.labelHint.test(String(t?.label || ''))
 export const isEnCaptionTrack = (t) => matchesTrack(t, EN_CODES, CAPTION_EN.labelHint)
 export const isEnCaptionCode = (code) => matchesCode(code, EN_CODES)
 
-/** Sort key: 繁中 → en → other. */
+const FORCED_RE = /\bforced\b/i
+
+/** Forced / signs-songs tracks — sparse; prefer full dialogue when picking a source. */
+export const isForcedCaptionTrack = (t) =>
+    Boolean(t?.forced) || FORCED_RE.test(String(t?.label || ''))
+
+/** Prefer full dialogue over Forced when both share a language. */
+export const preferFullCaptionTrack = (a, b) =>
+    (!a || (b && isForcedCaptionTrack(a) && !isForcedCaptionTrack(b))) ? b : a
+
+/** First non-forced match (optional `test` narrows the pool). Never auto-picks Forced. */
+export function pickFullCaptionTrack(tracks, test) {
+    const list = test ? tracks.filter(test) : tracks
+    return list.find((t) => !isForcedCaptionTrack(t)) || null
+}
+
+/** Sort key: 繁中/AI → Google 繁中 → full en → forced en → other. */
 export function captionMenuRank(track) {
-    if (isTwCaptionTrack(track)) return 0
-    if (isEnCaptionTrack(track)) return 1
-    return 2
+    if (isTwCaptionTrack(track)) {
+        // Google tracks use `TW-g` (or pending `engine: 'google'`).
+        if (track?.engine === 'google' || /-g$/i.test(String(track?.srclang || ''))) return 1
+        return 0
+    }
+    if (isEnCaptionTrack(track)) return isForcedCaptionTrack(track) ? 3 : 2
+    return 4
 }
 
 /** Bare "Chinese" / 中文 → TW. Simplified tagged CN (never preferred). */
@@ -143,12 +175,37 @@ export function resolveCaptionSrclang(label, map = CAPTION_CANONICAL) {
     return map[key] || map[normCaptionCode(l)] || key || CAPTION_EN.srclang
 }
 
-/** Default pick: 繁中 → en → first. */
+/** Default pick: 繁中 → full en → other non-forced. Never Forced English. */
 export function pickPreferredCaptionLang(tracks) {
     if (!tracks?.length) return null
-    return tracks.find(isTwCaptionTrack)?.srclang
-        || tracks.find(isEnCaptionTrack)?.srclang
-        || tracks[0].srclang
+    return pickFullCaptionTrack(tracks, isTwCaptionTrack)?.srclang
+        || pickFullCaptionTrack(tracks, isEnCaptionTrack)?.srclang
+        || pickFullCaptionTrack(tracks)?.srclang
+        || null
+}
+
+/**
+ * localStorage preference family.
+ * `zh` covers upstream 繁中 + AI (`TW`) + Google (`TW-g`); `en` covers English.
+ */
+export function captionPrefFamily(code) {
+    const base = baseCaptionLang(code)
+    if (!base || base === 'off') return 'off'
+    if (isEnCaptionCode(base)) return 'en'
+    if (matchesCode(base, TW_CODES)) return 'zh'
+    return normCaptionCode(base)
+}
+
+/** Exact non-forced track first, else same language family (English/Chinese stick across episodes). */
+export function findTrackForPref(tracks, pref) {
+    if (!tracks?.length || !pref || pref === 'off') return null
+    const want = normCaptionCode(pref)
+    const exact = tracks.find((t) => normCaptionCode(t.srclang) === want && !isForcedCaptionTrack(t))
+    if (exact) return exact
+    const family = captionPrefFamily(pref)
+    if (family === 'zh') return pickFullCaptionTrack(tracks, isTwCaptionTrack)
+    if (family === 'en') return pickFullCaptionTrack(tracks, isEnCaptionTrack)
+    return pickFullCaptionTrack(tracks, (t) => captionPrefFamily(t.srclang) === family)
 }
 
 function labelFromHint(text) {

@@ -32,6 +32,8 @@ defineProps({
     qualityLabel: { type: String, default: '自動' },
     qualityLevels: { type: Array, default: () => [] },
     selectedQuality: { type: Number, default: -1 },
+    streamServers: { type: Array, default: () => [] },
+    activeStreamServer: { type: String, default: '' },
     hasCaptions: { type: Boolean, default: false },
     captionLabel: { type: String, default: '關閉' },
     captionTracks: { type: Array, default: () => [] },
@@ -65,6 +67,7 @@ const emit = defineEmits([
     'open-settings-page',
     'set-speed',
     'set-quality',
+    'set-stream-server',
     'set-caption',
     'request-ai-caption',
 ])
@@ -238,6 +241,8 @@ defineExpose({
                     :quality-label="qualityLabel"
                     :quality-levels="qualityLevels"
                     :selected-quality="selectedQuality"
+                    :stream-servers="streamServers"
+                    :active-stream-server="activeStreamServer"
                     :has-captions="hasCaptions"
                     :caption-label="captionLabel"
                     :caption-tracks="captionTracks"
@@ -252,6 +257,7 @@ defineExpose({
                     @open-page="emit('open-settings-page', $event)"
                     @set-speed="emit('set-speed', $event)"
                     @set-quality="emit('set-quality', $event)"
+                    @set-stream-server="emit('set-stream-server', $event)"
                     @set-caption="emit('set-caption', $event)"
                     @request-ai-caption="emit('request-ai-caption', $event)"
                     @close="emit('toggle-settings')"
@@ -270,7 +276,7 @@ defineExpose({
     z-index: 0;
     width: 2rem;
     height: 2rem;
-    border-radius: 9999px;
+    border-radius: 624.9375em;
     pointer-events: none;
     transform: translateY(-50%);
     transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
@@ -298,38 +304,38 @@ defineExpose({
     cursor: pointer;
 }
 .player-controls .player-volume-range::-webkit-slider-runnable-track {
-    height: 4px;
-    border-radius: 9999px;
+    height: 0.25em;
+    border-radius: 624.9375em;
     background: linear-gradient(to right, #fff var(--volume-pct, 0%), rgba(255, 255, 255, 0.3) var(--volume-pct, 0%));
 }
 .player-controls .player-volume-range::-moz-range-track {
-    height: 4px;
-    border-radius: 9999px;
+    height: 0.25em;
+    border-radius: 624.9375em;
     background: rgba(255, 255, 255, 0.3);
 }
 .player-controls .player-volume-range::-moz-range-progress {
-    height: 4px;
-    border-radius: 9999px;
+    height: 0.25em;
+    border-radius: 624.9375em;
     background: #fff;
 }
 .player-controls .player-volume-range::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 12px;
-    height: 12px;
-    margin-top: -4px;
-    border-radius: 9999px;
+    width: 0.75em;
+    height: 0.75em;
+    margin-top: -0.25em;
+    border-radius: 624.9375em;
     background: #fff;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 0 0 0.0625em rgba(0, 0, 0, 0.25);
     cursor: pointer;
 }
 .player-controls .player-volume-range::-moz-range-thumb {
-    width: 12px;
-    height: 12px;
+    width: 0.75em;
+    height: 0.75em;
     border: none;
-    border-radius: 9999px;
+    border-radius: 624.9375em;
     background: #fff;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 0 0 0.0625em rgba(0, 0, 0, 0.25);
     cursor: pointer;
 }
 </style>

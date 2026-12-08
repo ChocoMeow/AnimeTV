@@ -7,14 +7,15 @@
  */
 import crypto from 'node:crypto'
 import vm from 'node:vm'
-import { CAPTION_CANONICAL, resolveCaptionSrclang } from '#shared/utils/captions'
+import { CAPTION_CANONICAL, isForcedCaptionTrack, resolveCaptionSrclang } from '#shared/utils/captions'
 import { getRequestLogger } from '~~/server/utils/logger'
 import {
     decodePrefixedToken,
     encodePrefixedToken,
     episodeRecord,
     normalizeEpisodeId,
-} from '../helpers'
+} from '../../helpers'
+import { autofillFromTitle } from './autofill.js'
 
 const ID = 'anikoto'
 const TOKEN_PREFIX = 'anikoto.'
@@ -29,7 +30,6 @@ const UA =
 const SHOW_TTL_MS = 10 * 60 * 1000
 const PLAYBACK_TTL_MS = 5 * 60 * 1000
 const SCRIPT_TTL_MS = 30 * 60 * 1000
-
 function createTtlCache(ttlMs, max = 80) {
     const map = new Map()
     return {
@@ -472,6 +472,22 @@ function preferServers(items) {
         || Number(/^hd-?2\b/i.test(b.name)) - Number(/^hd-?2\b/i.test(a.name)))
 }
 
+function serverId(name) {
+    return String(name || '').trim().toLowerCase().replace(/\s+/g, '-')
+}
+
+function listServerOptions(serverItems) {
+    const seen = new Set()
+    const out = []
+    for (const item of preferServers(serverItems)) {
+        const id = serverId(item.name)
+        if (!id || seen.has(id)) continue
+        seen.add(id)
+        out.push({ id, name: String(item.name).trim() })
+    }
+    return out
+}
+
 async function hlsOk(url, referer) {
     try {
         const res = await fetch(url, {
@@ -499,7 +515,7 @@ function mergeMapperServers(mapperData, audio, serverItems) {
     }
 }
 
-async function tryServers(serverItems, audio) {
+async function tryServers(serverItems, audio, wantId = '') {
     const streams = []
     const subtitles = []
     const thumbnails = []
@@ -509,9 +525,11 @@ async function tryServers(serverItems, audio) {
     let chapters = null
 
     for (const item of preferServers(serverItems)) {
-        const serverKey = `${item.name}:${item.subtitleType || item.serverType || audio}`
+        const id = serverId(item.name)
+        const serverKey = `${id}:${item.subtitleType || item.serverType || audio}`
         if (serverSeen.has(serverKey)) continue
         serverSeen.add(serverKey)
+        if (wantId && id !== wantId) continue
 
         const resolved = item.linkId.startsWith('http')
             ? { result: { url: item.linkId } }
@@ -567,7 +585,6 @@ async function tryServers(serverItems, audio) {
         if (!hlsSources.length) continue
 
         const referer = extracted?.origin ? `${extracted.origin}/` : `${new URL(embedUrl).origin}/`
-        // Pick first live playlist (skip dead HD-1 CDNs); one stream is enough for playback.
         let picked = null
         for (const s of hlsSources) {
             if (await hlsOk(s.url, referer)) {
@@ -583,6 +600,7 @@ async function tryServers(serverItems, audio) {
             referer,
             subtitles: itemSubs,
             variant: picked.variant || null,
+            server: id,
         })
         break
     }
@@ -590,11 +608,7 @@ async function tryServers(serverItems, audio) {
     return { streams, subtitles, thumbnails, chapters }
 }
 
-/**
- * Resolve playable HLS (+ captions) for one episode.
- * @param {{ ids: string, audio: 'sub'|'dub', malId?: number|null, slug?: string|null, timestamp?: string|null }} ep
- */
-async function resolveEpisodeStreamsUncached(ep) {
+async function resolveEpisodeStreamsUncached(ep, wantId = '') {
     const audio = ep.audio === 'dub' ? 'dub' : 'sub'
     if (!ep?.ids) throw new Error('Missing episode server ids')
 
@@ -604,18 +618,17 @@ async function resolveEpisodeStreamsUncached(ep) {
     }).catch(() => null)
 
     const serverItems = parseServerListHtml(serverData?.result || '', audio)
-    let out = await tryServers(serverItems, audio)
-    if (out.streams.length) return out
-
-    // Mapper only as fallback when HTML servers yield nothing.
-    if (ep.malId && ep.slug && ep.timestamp) {
+    let servers = listServerOptions(serverItems)
+    let out = await tryServers(serverItems, audio, wantId)
+    if (!out.streams.length && ep.malId && ep.slug && ep.timestamp) {
         const mapperData = await getJSON(`${MAPPER}/${ep.malId}/${ep.slug}/${ep.timestamp}`, {
             Referer: `${SITE}/`,
         }).catch(() => null)
         mergeMapperServers(mapperData, audio, serverItems)
-        out = await tryServers(serverItems, audio)
+        servers = listServerOptions(serverItems)
+        out = await tryServers(serverItems, audio, wantId)
     }
-    return out
+    return { ...out, servers, server: out.streams[0]?.server || null }
 }
 
 function loadShowBySlug(slug) {
@@ -623,10 +636,10 @@ function loadShowBySlug(slug) {
     return showCache.getOrSet(clean, () => loadShowBySlugUncached(clean))
 }
 
-function resolveEpisodeStreams(ep) {
+function resolveEpisodeStreams(ep, wantId = '') {
     const audio = ep.audio === 'dub' ? 'dub' : 'sub'
-    const key = [ep.ids, audio, ep.malId || '', ep.slug || '', ep.timestamp || ''].join('|')
-    return playbackCache.getOrSet(key, () => resolveEpisodeStreamsUncached(ep))
+    const key = [ep.ids, audio, ep.malId || '', ep.slug || '', ep.timestamp || '', wantId || ''].join('|')
+    return playbackCache.getOrSet(key, () => resolveEpisodeStreamsUncached(ep, wantId))
 }
 
 /* ─── Plugin surface ───────────────────────────────────────────────── */
@@ -663,6 +676,8 @@ function mapCaptions(subtitles) {
             srclang: String(t.srclang || 'en'),
         })
     }
+    // Full dialogue before Forced/signs so same-lang dedupe keeps the complete track.
+    out.sort((a, b) => Number(isForcedCaptionTrack(a)) - Number(isForcedCaptionTrack(b)))
     return out
 }
 
@@ -717,13 +732,14 @@ function decodeToken(token) {
 }
 
 async function resolvePlayback(payload) {
-    const { streams, subtitles, thumbnails, chapters } = await resolveEpisodeStreams({
+    const wantId = serverId(payload.server)
+    const { streams, subtitles, thumbnails, chapters, servers, server } = await resolveEpisodeStreams({
         ids: payload.ids,
         audio: payload.audio,
         malId: payload.malId,
         slug: payload.epSlug,
         timestamp: payload.timestamp,
-    })
+    }, wantId)
 
     const hls = streams
         .filter((s) => s?.type === 'hls' && s.url)
@@ -740,6 +756,8 @@ async function resolvePlayback(payload) {
         captions: mapCaptions(captionTracks),
         ...(thumbUrl ? { thumbnails: { vttUrl: thumbUrl } } : {}),
         ...(chapters ? { chapters } : {}),
+        servers: servers || [],
+        server: server || best.server || null,
         videoCookie: '',
         videoReferer: best.referer || `${SITE}/`,
     }
@@ -754,6 +772,8 @@ export default {
     /** Core: on-demand AI captions (allowlisted langs), cached in Supabase (~1 year). */
     aiCaptions: true,
     videoIdHelp: 'AniKoto watch slug（網址 /watch/ 後段）；可加 :sub / :dub',
+    /** Admin autofill / auto-add: Chinese dict → AniList → watch slug. */
+    autofillFromTitle,
     listEpisodes,
     decodeToken,
     resolvePlayback,

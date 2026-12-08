@@ -27,6 +27,7 @@ const {
     totalPages,
     toggleFieldHidden,
     hideAllFields,
+    actionHref,
     moveSection,
     syncSeasonFromPremiereDate,
     discardAndProceed,
@@ -63,7 +64,7 @@ const {
                 <!-- Search Card -->
                 <div class="admin-panel">
                     <div class="px-4 py-3 border-b border-black/5 dark:border-white/10 flex items-center justify-between">
-                        <div class="flex items-center gap-2">
+                        <div class="icon-label gap-2">
                             <span class="material-symbols-rounded text-base text-gray-500 dark:text-gray-400">search</span>
                             <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-100">搜尋與篩選</h2>
                         </div>
@@ -129,9 +130,9 @@ const {
                 </div>
 
                 <!-- List Card -->
-                <div class="admin-panel flex flex-col max-h-[600px]">
+                <div class="admin-panel flex flex-col max-h-[37.5em]">
                     <div class="px-4 py-3 border-b border-black/5 dark:border-white/10 flex items-center justify-between">
-                        <div class="flex items-center gap-2">
+                        <div class="icon-label gap-2">
                             <span class="material-symbols-rounded text-base text-gray-500 dark:text-gray-400">view_list</span>
                             <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-100">紀錄列表</h2>
                         </div>
@@ -168,7 +169,7 @@ const {
                                     icon-class="text-lg"
                                 >
                                     <template #error>
-                                        <span class="text-[10px] text-gray-400 dark:text-gray-500">無封面</span>
+                                        <span class="text-[0.625em] text-gray-400 dark:text-gray-500">無封面</span>
                                     </template>
                                 </AppImage>
 
@@ -197,7 +198,7 @@ const {
                         <div class="flex items-center gap-2">
                             <button
                                 type="button"
-                                class="px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
+                                class="btn-modal-cancel"
                                 :disabled="page <= 1"
                                 @click="changePage(page - 1)"
                             >
@@ -205,7 +206,7 @@ const {
                             </button>
                             <button
                                 type="button"
-                                class="px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
+                                class="btn-modal-cancel"
                                 :disabled="page >= totalPages"
                                 @click="changePage(page + 1)"
                             >
@@ -219,7 +220,7 @@ const {
             <!-- Right Panel: Editor -->
             <div class="admin-panel flex flex-col">
                 <div class="px-4 py-3 border-b border-black/5 dark:border-white/10 flex items-center justify-between">
-                    <div class="flex items-center gap-2">
+                    <div class="icon-label gap-2">
                         <span class="material-symbols-rounded text-base text-gray-500 dark:text-gray-400">edit</span>
                         <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-100">
                             {{ isCreating ? "新增紀錄" : "編輯紀錄" }}
@@ -232,7 +233,7 @@ const {
                             title="欄位設定"
                             @click="showFieldSettings = true"
                         >
-                            <span class="material-symbols-rounded text-base">settings</span>
+                            <span class="material-symbols-rounded">settings</span>
                             <span class="hidden sm:inline">欄位設定</span>
                         </button>
                         <button
@@ -240,16 +241,16 @@ const {
                             class="btn-modal-cancel"
                             @click="handleCreateNew"
                         >
-                            <span class="material-symbols-rounded text-base">add</span>
+                            <span class="material-symbols-rounded">add</span>
                             <span class="hidden sm:inline">新增紀錄</span>
                         </button>
                         <NuxtLink
                             v-if="selectedRecord?.source_id"
                             :to="`/anime/${selectedRecord.source_id}`"
                             target="_blank"
-                            class="inline-flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-blue-500 text-white hover:bg-blue-600 transition-colors"
+                            class="btn-primary"
                         >
-                            <span class="material-symbols-rounded text-base">open_in_new</span>
+                            <span class="material-symbols-rounded">open_in_new</span>
                             <span class="hidden sm:inline">查看動漫</span>
                         </NuxtLink>
                     </div>
@@ -313,13 +314,13 @@ const {
                                         </AppTooltip>
                                         <span
                                             v-if="field.isPrimaryKey"
-                                            class="px-1.5 py-0.5 rounded-full bg-black/80 dark:bg-white text-white dark:text-black text-[10px] font-semibold"
+                                            class="px-1.5 py-0.5 rounded-full bg-black/80 dark:bg-white text-white dark:text-black text-[0.625em] font-semibold"
                                         >
                                             主鍵
                                         </span>
                                         <span
                                             v-else-if="field.readOnly"
-                                            class="px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-white/10 text-[10px] text-gray-600 dark:text-gray-300"
+                                            class="px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-white/10 text-[0.625em] text-gray-600 dark:text-gray-300"
                                         >
                                             只讀
                                         </span>
@@ -334,28 +335,51 @@ const {
                                         />
                                     </div>
 
-                                    <!-- source_details_id with autofill -->
-                                    <div v-else-if="field.name === 'source_details_id'" class="flex gap-2">
+                                    <!-- Input + server-driven trailing actions (link / autofill / …) -->
+                                    <div v-else-if="field.actions?.length" class="flex gap-2">
                                         <input
+                                            v-if="field.type === 'number'"
+                                            v-model.number="editableRecord[field.name]"
+                                            :readonly="field.readOnly"
+                                            type="number"
+                                            step="1"
+                                            class="field min-w-0 flex-1 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                        />
+                                        <input
+                                            v-else
                                             v-model="editableRecord[field.name]"
                                             :readonly="field.readOnly"
                                             type="text"
                                             class="field min-w-0 flex-1"
                                         />
-                                        <button
-                                            type="button"
-                                            class="btn-modal-cancel shrink-0"
-                                            title="自動填入"
-                                            :disabled="autofilling || !editableRecord.source_details_id"
-                                            @click="handleAutofill"
-                                        >
-                                            <span
-                                                class="material-symbols-rounded text-xl"
-                                                :class="autofilling ? 'animate-spin' : ''"
+                                        <template v-for="(action, i) in field.actions" :key="`${action.type}-${i}`">
+                                            <a
+                                                v-if="action.type === 'link'"
+                                                :href="actionHref(action, editableRecord[field.name])"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="btn-modal-cancel shrink-0"
+                                                :class="{ 'pointer-events-none opacity-40': !editableRecord[field.name] }"
+                                                :title="action.title"
                                             >
-                                                {{ autofilling ? 'progress_activity' : 'auto_fix' }}
-                                            </span>
-                                        </button>
+                                                <span class="material-symbols-rounded">open_in_new</span>
+                                            </a>
+                                            <button
+                                                v-else-if="action.type === 'autofill'"
+                                                type="button"
+                                                class="btn-modal-cancel shrink-0"
+                                                :title="action.title"
+                                                :disabled="autofilling || !editableRecord[field.name]"
+                                                @click="handleAutofill"
+                                            >
+                                                <span
+                                                    class="material-symbols-rounded"
+                                                    :class="autofilling ? 'animate-spin' : ''"
+                                                >
+                                                    {{ autofilling ? 'progress_activity' : 'auto_fix' }}
+                                                </span>
+                                            </button>
+                                        </template>
                                     </div>
 
                                     <!-- video_source enum -->
@@ -462,11 +486,11 @@ const {
                             <button
                                 v-if="selectedRecord"
                                 type="button"
-                                class="inline-flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                                class="btn-modal-danger"
                                 :disabled="saving"
                                 @click="handleDelete"
                             >
-                                <span class="material-symbols-rounded text-base">delete</span>
+                                <span class="material-symbols-rounded">delete</span>
                                 <span class="hidden sm:inline">刪除</span>
                             </button>
                             <button
@@ -475,7 +499,7 @@ const {
                                 :disabled="saving || !editableRecord"
                                 @click="handleSave"
                             >
-                                <span class="material-symbols-rounded text-base">save</span>
+                                <span class="material-symbols-rounded">save</span>
                                 <span class="hidden sm:inline">{{ saving ? "儲存中..." : "儲存" }}</span>
                             </button>
                         </div>
@@ -504,7 +528,6 @@ const {
     <BaseModal
         :show="showFieldSettings"
         title="欄位設定"
-        icon="settings"
         max-width="max-w-lg"
         @close="showFieldSettings = false"
     >
@@ -521,7 +544,7 @@ const {
                             :disabled="index === 0"
                             @click="moveSection(section.id, -1)"
                         >
-                            <span class="material-symbols-rounded text-base leading-none">keyboard_arrow_up</span>
+                            <span class="material-symbols-rounded text-base">keyboard_arrow_up</span>
                         </button>
                         <button
                             type="button"
@@ -530,7 +553,7 @@ const {
                             :disabled="index === settingsFormSections.length - 1"
                             @click="moveSection(section.id, 1)"
                         >
-                            <span class="material-symbols-rounded text-base leading-none">keyboard_arrow_down</span>
+                            <span class="material-symbols-rounded text-base">keyboard_arrow_down</span>
                         </button>
                     </div>
                 </div>
@@ -552,7 +575,7 @@ const {
                                peer-focus-visible:ring-2 peer-focus-visible:ring-black/20 dark:peer-focus-visible:ring-white/20"
                         aria-hidden="true"
                     >
-                        <span class="material-symbols-rounded text-[16px] leading-none">check</span>
+                        <span class="material-symbols-rounded text-[1em]">check</span>
                     </span>
                     <span class="text-sm text-gray-400 dark:text-gray-500 peer-checked:text-gray-800 dark:peer-checked:text-gray-100 truncate transition-colors">
                         {{ field.label }}

@@ -11,6 +11,8 @@ const route = useRoute()
 const client = useSupabaseClient()
 const user = useSupabaseUser()
 const { clear: clearOfflineAuthFlag } = useOfflineAuthCache()
+const { resetSettings } = useUserSettings()
+const { hasIncomingRequests } = useFriends()
 const userAvatar = computed(() => ({
     src: user.value?.user_metadata?.avatar_url,
     name: user.value?.user_metadata?.name || 'User',
@@ -18,6 +20,7 @@ const userAvatar = computed(() => ({
 
 const mobileMenuOpen = ref(false)
 const showUserMenu = ref(false)
+const showLogoutConfirm = ref(false)
 
 let hideUserMenuTimeout = null
 let lastScrollY = 0
@@ -25,11 +28,11 @@ let lastScrollY = 0
 const menuItems = [
     { to: '/history', icon: 'history', label: '觀看紀錄' },
     { to: '/favorites', icon: 'bookmark_added', label: '我的收藏' },
-    { to: '/friends', icon: 'group', label: '我的好友' },
+    { to: '/friends', icon: 'group', label: '我的好友', notify: true },
     { to: '/offline-downloads', icon: 'download_for_offline', label: '下載管理' },
     { to: '/settings', icon: 'settings', label: '帳號設定' },
     { to: '/admin', icon: 'admin_panel_settings', label: '管理後台', adminOnly: true },
-    { icon: 'logout', label: '登出', action: signOut, variant: 'danger', dividerBefore: true },
+    { icon: 'logout', label: '登出', action: requestSignOut, variant: 'danger', dividerBefore: true },
 ]
 
 const mobileNavItems = computed(() => [{ to: '/show-all-anime', icon: 'movie', label: '全部作品' }, ...menuItems.filter((i) => !i.adminOnly || isAdmin.value)])
@@ -53,10 +56,17 @@ function openSearch() {
     openSearchModal('search')
 }
 
-async function signOut() {
+function requestSignOut() {
     showUserMenu.value = false
+    mobileMenuOpen.value = false
+    showLogoutConfirm.value = true
+}
+
+async function signOut() {
+    showLogoutConfirm.value = false
     clearAdmin()
     clearOfflineAuthFlag()
+    resetSettings()
     await client.auth.signOut()
     navigateTo('/login')
 }
@@ -139,13 +149,13 @@ watch(
 
                 <!-- Desktop search: trigger when closed, input teleports here when open -->
                 <div id="desktop-search-anchor" class="hidden min-w-0 md:flex md:w-full md:justify-center">
-                    <div v-if="!searchModalOpen" class="w-full max-w-xl">
+                    <div v-if="user && !searchModalOpen" class="w-full max-w-xl">
                         <button
                             type="button"
-                            class="group relative flex w-full items-center gap-2 rounded-full bg-black/5 px-4 py-2 text-left text-sm text-gray-500 outline-none transition-colors hover:bg-black/8 focus-visible:ring-2 focus-visible:ring-black/20 dark:bg-white/10 dark:text-gray-400 dark:hover:bg-white/15 dark:focus-visible:ring-white/20"
+                            class="icon-label group relative w-full gap-2 rounded-full bg-black/5 px-4 py-2 text-left text-sm text-gray-500 outline-none transition-colors hover:bg-black/8 focus-visible:ring-2 focus-visible:ring-black/20 dark:bg-white/10 dark:text-gray-400 dark:hover:bg-white/15 dark:focus-visible:ring-white/20"
                             @click="openSearch"
                         >
-                            <span class="material-symbols-rounded text-[18px] leading-none text-gray-400">search</span>
+                            <span class="material-symbols-rounded text-[1.125em] text-gray-400">search</span>
                             <span class="flex-1">搜尋動漫...</span>
                         </button>
                     </div>
@@ -156,12 +166,12 @@ watch(
                     <button
                         v-if="pwaNeedRefresh"
                         type="button"
-                        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-green-600 transition-colors hover:bg-green-500/10 dark:text-green-400 dark:hover:bg-green-400/15"
+                        class="icon-label gap-1.5 rounded-full px-3 py-1.5 text-sm text-green-600 transition-colors hover:bg-green-500/10 dark:text-green-400 dark:hover:bg-green-400/15"
                         title="有新版本，點擊更新"
                         aria-label="更新網站"
                         @click="applyPwaUpdate"
                     >
-                        <span class="material-symbols-rounded text-[18px] leading-none">download</span>
+                        <span class="material-symbols-rounded text-[1.125em]">download</span>
                         <span>新更新</span>
                     </button>
 
@@ -171,21 +181,22 @@ watch(
                         <button
                             type="button"
                             class="flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-black/5 dark:hover:bg-white/10"
-                            @click="showUserMenu = !showUserMenu"
-                            @mouseenter="cancelHideUserMenu"
-                            @mouseleave="hideUserMenuDelayed"
+                            @click="user && (showUserMenu = !showUserMenu)"
+                            @mouseenter="user && cancelHideUserMenu()"
+                            @mouseleave="user && hideUserMenuDelayed()"
                         >
                             <UserAvatar
                                 v-bind="userAvatar"
                                 class="h-8 w-8 text-xs"
+                                :dot="hasIncomingRequests"
                                 :img-class="isIncognito ? 'border-2 border-amber-500/70 dark:border-amber-400/70' : 'border-2 border-black/10 dark:border-white/10'"
                             />
                         </button>
 
-                        <transition name="dropdown">
+                        <Transition name="menu-pop">
                             <div
-                                v-if="showUserMenu"
-                                class="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-gray-950 dark:ring-white/10"
+                                v-if="user && showUserMenu"
+                                class="absolute right-0 top-full z-50 mt-2 w-64 origin-top-right overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-gray-950 dark:ring-white/10"
                                 @mouseenter="cancelHideUserMenu"
                                 @mouseleave="hideUserMenuDelayed"
                             >
@@ -204,7 +215,7 @@ watch(
                                                 {{ isIncognito ? '無痕模式進行中' : '查看觀看統計' }}
                                             </p>
                                         </div>
-                                        <span class="material-symbols-rounded shrink-0 text-xl text-gray-400 dark:text-gray-500" aria-hidden="true">chevron_right</span>
+                                        <span class="material-symbols-rounded text-xl text-gray-400 dark:text-gray-500" aria-hidden="true">chevron_right</span>
                                     </div>
                                 </NuxtLink>
 
@@ -214,16 +225,17 @@ watch(
                                         <NuxtLink
                                             v-if="item.to"
                                             :to="item.to"
-                                            class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-gray-700 transition-colors hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10"
+                                            class="icon-label w-full gap-3 px-4 py-2.5 text-left text-gray-700 transition-colors hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10"
                                             @click="closeUserMenu"
                                         >
-                                            <span class="material-symbols-rounded text-gray-500 dark:text-gray-400">{{ item.icon }}</span>
+                                            <span class="material-symbols-rounded text-[1.25em] text-gray-500 dark:text-gray-400">{{ item.icon }}</span>
                                             <span class="text-sm font-medium">{{ item.label }}</span>
+                                            <span v-if="item.notify && hasIncomingRequests" class="notice-dot ml-auto" />
                                         </NuxtLink>
                                         <button
                                             v-else-if="item.action"
                                             type="button"
-                                            class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors"
+                                            class="icon-label w-full gap-3 px-4 py-2.5 text-left transition-colors"
                                             :class="
                                                 item.variant === 'danger'
                                                     ? 'text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20'
@@ -231,13 +243,13 @@ watch(
                                             "
                                             @click="item.action()"
                                         >
-                                            <span class="material-symbols-rounded">{{ item.icon }}</span>
+                                            <span class="material-symbols-rounded text-[1.25em]">{{ item.icon }}</span>
                                             <span class="text-sm font-medium">{{ item.label }}</span>
                                         </button>
                                     </template>
                                 </div>
                             </div>
-                        </transition>
+                        </Transition>
                     </div>
                 </nav>
 
@@ -251,31 +263,37 @@ watch(
                         aria-label="更新網站"
                         @click="applyPwaUpdate"
                     >
-                        <span class="material-symbols-rounded text-green-600 dark:text-green-400">download</span>
-                    </button>
-                    <button type="button" class="flex items-center justify-center rounded-full p-2 hover:bg-black/5 dark:hover:bg-white/10" @click="openSearch">
-                        <span class="material-symbols-rounded text-gray-700 dark:text-gray-200">search</span>
+                        <span class="material-symbols-rounded icon-md text-green-600 dark:text-green-400">download</span>
                     </button>
                     <button
-                        v-if="!showMobilePwaNav"
+                        v-if="user"
                         type="button"
                         class="flex items-center justify-center rounded-full p-2 hover:bg-black/5 dark:hover:bg-white/10"
+                        @click="openSearch"
+                    >
+                        <span class="material-symbols-rounded icon-md text-gray-700 dark:text-gray-200">search</span>
+                    </button>
+                    <button
+                        v-if="user && !showMobilePwaNav"
+                        type="button"
+                        class="relative flex items-center justify-center rounded-full p-2 hover:bg-black/5 dark:hover:bg-white/10"
                         @click="mobileMenuOpen = !mobileMenuOpen"
                     >
-                        <span class="material-symbols-rounded text-gray-700 dark:text-gray-200">{{ mobileMenuOpen ? 'close' : 'menu' }}</span>
+                        <span class="material-symbols-rounded icon-md text-gray-700 dark:text-gray-200">{{ mobileMenuOpen ? 'close' : 'menu' }}</span>
+                        <span v-if="hasIncomingRequests && !mobileMenuOpen" class="notice-dot notice-dot--corner" />
                     </button>
                 </div>
             </div>
 
             <!-- Teleports hydrate poorly vs SSR; modal is closed until user opens it -->
             <ClientOnly>
-                <SearchModal v-model="searchModalOpen" />
+                <SearchModal v-if="user" v-model="searchModalOpen" />
             </ClientOnly>
         </div>
         <transition name="menu-collapse">
             <div v-if="mobileMenuOpen && !showMobilePwaNav" class="md:hidden grid">
                 <div class="overflow-hidden min-h-0">
-                    <div class="px-4 pb-3 space-y-3">
+                    <div v-if="user" class="px-4 pb-3 space-y-3">
                         <NuxtLink
                             to="/profile"
                             class="flex items-center gap-3 px-3 py-3 bg-black/[0.02] dark:bg-white/5 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white"
@@ -290,20 +308,21 @@ watch(
                                     {{ isIncognito ? '無痕模式進行中' : '查看觀看統計' }}
                                 </p>
                             </div>
-                            <span class="material-symbols-rounded text-gray-400 dark:text-gray-500 text-xl shrink-0" aria-hidden="true">chevron_right</span>
+                            <span class="material-symbols-rounded text-gray-400 dark:text-gray-500 text-xl" aria-hidden="true">chevron_right</span>
                         </NuxtLink>
 
                         <nav class="flex flex-col gap-1">
                             <template v-for="item in mobileNavItems" :key="item.to || item.label">
                                 <div v-if="item.dividerBefore" class="border-t border-black/10 dark:border-white/10 my-2" />
-                                <NuxtLink v-if="item.to" :to="item.to" class="text-sm px-3 py-2.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-3">
+                                <NuxtLink v-if="item.to" :to="item.to" class="icon-label text-sm px-3 py-2.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 gap-3">
                                     <span class="material-symbols-rounded text-gray-500 dark:text-gray-400 text-xl">{{ item.icon }}</span>
                                     <span>{{ item.label }}</span>
+                                    <span v-if="item.notify && hasIncomingRequests" class="notice-dot ml-auto" />
                                 </NuxtLink>
                                 <button
                                     v-else-if="item.action"
                                     type="button"
-                                    class="text-sm px-3 py-2.5 rounded-lg flex items-center gap-3 text-left"
+                                    class="icon-label text-sm px-3 py-2.5 rounded-lg gap-3 text-left"
                                     :class="
                                         item.variant === 'danger'
                                             ? 'hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400'
@@ -320,6 +339,20 @@ watch(
                 </div>
             </div>
         </transition>
+
+        <BaseModal
+            :show="showLogoutConfirm"
+            title="確認登出"
+            icon="logout"
+            icon-color="text-red-500"
+            @close="showLogoutConfirm = false"
+        >
+            <p class="text-gray-600 dark:text-gray-400">確定要登出帳號嗎？</p>
+            <template #actions>
+                <button type="button" class="btn-modal-cancel" @click="showLogoutConfirm = false">取消</button>
+                <button type="button" class="btn-modal-danger" @click="signOut">確認登出</button>
+            </template>
+        </BaseModal>
     </header>
 </template>
 
@@ -341,13 +374,4 @@ watch(
     opacity: 1;
 }
 
-.dropdown-enter-active,
-.dropdown-leave-active {
-    transition: all 0.2s ease;
-}
-.dropdown-enter-from,
-.dropdown-leave-to {
-    opacity: 0;
-    transform: translateY(-10px);
-}
 </style>

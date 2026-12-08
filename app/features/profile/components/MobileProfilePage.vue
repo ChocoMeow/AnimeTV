@@ -5,9 +5,11 @@ const appConfig = useAppConfig()
 const user = useSupabaseUser()
 const client = useSupabaseClient()
 const { clear: clearOfflineAuthFlag } = useOfflineAuthCache()
-const { userSettings } = useUserSettings()
+const { resetSettings } = useUserSettings()
+const { userId, whenUserReady, onReturnActivate } = useAuthUserId()
 const { isAdmin, clearAdmin } = useAdmin()
 const { isNarrow } = useMobile()
+const { hasIncomingRequests } = useFriends()
 
 const loading = ref(true)
 const historyPreview = ref([])
@@ -24,12 +26,12 @@ const avatarUrl = computed(
 )
 
 const NAV_LINK_CLASS =
-    'flex w-full items-center gap-3 px-4 py-3.5 text-gray-900 dark:text-gray-100 transition-colors hover:bg-black/5 dark:hover:bg-white/10 active:bg-black/5 dark:active:bg-white/10'
+    'icon-label w-full gap-3 px-4 py-3.5 text-gray-900 dark:text-gray-100 transition-colors hover:bg-black/5 dark:hover:bg-white/10 active:bg-black/5 dark:active:bg-white/10'
 
 const NAV_ITEMS = [
     { to: '/profile', icon: 'person', label: '個人資料' },
     { to: '/settings', icon: 'settings', label: '帳號設定' },
-    { to: '/friends', icon: 'group', label: '我的好友' },
+    { to: '/friends', icon: 'group', label: '我的好友', notify: true },
     { to: '/offline-downloads', icon: 'download_for_offline', label: '下載管理' },
     { to: '/admin', icon: 'admin_panel_settings', label: '管理後台', adminOnly: true },
 ]
@@ -37,7 +39,7 @@ const NAV_ITEMS = [
 const navItems = computed(() => NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin.value))
 
 async function fetchPreviews() {
-    if (!userSettings.value?.id) {
+    if (!userId.value) {
         historyPreview.value = []
         favoritesPreview.value = []
         return
@@ -47,13 +49,13 @@ async function fetchPreviews() {
         client
             .from('watch_history_latest_updates')
             .select(`*, ${WATCH_ANIME_META}`)
-            .eq('user_id', userSettings.value.id)
+            .eq('user_id', userId.value)
             .order('updated_at', { ascending: false })
             .range(0, PREVIEW_LIMIT - 1),
         client
             .from('favorites')
             .select(`id, anime_ref_id, created_at, ${WATCH_ANIME_META}`)
-            .eq('user_id', userSettings.value.id)
+            .eq('user_id', userId.value)
             .order('created_at', { ascending: false })
             .range(0, PREVIEW_LIMIT - 1),
     ])
@@ -65,9 +67,17 @@ async function fetchPreviews() {
     favoritesPreview.value = withAnimeCovers(favoritesRes.data)
 }
 
+const showLogoutConfirm = ref(false)
+
+function requestSignOut() {
+    showLogoutConfirm.value = true
+}
+
 async function signOut() {
+    showLogoutConfirm.value = false
     clearAdmin()
     clearOfflineAuthFlag()
+    resetSettings()
     await client.auth.signOut()
     navigateTo('/login')
 }
@@ -76,8 +86,7 @@ function redirectIfWide() {
     if (!isNarrow.value) navigateTo('/profile', { replace: true })
 }
 
-onMounted(async () => {
-    redirectIfWide()
+async function loadPreviews() {
     if (!isNarrow.value) return
     loading.value = true
     try {
@@ -85,10 +94,14 @@ onMounted(async () => {
     } finally {
         loading.value = false
     }
-})
+}
 
-onActivated(async () => {
-    if (isNarrow.value) await fetchPreviews()
+onMounted(redirectIfWide)
+
+// Auth ready after hard reload — fetch when user id is available.
+whenUserReady(loadPreviews)
+onReturnActivate(() => {
+    if (isNarrow.value && userId.value) fetchPreviews()
 })
 
 watch(isNarrow, (narrow) => {
@@ -112,7 +125,8 @@ useHead({ title: `帳戶 | ${appConfig.siteName}` })
                         :src="avatarUrl"
                         :name="displayName"
                         :max-initials="2"
-                        class="h-16 w-16 shrink-0 text-xl"
+                        :dot="hasIncomingRequests"
+                        class="h-16 w-16 text-xl"
                         img-class="ring-2 ring-black/5 dark:ring-white/10"
                     />
                     <div class="min-w-0 flex-1">
@@ -209,15 +223,30 @@ useHead({ title: `帳戶 | ${appConfig.siteName}` })
                 <NuxtLink v-for="item in navItems" :key="item.to" :to="item.to" :class="NAV_LINK_CLASS">
                     <span class="material-symbols-rounded text-xl text-gray-500 dark:text-gray-400">{{ item.icon }}</span>
                     <span class="flex-1 text-sm font-medium">{{ item.label }}</span>
+                    <span v-if="item.notify && hasIncomingRequests" class="notice-dot" />
                     <span class="material-symbols-rounded text-xl text-gray-400">chevron_right</span>
                 </NuxtLink>
             </section>
 
-            <button type="button" :class="[NAV_LINK_CLASS, 'w-full rounded-2xl bg-red-500/10 text-red-600 hover:bg-red-500/20 active:bg-red-500/20 dark:text-red-400']" @click="signOut">
+            <button type="button" :class="[NAV_LINK_CLASS, 'w-full rounded-2xl bg-red-500/10 text-red-600 hover:bg-red-500/20 active:bg-red-500/20 dark:text-red-400']" @click="requestSignOut">
                 <span class="material-symbols-rounded text-xl">logout</span>
                 <span class="flex-1 text-sm font-medium text-left">登出</span>
             </button>
         </div>
+
+        <BaseModal
+            :show="showLogoutConfirm"
+            title="確認登出"
+            icon="logout"
+            icon-color="text-red-500"
+            @close="showLogoutConfirm = false"
+        >
+            <p class="text-gray-600 dark:text-gray-400">確定要登出帳號嗎？</p>
+            <template #actions>
+                <button type="button" class="btn-modal-cancel" @click="showLogoutConfirm = false">取消</button>
+                <button type="button" class="btn-modal-danger" @click="signOut">確認登出</button>
+            </template>
+        </BaseModal>
     </div>
 </template>
 

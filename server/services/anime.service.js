@@ -1,7 +1,8 @@
 import * as cheerio from "cheerio"
-import { CHINESE_WEEKDAY_MAP, CUSTOM_SOURCE_ID_MIN, GAMER_BASE_URL } from "#shared/utils/anime"
+import { CHINESE_WEEKDAY_MAP, CUSTOM_SOURCE_ID_MIN, GAMER_BASE_URL, isUsableGamerListing } from "#shared/utils/anime"
 import { cfFetch } from "~~/server/lib/anime/cfFetch"
-import { parseViews, formatYearMonth } from "#shared/utils/format"
+import { isGamerCardAgeRestricted, mapGamerThemeCards } from "~~/server/lib/anime/gamerListing"
+import { formatYearMonth } from "#shared/utils/format"
 
 /** Server-only in-memory home catalog cache. */
 let ANIME_CACHE = {
@@ -83,7 +84,7 @@ function scrapeAnimeBlocks($) {
         const refId = $el.attr("data-animesn") || null
         const title = text($, el, ".anime-name")
         const thumbnail = attr($, el, ".anime-blocker img", "data-src") || attr($, el, ".anime-blocker img", "src")
-        if (!dayCode || !refId || !title || !thumbnail) return
+        if (!dayCode || !thumbnail || !isUsableGamerListing({ refId, title, ageRestricted: isGamerCardAgeRestricted($, el) })) return
         items.push({ refId, title, episode: text($, el, ".anime-episode p"), thumbnail, dayCode })
     })
     return items
@@ -101,17 +102,7 @@ function scrapeThemes($) {
         if (!$items.length) $items = $el.nextAll().find(ITEM_SELECTOR)
         if (!$items.length) $items = $el.parent().find(ITEM_SELECTOR)
 
-        const rawList = leafOnly($items.toArray()).map(movie => {
-            const href = $(movie).attr("href") || $(movie).find("a").attr("href") || ""
-            return {
-                refId: href.match(/sn=(\d+)/)?.[1] || null,
-                image: attr($, movie, ".theme-img", "data-src"),
-                title: text($, movie, ".theme-name"),
-                year: text($, movie, ".theme-time")?.replace("年份：", "") || null,
-                episodes: text($, movie, ".theme-number"),
-                views: parseViews(text($, movie, ".show-view-number p")),
-            }
-        })
+        const rawList = mapGamerThemeCards($, null, { nodes: leafOnly($items.toArray()) })
         if (!rawList.length) return
 
         themeRanges.push({ themeTitle, start: allRawItems.length, count: rawList.length })
@@ -371,26 +362,7 @@ export async function getAnimeList(client, { page, tags, categories, sort, categ
     const url = `${GAMER_BASE_URL}animeList.php?${params.toString()}`
     const { html } = await cfFetch(url)
     const $ = cheerio.load(html)
-
-    const getText = (el, selector) => $(el).find(selector).text().trim() || null
-    const getAttr = (el, selector, attrName) => $(el).find(selector).attr(attrName)?.trim() || null
-
-    const animeList = $(".theme-list-block .theme-list-main")
-        .map((_, movie) => {
-            const href = $(movie).attr("href") || ""
-            const refId = href.match(/sn=(\d+)/)?.[1] || null
-
-            return {
-                refId,
-                image: getAttr(movie, ".theme-img", "data-src"),
-                title: getText(movie, ".theme-name"),
-                year: getText(movie, ".theme-time")?.replace("年份：", ""),
-                episodes: getText(movie, ".theme-number"),
-                views: parseViews(getText(movie, ".show-view-number p")),
-            }
-        })
-        .get()
-
+    const animeList = mapGamerThemeCards($, ".theme-list-block .theme-list-main")
     const totalPage = $(".page_number a:last-child").text().trim() || "1"
 
     return { results: animeList, totalPage }

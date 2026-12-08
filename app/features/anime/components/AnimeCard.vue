@@ -4,6 +4,10 @@ const props = defineProps({
         type: Object,
         required: true,
     },
+    to: {
+        type: [String, Object],
+        required: true,
+    },
     showHoverTitleColor: {
         type: Boolean,
         default: false,
@@ -32,7 +36,7 @@ function handleMouseLeave() {
 </script>
 
 <template>
-    <NuxtLink :to="`/anime/${anime.refId}`" class="anime-card-item group" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
+    <NuxtLink :to="to" class="anime-card-item group" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
         <!-- Image Container -->
         <AppImage
             :src="anime.image"
@@ -43,9 +47,13 @@ function handleMouseLeave() {
             <!-- Subtle hover dim (keeps artwork clearly visible) -->
             <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300"></div>
 
-            <!-- Year Badge -->
-            <div v-if="anime.year" class="absolute top-2 right-2 badge-year">
-                {{ anime.year }}
+            <!-- Corner badge (slot replaces default year) -->
+            <div class="absolute top-2 right-2 badge-slot">
+                <slot name="badge">
+                    <div v-if="anime.year" class="badge-year">
+                        {{ anime.year }}
+                    </div>
+                </slot>
             </div>
 
             <!-- Progress bar (continue watching) -->
@@ -75,11 +83,11 @@ function handleMouseLeave() {
             </h3>
 
             <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-                <div v-if="anime.episodes" class="flex items-center gap-1">
+                <div v-if="anime.episodes" class="icon-label gap-1">
                     <span class="material-symbols-rounded text-sm">movie</span>
                     <span>{{ anime.episodes }}</span>
                 </div>
-                <div v-if="anime.views != null" class="flex items-center gap-1 ml-auto">
+                <div v-if="anime.views != null" class="icon-label gap-1 ml-auto">
                     <span class="material-symbols-rounded text-sm">visibility</span>
                     <span>{{ formatViews(anime.views) }}</span>
                 </div>
@@ -99,22 +107,25 @@ function handleMouseLeave() {
     animation: fadeInUp 0.5s ease-out;
 }
 
+.badge-slot > * {
+    @apply transform transition-transform duration-300;
+}
+
+.group:hover .badge-slot > * {
+    @apply scale-110;
+}
+
 /* Year Badge */
 .badge-year {
     @apply bg-black/70 text-white
            text-xs font-bold px-2.5 py-1 rounded-full shadow-lg
-           border border-white/10
-           transform transition-transform duration-300;
-}
-
-.group:hover .badge-year {
-    @apply scale-110;
+           border border-white/10;
 }
 
 @media (hover: hover) and (pointer: fine) {
     .badge-year {
-        -webkit-backdrop-filter: blur(4px);
-        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(0.25em);
+        backdrop-filter: blur(0.25em);
     }
 }
 
@@ -122,7 +133,7 @@ function handleMouseLeave() {
 @keyframes fadeInUp {
     from {
         opacity: 0;
-        transform: translateY(16px);
+        transform: translateY(1em);
     }
     to {
         opacity: 1;

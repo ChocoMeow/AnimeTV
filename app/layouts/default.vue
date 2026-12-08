@@ -1,4 +1,5 @@
 <script setup>
+const user = useSupabaseUser()
 const showMobilePwaNav = useState("app-show-mobile-pwa-nav", () => false)
 </script>
 
@@ -7,7 +8,7 @@ const showMobilePwaNav = useState("app-show-mobile-pwa-nav", () => false)
         class="min-h-screen flex flex-col md:pb-0"
         :class="
             showMobilePwaNav
-                ? 'max-md:pb-[calc(3.75rem+(env(safe-area-inset-bottom,0px)/2))]'
+                ? 'max-md:pb-[calc(3.75rem+(env(safe-area-inset-bottom,0em)/2))]'
                 : ''
         "
     >
@@ -18,7 +19,7 @@ const showMobilePwaNav = useState("app-show-mobile-pwa-nav", () => false)
             <GlobalToast />
         </main>
 
-        <LazyFriendList hydrate-on-idle />
+        <LazyFriendList v-if="user" hydrate-on-idle />
 
         <SiteFooter />
 
@@ -33,7 +34,7 @@ html {
 }
 
 /* Push main content when friend list is open on desktop */
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
     main,
     footer {
         transition: padding-right 400ms cubic-bezier(0.32, 0.72, 0, 1);
@@ -41,14 +42,14 @@ html {
 
     body.friend-list-open main,
     body.friend-list-open footer {
-        padding-right: 320px;
+        padding-right: 20em;
     }
 }
 
 /* Global Scrollbar Styles */
 ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 0.5em;
+    height: 0.5em;
 }
 
 ::-webkit-scrollbar-track {
@@ -57,7 +58,7 @@ html {
 
 ::-webkit-scrollbar-thumb {
     background: rgba(156, 163, 175, 0.5);
-    border-radius: 4px;
+    border-radius: 0.25em;
 }
 
 ::-webkit-scrollbar-thumb:hover {

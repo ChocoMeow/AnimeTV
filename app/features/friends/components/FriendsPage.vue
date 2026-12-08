@@ -1,7 +1,6 @@
 <script setup>
 const appConfig = useAppConfig()
-const { userSettings } = useUserSettings()
-const userId = computed(() => userSettings.value?.id || null)
+const { userId } = useAuthUserId()
 
 // Use the friends composable
 const { friends, pendingRequests, loading, error, searchUsers: searchUsersFromComposable, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, removeFriend, blockUser, unblockUser, fetchBlockedUsers, refresh } = useFriends(userId)
@@ -34,7 +33,7 @@ const tabs = computed(() => [
         labelShort: '請求',
         icon: 'person_add',
         badge: incomingRequests.value.length,
-        badgeColor: 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400',
+        badgeColor: 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400',
     },
     {
         id: 'search',
@@ -62,20 +61,12 @@ const showProfileDialog = ref(false)
 
 let searchTimeout = null
 
-// Toggle dropdown
-const toggleDropdown = (friendId) => {
-    openDropdown.value = openDropdown.value === friendId ? null : friendId
-}
-
-// Close dropdown when clicking outside
-if (import.meta.client) {
-    onMounted(() => {
-        document.addEventListener('click', (e) => {
-            if (!e.target.closest('.friend-dropdown')) {
-                openDropdown.value = null
-            }
-        })
-    })
+function friendMenuItems(friend) {
+    return [
+        { key: 'profile', label: '查看好友', icon: 'analytics', run: () => openConfirmModal(friend, 'friendProfile') },
+        { key: 'delete', label: '移除好友', icon: 'person_remove', run: () => openConfirmModal(friend, 'delete') },
+        { key: 'block', label: '封鎖用戶', icon: 'block', danger: true, run: () => openConfirmModal(friend, 'block') },
+    ]
 }
 
 // Computed for incoming/outgoing requests
@@ -306,7 +297,7 @@ onUnmounted(() => {
                 <span class="md:hidden">{{ tab.labelShort }}</span>
                 <span
                     v-if="tab.badge && tab.badge > 0"
-                    :class="['ml-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full', activeTab === tab.id ? 'bg-white/20 dark:bg-black/10' : tab.badgeColor]"
+                    :class="['inline-flex h-4 min-w-4 items-center justify-center px-1 text-[0.625em] font-bold leading-none rounded-full', activeTab === tab.id ? 'bg-white/20 dark:bg-black/10' : tab.badgeColor]"
                 >
                     {{ tab.badge }}
                 </span>
@@ -348,30 +339,23 @@ onUnmounted(() => {
                             </div>
                         </div>
 
-                        <!-- Dropdown menu -->
-                        <div class="relative friend-dropdown">
-                            <button @click.stop="toggleDropdown(friend.id)" class="p-2 flex items-center justify-center text-gray-600 hover:bg-black/5 dark:text-gray-400 dark:hover:bg-white/10 rounded-lg transition-colors" title="更多選項">
-                                <span class="material-symbols-rounded">more_vert</span>
-                            </button>
-
-                            <!-- Dropdown content -->
-                            <transition name="dropdown">
-                                <div v-if="openDropdown === friend.id" class="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-gray-950 rounded-xl shadow-xl border border-black/5 dark:border-white/10 py-1 z-10">
-                                    <button @click="openConfirmModal(friend, 'friendProfile')" class="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2">
-                                        <span class="material-symbols-rounded text-lg">analytics</span>
-                                        查看好友
-                                    </button>
-                                    <button @click="openConfirmModal(friend, 'delete')" class="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2">
-                                        <span class="material-symbols-rounded text-lg">person_remove</span>
-                                        移除好友
-                                    </button>
-                                    <button @click="openConfirmModal(friend, 'block')" class="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10 flex items-center gap-2">
-                                        <span class="material-symbols-rounded text-lg">block</span>
-                                        封鎖用戶
-                                    </button>
-                                </div>
-                            </transition>
-                        </div>
+                        <ContextMenu
+                            :open="openDropdown === friend.id"
+                            :items="friendMenuItems(friend)"
+                            @update:open="(v) => { openDropdown = v ? friend.id : null }"
+                        >
+                            <template #trigger="{ open, toggle }">
+                                <button
+                                    type="button"
+                                    class="flex items-center justify-center rounded-lg p-2 text-gray-600 transition-colors hover:bg-black/5 dark:text-gray-400 dark:hover:bg-white/10"
+                                    title="更多選項"
+                                    :aria-expanded="open"
+                                    @click.stop="toggle"
+                                >
+                                    <span class="material-symbols-rounded">more_vert</span>
+                                </button>
+                            </template>
+                        </ContextMenu>
                     </div>
                 </div>
             </div>
@@ -498,8 +482,8 @@ onUnmounted(() => {
 
             <div v-else class="space-y-3">
                 <div class="bg-yellow-500/10 border border-yellow-500/20 rounded-xl p-4 mb-4">
-                    <div class="flex items-start gap-3">
-                        <span class="material-symbols-rounded text-yellow-600 dark:text-yellow-400">info</span>
+                    <div class="icon-label items-start gap-3">
+                        <span class="material-symbols-rounded icon-md text-yellow-600 dark:text-yellow-400">info</span>
                         <div class="flex-1">
                             <p class="text-sm text-yellow-800 dark:text-yellow-200 font-medium mb-1">關於封鎖</p>
                             <p class="text-xs text-yellow-700 dark:text-yellow-300">被封鎖的用戶無法向您發送好友請求，也看不到您的在線狀態和活動。</p>
@@ -513,8 +497,8 @@ onUnmounted(() => {
 
                         <div class="flex-1 min-w-0">
                             <h3 class="font-semibold text-gray-900 dark:text-white truncate">{{ blockedUser.name }}</h3>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                <span class="material-symbols-rounded text-xs align-middle">block</span>
+                            <p class="icon-label gap-1 text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                <span class="material-symbols-rounded text-xs">block</span>
                                 已封鎖
                             </p>
                         </div>
@@ -566,24 +550,5 @@ onUnmounted(() => {
 .panel-card {
     @apply bg-black/[0.02] dark:bg-white/5 rounded-xl ring-1 ring-black/5 dark:ring-white/10
            hover:ring-black/10 dark:hover:ring-white/20 transition-all duration-200;
-}
-
-/* Dropdown animation */
-.dropdown-enter-active {
-    transition: all 0.2s ease-out;
-}
-
-.dropdown-leave-active {
-    transition: all 0.15s ease-in;
-}
-
-.dropdown-enter-from {
-    opacity: 0;
-    transform: translateY(-10px);
-}
-
-.dropdown-leave-to {
-    opacity: 0;
-    transform: translateY(-5px);
 }
 </style>

@@ -42,12 +42,12 @@ function removeChip(value) {
             <span
                 v-for="chip in model"
                 :key="chip"
-                class="inline-flex items-center gap-1 rounded-full bg-black/80 px-2.5 py-1 text-xs text-white dark:bg-white dark:text-black"
+                class="icon-label gap-1 rounded-full bg-black/80 px-2.5 py-1 text-xs text-white dark:bg-white dark:text-black"
             >
                 {{ chip }}
                 <button
                     type="button"
-                    class="material-symbols-rounded text-[14px] leading-none"
+                    class="material-symbols-rounded text-[0.875em]"
                     @click="removeChip(chip)"
                 >close</button>
             </span>
@@ -60,6 +60,6 @@ function removeChip(value) {
                 @input="onInput"
             />
         </div>
-        <p v-if="hint" class="text-[11px] text-gray-400 dark:text-gray-500">{{ hint }}</p>
+        <p v-if="hint" class="text-[0.6875em] text-gray-400 dark:text-gray-500">{{ hint }}</p>
     </div>
 </template>

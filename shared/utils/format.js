@@ -5,11 +5,20 @@
  */
 
 const NUM = new Intl.NumberFormat('en-US')
+const MINUTE = 60
+const HOUR = 3600
+const DAY = 86_400
+
 const pad2 = (n) => String(n).padStart(2, '0')
 
 function asNumber(value, fallback = NaN) {
     const n = Number(value)
     return Number.isFinite(n) ? n : fallback
+}
+
+function locale() {
+    if (typeof navigator === 'undefined') return 'zh-TW'
+    return navigator.language || navigator.languages?.[0] || 'zh-TW'
 }
 
 /** Postgres `timestamp without time zone` → treat naive strings as UTC. */
@@ -28,13 +37,40 @@ function validDate(value) {
     return Number.isFinite(date.getTime()) ? date : null
 }
 
+/** Unix seconds → ms (NaN if invalid). */
+function fromUnixSeconds(sec) {
+    const n = asNumber(sec, NaN)
+    return Number.isFinite(n) ? n * 1000 : NaN
+}
+
+/**
+ * Span of seconds → Chinese unit phrase (`5 分鐘`, `3 小時`, `2 天`).
+ * @param {{ ceil?: boolean, maxDays?: number }} [opts]
+ */
+export function formatTimeSpan(seconds, { ceil = false, maxDays = Infinity } = {}) {
+    const sec = Math.floor(asNumber(seconds, -1))
+    if (sec <= 0) return ''
+    const round = ceil ? Math.ceil : Math.floor
+    if (sec < HOUR) return `${Math.max(1, round(sec / MINUTE))} 分鐘`
+    if (sec < DAY) return `${round(sec / HOUR)} 小時`
+    const days = round(sec / DAY)
+    if (days <= maxDays) return `${days} 天`
+    return ''
+}
+
+function formatLocaleDate(value, options) {
+    const date = validDate(value)
+    if (!date) return ''
+    return options ? date.toLocaleString(locale(), options) : date.toLocaleDateString(locale())
+}
+
 /** Seconds → `m:ss` or `h:mm:ss`. */
 export function formatDuration(seconds) {
     const sec = Math.floor(asNumber(seconds, -1))
     if (sec < 0) return '0:00'
-    const h = Math.floor(sec / 3600)
-    const m = Math.floor((sec % 3600) / 60)
-    const s = sec % 60
+    const h = Math.floor(sec / HOUR)
+    const m = Math.floor((sec % HOUR) / MINUTE)
+    const s = sec % MINUTE
     return h > 0 ? `${h}:${pad2(m)}:${pad2(s)}` : `${m}:${pad2(s)}`
 }
 
@@ -44,15 +80,17 @@ export function formatClock(value) {
     return date ? `${pad2(date.getHours())}:${pad2(date.getMinutes())}` : '00:00'
 }
 
-/** Date → relative Chinese label (`剛剛`, `5 分鐘前`, …). */
+/** Date → relative Chinese past label (`剛剛`, `5 分鐘前`, …). */
 export function formatRelative(value) {
     const date = validDate(value)
     if (!date) return ''
-    const ms = Date.now() - date.getTime()
-    if (ms < 60_000) return '剛剛'
-    if (ms < 3_600_000) return `${Math.floor(ms / 60_000)} 分鐘前`
-    if (ms < 86_400_000) return `${Math.floor(ms / 3_600_000)} 小時前`
-    const days = Math.floor(ms / 86_400_000)
+    const sec = Math.floor((Date.now() - date.getTime()) / 1000)
+    if (sec < MINUTE) return '剛剛'
+    if (sec < DAY) {
+        const span = formatTimeSpan(sec)
+        return span ? `${span}前` : ''
+    }
+    const days = Math.floor(sec / DAY)
     if (days === 1) return '昨天'
     if (days < 7) return `${days} 天前`
     if (days < 30) return `${Math.floor(days / 7)} 週前`
@@ -61,12 +99,36 @@ export function formatRelative(value) {
 
 /** Date → locale calendar date. */
 export function formatDate(value) {
-    const date = validDate(value)
-    if (!date) return ''
-    const locale = typeof navigator !== 'undefined'
-        ? navigator.language || navigator.languages?.[0]
-        : undefined
-    return date.toLocaleDateString(locale)
+    return formatLocaleDate(value)
+}
+
+/** Date → locale `M/D HH:MM`. */
+export function formatDateTime(value) {
+    return formatLocaleDate(value, {
+        month: 'numeric',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    })
+}
+
+/** Seconds until event → Chinese future label (`5 分鐘後`, `3 天後`, …). */
+export function formatCountdown(seconds) {
+    const span = formatTimeSpan(seconds, { ceil: true, maxDays: 14 })
+    return span ? `${span}後` : ''
+}
+
+/**
+ * Next-airing payload → `第 N 集 · …`.
+ * Accepts AniList-style `{ episode, airingAt (unix s), timeUntilAiring (s) }`.
+ */
+export function formatNextAiring(next) {
+    const ep = asNumber(next?.episode, NaN)
+    if (!Number.isFinite(ep) || ep <= 0) return null
+
+    const when = formatCountdown(next.timeUntilAiring)
+        || formatDateTime(fromUnixSeconds(next?.airingAt))
+    return when ? `第 ${ep} 集 · ${when}` : `第 ${ep} 集即將播出`
 }
 
 /** View count → display (`8,000` / `28萬`). */

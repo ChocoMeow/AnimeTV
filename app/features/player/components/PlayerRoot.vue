@@ -16,13 +16,21 @@ const props = defineProps({
     shortcuts: { type: Object, default: () => null },
     animeMeta: { type: Object, default: () => ({}) },
     loading: { type: Boolean, default: false },
+    streamServers: { type: Array, default: () => [] },
+    activeStreamServer: { type: String, default: '' },
 })
 
 const emit = defineEmits([
     'play', 'pause', 'ended', 'volumechange', 'loadstart', 'loadeddata', 'timeupdate',
     'next-episode', 'previous-episode', 'toggle-theater-mode', 'stream-error',
-    'caption-added',
+    'set-stream-server', 'caption-added',
 ])
+
+function setStreamServer(id) {
+    if (!id || id === props.activeStreamServer) return
+    showSettings.value = false
+    emit('set-stream-server', id)
+}
 
 const videoRef = ref(null)
 const containerRef = ref(null)
@@ -574,6 +582,8 @@ onUnmounted(() => {
                 :quality-label="qualityLabel"
                 :quality-levels="qualityLevels"
                 :selected-quality="selectedQuality"
+                :stream-servers="streamServers"
+                :active-stream-server="activeStreamServer"
                 :has-captions="hasCaptions"
                 :caption-label="captionLabel"
                 :caption-tracks="captionTracks"
@@ -604,6 +614,7 @@ onUnmounted(() => {
                 @open-settings-page="openSettingsPage"
                 @set-speed="setPlaybackRate"
                 @set-quality="setQuality"
+                @set-stream-server="setStreamServer"
                 @set-caption="setCaptionLang"
                 @request-ai-caption="handleRequestAiCaption"
             />

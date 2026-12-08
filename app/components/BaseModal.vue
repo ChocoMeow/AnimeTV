@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .pb-safe {
-    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0em));
 }
 
 .dialog-enter-active,

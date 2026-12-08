@@ -96,7 +96,7 @@ onUnmounted(() => {
 
             <button
                 type="button"
-                class="pagination-button pagination-nav gap-1"
+                class="pagination-button pagination-nav icon-label gap-1"
                 :class="{ 'pagination-disabled': currentPage === 1 }"
                 :disabled="currentPage === 1"
                 @click="goToPage(currentPage - 1)"
@@ -138,7 +138,7 @@ onUnmounted(() => {
 
             <button
                 type="button"
-                class="pagination-button pagination-nav gap-1"
+                class="pagination-button pagination-nav icon-label gap-1"
                 :class="{ 'pagination-disabled': currentPage === totalPage }"
                 :disabled="currentPage === totalPage"
                 @click="goToPage(currentPage + 1)"
@@ -166,7 +166,7 @@ onUnmounted(() => {
 }
 
 .pagination-icon {
-    @apply inline-flex size-5 shrink-0 items-center justify-center text-[20px] leading-none;
+    @apply inline-flex size-5 items-center justify-center text-[1.25em];
 }
 
 .pagination-nav {
@@ -193,14 +193,14 @@ onUnmounted(() => {
     @apply cursor-not-allowed opacity-40 hover:bg-black/5 dark:hover:bg-white/10;
 }
 
-@media (max-width: 639px) {
+@media (max-width: 39.9375em) {
     .pagination-button,
     .pagination-number {
         @apply h-11 min-w-11;
     }
 
     .pagination-icon {
-        @apply size-6 text-[22px];
+        @apply size-6 text-[1.375em];
     }
 }
 </style>

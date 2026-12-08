@@ -1,6 +1,7 @@
 <script setup>
 const appConfig = useAppConfig()
 const user = useSupabaseUser()
+const { userId, whenUserReady } = useAuthUserId()
 
 const loading = ref(true)
 const analytics = ref(null)
@@ -98,7 +99,8 @@ async function fetchChartData() {
     }
 }
 
-onMounted(async () => {
+// Auth ready after hard reload — fetch when user id is available.
+whenUserReady(async () => {
     loading.value = true
     try {
         await Promise.all([fetchAnalytics(), fetchChartData()])
@@ -109,7 +111,9 @@ onMounted(async () => {
     }
 })
 
-watch(statsPeriod, () => { fetchChartData() })
+watch(statsPeriod, () => {
+    if (userId.value) fetchChartData()
+})
 
 useHead({ title: `個人資料 | ${appConfig.siteName}` })
 </script>
@@ -196,8 +200,8 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 
                 <!-- Monthly watch time -->
                 <div class="lg:col-span-2 panel-card p-6">
-                    <div class="flex items-center gap-3 mb-1">
-                        <span class="material-symbols-rounded text-gray-600 dark:text-gray-400">bar_chart</span>
+                    <div class="icon-label gap-3 mb-1">
+                        <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">bar_chart</span>
                         <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">近 12 個月</h2>
                     </div>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mb-5">每月累積觀看時間</p>
@@ -209,11 +213,11 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                 class="flex-1 min-w-0 flex flex-col items-center justify-end gap-1"
                             >
                                 <div
-                                    class="w-full rounded-t bg-sky-500/70 dark:bg-sky-400/80 hover:bg-sky-500 dark:hover:bg-sky-300 min-h-[4px] transition-colors cursor-pointer"
+                                    class="w-full rounded-t bg-sky-500/70 dark:bg-sky-400/80 hover:bg-sky-500 dark:hover:bg-sky-300 min-h-[0.25em] transition-colors cursor-pointer"
                                     :style="{ height: barHeight(analytics.monthlyWatch.values, val, 140) + 'px' }"
                                     :title="analytics.monthlyWatch.labels[i] + ': ' + formatWatchLabel(val)"
                                 />
-                                <span class="text-[9px] sm:text-[10px] text-gray-500 dark:text-gray-400 truncate w-full text-center">{{ analytics.monthlyWatch.labels[i].slice(5) }}月</span>
+                                <span class="text-[0.5625em] sm:text-[0.625em] text-gray-500 dark:text-gray-400 truncate w-full text-center">{{ analytics.monthlyWatch.labels[i].slice(5) }}月</span>
                             </div>
                         </div>
                         <div class="mt-4 pt-4 border-t border-black/10 dark:border-white/10">
@@ -225,7 +229,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                     class="flex-1 min-w-0 flex flex-col items-center justify-end"
                                 >
                                     <div
-                                        class="w-full rounded-t bg-indigo-400/50 dark:bg-indigo-300/40 hover:bg-indigo-500/70 dark:hover:bg-indigo-300/70 min-h-[3px] transition-colors cursor-pointer"
+                                        class="w-full rounded-t bg-indigo-400/50 dark:bg-indigo-300/40 hover:bg-indigo-500/70 dark:hover:bg-indigo-300/70 min-h-[0.1875em] transition-colors cursor-pointer"
                                         :style="{ height: Math.max(3, (val / monthlyCumulativeMax) * 80) + 'px' }"
                                         :title="'累積至 ' + analytics.monthlyWatch.labels[i] + ': ' + formatWatchLabel(val)"
                                     />
@@ -238,13 +242,13 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 
                 <!-- Compact 42-day heatmap -->
                 <div class="panel-card p-6">
-                    <div class="flex items-center gap-3 mb-1">
-                        <span class="material-symbols-rounded text-gray-600 dark:text-gray-400">calendar_month</span>
+                    <div class="icon-label gap-3 mb-1">
+                        <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">calendar_month</span>
                         <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">近 42 天</h2>
                     </div>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mb-5">每日觀看時間熱圖</p>
                     <div class="grid gap-1 mb-1" style="grid-template-columns: repeat(7, minmax(0, 1fr))">
-                        <span v-for="d in ['一','二','三','四','五','六','日']" :key="d" class="text-[9px] text-gray-500 dark:text-gray-400 text-center">{{ d }}</span>
+                        <span v-for="d in ['一','二','三','四','五','六','日']" :key="d" class="text-[0.5625em] text-gray-500 dark:text-gray-400 text-center">{{ d }}</span>
                     </div>
                     <div class="grid gap-1" style="grid-template-columns: repeat(7, minmax(0, 1fr))">
                         <div
@@ -268,8 +272,8 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
             <!-- ── 4. VIEWING HABITS ── -->
             <div class="panel-card p-6">
                 <div class="flex items-center justify-between mb-1 flex-wrap gap-3">
-                    <div class="flex items-center gap-3">
-                        <span class="material-symbols-rounded text-gray-600 dark:text-gray-400">schedule</span>
+                    <div class="icon-label gap-3">
+                        <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">schedule</span>
                         <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">累積觀看習慣</h2>
                     </div>
                     <div class="flex gap-4 text-sm text-gray-500 dark:text-gray-400">
@@ -292,16 +296,16 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                 class="flex-1 min-w-0 flex flex-col items-center justify-end"
                             >
                                 <div
-                                    class="w-full bg-gray-400/80 dark:bg-gray-500/80 hover:bg-gray-600 dark:hover:bg-gray-300 rounded-t min-h-[2px] transition-colors cursor-pointer"
+                                    class="w-full bg-gray-400/80 dark:bg-gray-500/80 hover:bg-gray-600 dark:hover:bg-gray-300 rounded-t min-h-[0.125em] transition-colors cursor-pointer"
                                     :style="{ height: Math.max(2, (val / Math.max(1, ...analytics.watchByHour.values)) * 100) + 'px' }"
                                     :title="`${i}:00 — ${formatWatchLabel(val)}`"
                                 />
                             </div>
                         </div>
                         <div v-if="analytics.watchByHour.values.some(v => v > 0)" class="flex justify-between mt-1">
-                            <span class="text-[10px] text-gray-500 dark:text-gray-400">0時</span>
-                            <span class="text-[10px] text-gray-500 dark:text-gray-400">12時</span>
-                            <span class="text-[10px] text-gray-500 dark:text-gray-400">23時</span>
+                            <span class="text-[0.625em] text-gray-500 dark:text-gray-400">0時</span>
+                            <span class="text-[0.625em] text-gray-500 dark:text-gray-400">12時</span>
+                            <span class="text-[0.625em] text-gray-500 dark:text-gray-400">23時</span>
                         </div>
                         <p v-else class="text-sm text-gray-500 dark:text-gray-400 py-4">尚無資料</p>
                     </div>
@@ -314,7 +318,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                 class="flex-1 flex flex-col items-center justify-end"
                             >
                                 <div
-                                    class="w-full bg-gray-500/80 dark:bg-gray-400/80 hover:bg-gray-700 dark:hover:bg-gray-200 rounded-t min-h-[4px] transition-colors cursor-pointer"
+                                    class="w-full bg-gray-500/80 dark:bg-gray-400/80 hover:bg-gray-700 dark:hover:bg-gray-200 rounded-t min-h-[0.25em] transition-colors cursor-pointer"
                                     :style="{ height: Math.max(4, (val / Math.max(1, ...analytics.watchByWeekday.values)) * 100) + 'px' }"
                                     :title="`${analytics.watchByWeekday.labels[i]}: ${formatWatchLabel(val)}`"
                                 />
@@ -324,7 +328,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                             <span
                                 v-for="(label, i) in analytics.watchByWeekday.labels"
                                 :key="i"
-                                class="flex-1 text-[10px] text-gray-500 dark:text-gray-400 text-center leading-tight"
+                                class="flex-1 text-[0.625em] text-gray-500 dark:text-gray-400 text-center leading-tight"
                             >{{ label.replace('週', '') }}</span>
                         </div>
                         <p v-else class="text-sm text-gray-500 dark:text-gray-400 py-4">尚無資料</p>
@@ -334,8 +338,8 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 
             <!-- ── 5. ALL-TIME CONTENT DNA ── -->
             <div class="panel-card p-6 space-y-8">
-                <div class="flex items-center gap-3">
-                    <span class="material-symbols-rounded text-gray-600 dark:text-gray-400">favorite</span>
+                <div class="icon-label gap-3">
+                    <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">favorite</span>
                     <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">全時期喜好</h2>
                 </div>
 
@@ -416,8 +420,8 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
             <!-- ── 6. PERIOD TRENDS ── -->
             <div class="panel-card p-6">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-1">
-                    <div class="flex items-center gap-3">
-                        <span class="material-symbols-rounded text-gray-600 dark:text-gray-400">insights</span>
+                    <div class="icon-label gap-3">
+                        <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">insights</span>
                         <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">區間趨勢</h2>
                     </div>
                     <div class="flex flex-wrap gap-2">
@@ -440,7 +444,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                 <div v-else class="space-y-8">
                     <!-- Time spent bars -->
                     <div>
-                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3 flex items-center gap-2">
+                        <h3 class="icon-label gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">
                             <span class="material-symbols-rounded text-lg">schedule</span>
                             區間內觀看時間
                         </h3>
@@ -452,11 +456,11 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                     class="flex-1 min-w-0 flex flex-col items-center justify-end gap-1"
                                 >
                                     <div
-                                        class="w-full bg-gray-400 dark:bg-gray-500 hover:bg-gray-600 dark:hover:bg-gray-300 rounded-t transition-all min-h-[4px] cursor-pointer"
+                                        class="w-full bg-gray-400 dark:bg-gray-500 hover:bg-gray-600 dark:hover:bg-gray-300 rounded-t transition-all min-h-[0.25em] cursor-pointer"
                                         :style="{ height: Math.max(4, (Math.max(0, val) / Math.max(1, ...chartData.timeSpent.values)) * 120) + 'px' }"
                                         :title="chartData.timeSpent.labels[i] + ': ' + formatWatchLabel(val)"
                                     />
-                                    <span class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 truncate w-full text-center">{{ chartData.timeSpent.labels[i] }}</span>
+                                    <span class="text-[0.625em] sm:text-xs text-gray-500 dark:text-gray-400 truncate w-full text-center">{{ chartData.timeSpent.labels[i] }}</span>
                                 </div>
                             </div>
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
@@ -469,7 +473,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                     <!-- Genre + Top anime in period (2 col) -->
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                         <div>
-                            <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3 flex items-center gap-2">
+                            <h3 class="icon-label gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">
                                 <span class="material-symbols-rounded text-lg">category</span>
                                 區間內標籤（依觀看作品數）
                             </h3>
@@ -491,7 +495,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                         </div>
 
                         <div>
-                            <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3 flex items-center gap-2">
+                            <h3 class="icon-label gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">
                                 <span class="material-symbols-rounded text-lg">trending_up</span>
                                 區間內觀看時間最多
                             </h3>
@@ -518,7 +522,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 
                     <!-- Studios in period — vertical bar chart, distinct from lifetime thin bars above -->
                     <div v-if="chartData.topStudios.length">
-                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3 flex items-center gap-2">
+                        <h3 class="icon-label gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">
                             <span class="material-symbols-rounded text-lg">apartment</span>
                             區間內製作公司（觀看時間）
                         </h3>
@@ -529,11 +533,11 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                 class="flex-1 flex flex-col items-center justify-end gap-1"
                             >
                                 <div
-                                    class="w-full bg-amber-600/70 dark:bg-amber-400/80 hover:bg-amber-500 dark:hover:bg-amber-300 rounded-t min-h-[4px] transition-colors cursor-pointer"
+                                    class="w-full bg-amber-600/70 dark:bg-amber-400/80 hover:bg-amber-500 dark:hover:bg-amber-300 rounded-t min-h-[0.25em] transition-colors cursor-pointer"
                                     :style="{ height: (s.seconds / periodStudioMax) * 96 + 'px' }"
                                     :title="s.label + ': ' + formatWatchLabel(s.seconds)"
                                 />
-                                <span class="text-[9px] text-gray-500 dark:text-gray-400 truncate w-full text-center" :title="s.label">{{ s.label.slice(0, 4) }}</span>
+                                <span class="text-[0.5625em] text-gray-500 dark:text-gray-400 truncate w-full text-center" :title="s.label">{{ s.label.slice(0, 4) }}</span>
                             </div>
                         </div>
                         <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">懸停長條查看完整名稱</p>
@@ -543,8 +547,8 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 
             <!-- ── 7. DEEP ANALYSIS ── -->
             <div class="panel-card p-6">
-                <div class="flex items-center gap-3 mb-1">
-                    <span class="material-symbols-rounded text-gray-600 dark:text-gray-400">analytics</span>
+                <div class="icon-label gap-3 mb-1">
+                    <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">analytics</span>
                     <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">觀看行為分析</h2>
                 </div>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">你的完成度習慣與跨集數偏好</p>
@@ -559,11 +563,11 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                 class="flex-1 flex flex-col items-center justify-end gap-1"
                             >
                                 <div
-                                    class="w-full rounded-t bg-violet-500/70 dark:bg-violet-400/80 hover:bg-violet-500 dark:hover:bg-violet-300 min-h-[4px] transition-colors cursor-pointer"
+                                    class="w-full rounded-t bg-violet-500/70 dark:bg-violet-400/80 hover:bg-violet-500 dark:hover:bg-violet-300 min-h-[0.25em] transition-colors cursor-pointer"
                                     :style="{ height: barHeight(analytics.progressHistogram.values, val, 120) + 'px' }"
                                     :title="analytics.progressHistogram.labels[i] + ': ' + val + ' 筆'"
                                 />
-                                <span class="text-[10px] text-gray-500 text-center leading-tight">{{ analytics.progressHistogram.labels[i] }}</span>
+                                <span class="text-[0.625em] text-gray-500 text-center leading-tight">{{ analytics.progressHistogram.labels[i] }}</span>
                             </div>
                         </div>
                         <p v-else class="text-sm text-gray-500 dark:text-gray-400">尚無資料</p>
@@ -578,11 +582,11 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                 class="flex-1 flex flex-col items-center justify-end gap-1"
                             >
                                 <div
-                                    class="w-full rounded-t bg-fuchsia-500/70 dark:bg-fuchsia-400/80 hover:bg-fuchsia-500 dark:hover:bg-fuchsia-300 min-h-[4px] transition-colors cursor-pointer"
+                                    class="w-full rounded-t bg-fuchsia-500/70 dark:bg-fuchsia-400/80 hover:bg-fuchsia-500 dark:hover:bg-fuchsia-300 min-h-[0.25em] transition-colors cursor-pointer"
                                     :style="{ height: barHeight(analytics.episodeBuckets.values, val, 120) + 'px' }"
                                     :title="analytics.episodeBuckets.labels[i] + ': ' + formatWatchLabel(val)"
                                 />
-                                <span class="text-[10px] text-gray-500 text-center leading-tight">第{{ analytics.episodeBuckets.labels[i] }}集</span>
+                                <span class="text-[0.625em] text-gray-500 text-center leading-tight">第{{ analytics.episodeBuckets.labels[i] }}集</span>
                             </div>
                         </div>
                         <p v-else class="text-sm text-gray-500 dark:text-gray-400">尚無資料</p>

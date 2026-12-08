@@ -17,6 +17,10 @@ export default defineNuxtConfig({
     ],
     compatibilityDate: '2025-07-15',
     devtools: { enabled: process.env.NODE_ENV !== 'production' },
+    // Dev: Vite scripts break under strict-dynamic CSP
+    $development: {
+        security: { headers: { contentSecurityPolicy: false } },
+    },
     // Global components keep pathPrefix so Skeleton*/Search*/Userprofile* names stay stable.
     // Feature components use pathPrefix: false; use distinctive filenames (e.g. SearchModal.vue).
     components: [
@@ -46,6 +50,7 @@ export default defineNuxtConfig({
         supabaseSecretKey: process.env.NUXT_SUPABASE_SECRET_KEY,
         mediaProxySecret: process.env.NUXT_MEDIA_PROXY_SECRET,
         cfFetchFlaresolverr: process.env.NUXT_CF_FETCH_FLARESOLVERR,
+        defaultVideoSource: process.env.NUXT_DEFAULT_VIDEO_SOURCE || 'anikoto',
         aiApiKey: process.env.NUXT_AI_API_KEY,
         aiBaseUrl: process.env.NUXT_AI_BASE_URL,
         aiModel: process.env.NUXT_AI_MODEL,
@@ -77,7 +82,7 @@ export default defineNuxtConfig({
     },
     vite: {
         optimizeDeps: {
-            include: ['hls.js', '@vue/devtools-core'],
+            include: ['hls.js'], // dynamic import in player
         },
     },
     // NUXT_DEV_HOST=0.0.0.0 for LAN/device testing
@@ -91,7 +96,10 @@ export default defineNuxtConfig({
             '/apple-touch-icon.png': { redirect: '/icons/icon_512x512.png' },
             '/apple-touch-icon-precomposed.png': { redirect: '/icons/icon_512x512.png' },
             '/apple-touch-icon-120x120-precomposed.png': { redirect: '/icons/icon_512x512.png' },
-            // High-volume streaming / WS must not hit the global rate limiter
+            // Cached /offline shell: no nonce CSP (mismatches after SW serves HTML)
+            '/offline': {
+                security: { headers: { contentSecurityPolicy: { 'script-src': ["'self'", "'unsafe-inline'"] } } },
+            },
             '/api/media/proxy': { security: { rateLimiter: false } },
             '/api/media/download/**': { security: { rateLimiter: false } },
             '/api/presence/ws': { security: { rateLimiter: false } },
@@ -99,8 +107,7 @@ export default defineNuxtConfig({
         experimental: {
             websocket: true,
         },
-        // Only /offline is static for the SW. `/` and `/welcome` SSR at runtime
-        // with each host’s own NUXT_PUBLIC_SUPABASE_* (not baked into the image).
+        // Only /offline is static for the SW; `/` and `/welcome` SSR at runtime
         prerender: {
             crawlLinks: false,
             routes: ['/offline'],
@@ -108,7 +115,8 @@ export default defineNuxtConfig({
         },
     },
     experimental: {
-        emitRouteChunkError: 'automatic-immediate',
+        // Prefer `automatic` over `automatic-immediate` — avoids iOS PWA reload loops
+        emitRouteChunkError: 'automatic',
         entryImportMap: false,
         early404: true,
     },
@@ -172,7 +180,7 @@ export default defineNuxtConfig({
             'icons/icon_512x512.webp',
         ],
         injectManifest: {
-            globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
+            globPatterns: ['**/*.{js,css,html,json,ico,png,svg,webp,woff2}'],
         },
         manifest: {
             name: 'AnimeTV',
@@ -278,6 +286,7 @@ export default defineNuxtConfig({
                     'wss://*.supabase.co',
                     'https://fonts.googleapis.com',
                     'https://fonts.gstatic.com',
+                    'https://graphql.anilist.co',
                 ],
                 'frame-src': [
                     "'self'",

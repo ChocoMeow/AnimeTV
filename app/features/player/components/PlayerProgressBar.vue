@@ -146,7 +146,7 @@ defineExpose({
             @pointerleave="emit('pointerleave')"
         >
             <div class="relative w-full h-2.5 flex items-center">
-                <div class="flex w-full items-center" :class="segments.length > 1 ? 'gap-[3px]' : ''">
+                <div class="flex w-full items-center" :class="segments.length > 1 ? 'gap-[0.1875em]' : ''">
                     <div
                         v-for="(seg, i) in segments"
                         :key="i"

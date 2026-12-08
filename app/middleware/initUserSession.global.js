@@ -7,14 +7,31 @@ export default defineNuxtRouteMiddleware(async (to) => {
     const path = (to.path || '/').replace(/\/$/, '') || '/'
     const offline = import.meta.client && !navigator.onLine
 
-    if (to.meta.offlineOnly && import.meta.client && !offline) return navigateTo('/')
-    if (offline && !to.meta.offlineAccess) return navigateTo('/offline')
+    // Hard nav — /offline SW shell has no auth; soft nav would bounce logged-in users to /welcome
+    if (to.meta.offlineOnly && import.meta.client && !offline) {
+        location.replace('/')
+        return abortNavigation()
+    }
+    if (offline && !to.meta.offlineAccess) {
+        // Hard nav — client router would fetch /_payload.json and fail offline
+        if (import.meta.client) {
+            location.replace('/offline')
+            return abortNavigation()
+        }
+        return navigateTo('/offline')
+    }
 
     const user = useSupabaseUser()
-    const { mark, wasSignedIn } = useOfflineAuthCache()
-    if (user.value && import.meta.client) mark()
+    const { mark, clear, wasSignedIn } = useOfflineAuthCache()
 
-    const loggedIn = Boolean(user.value) || (offline && wasSignedIn())
+    // Trust offline-signed-in flag while Supabase hydrates — do not await getSession (blocks splash).
+    const loggedIn = Boolean(user.value) || (import.meta.client && wasSignedIn())
+    if (user.value && import.meta.client) mark()
+    if (import.meta.client && !user.value && wasSignedIn() && !offline) {
+        useSupabaseClient().auth.getSession().then(({ data }) => {
+            if (!data.session) clear()
+        })
+    }
 
     if (!loggedIn) {
         // Prerender real HTML shells for the SW precache (avoid meta-refresh stubs).
@@ -47,10 +64,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     }
 
     if (!settingsLoaded.value && navigator.onLine) {
-        // Fire-and-forget: do not block navigation / first paint on Supabase + admin check.
-        Promise.all([fetchSettings(), fetchAdminRole()]).then(() => {
-            maybeInitPresence()
-        })
+        Promise.all([fetchSettings(), fetchAdminRole()]).then(maybeInitPresence)
         return
     }
 

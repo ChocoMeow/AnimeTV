@@ -79,9 +79,9 @@ function emitPending(event, keys) {
         <div class="space-y-6">
             <div class="status-panel">
                 <div class="flex items-center justify-between gap-4">
-                    <div class="flex items-center gap-3 min-w-0">
+                    <div class="icon-label gap-3 min-w-0">
                         <span
-                            class="material-symbols-rounded text-gray-600 dark:text-gray-400 shrink-0"
+                            class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400"
                             :class="{ 'animate-pulse': isDownloading }"
                         >{{ isDownloading ? 'downloading' : 'download_for_offline' }}</span>
                         <div class="min-w-0">
@@ -143,7 +143,7 @@ function emitPending(event, keys) {
                             }"
                             @click="toggle(ep)"
                         >
-                            <span class="material-symbols-rounded text-xl shrink-0 transition-colors" :class="rowIconClass(ep)" aria-hidden="true">{{ rowIcon(ep) }}</span>
+                            <span class="material-symbols-rounded text-xl transition-colors" :class="rowIconClass(ep)" aria-hidden="true">{{ rowIcon(ep) }}</span>
                             <span class="flex-1 min-w-0 text-sm font-medium text-gray-900 dark:text-white">第 {{ ep }} 集</span>
                             <span v-if="!hasSource(ep) && !isDownloaded(ep)" class="text-xs text-gray-400 dark:text-gray-500">無來源</span>
                             <button
@@ -198,7 +198,7 @@ function emitPending(event, keys) {
     @apply rounded-xl border border-black/5 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] overflow-hidden;
 }
 .link-quiet {
-    @apply shrink-0 inline-flex items-center gap-1.5 text-sm font-medium text-black/70 dark:text-white/70 hover:text-black dark:hover:text-white transition-colors;
+    @apply inline-flex items-center leading-none shrink-0 gap-1.5 text-sm font-medium text-black/70 dark:text-white/70 hover:text-black dark:hover:text-white transition-colors;
 }
 .chip-btn {
     @apply px-3 py-1 text-xs font-medium rounded-full text-black/60 dark:text-white/60 bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 transition-colors disabled:opacity-40;
@@ -207,9 +207,9 @@ function emitPending(event, keys) {
     @apply shrink-0 w-8 h-8 flex items-center justify-center rounded-full text-black/40 dark:text-white/40 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors;
 }
 .pill-btn {
-    @apply flex-1 px-3 py-2 text-sm rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-black dark:text-white font-medium transition-colors flex items-center justify-center gap-1.5;
+    @apply inline-flex items-center leading-none flex-1 justify-center gap-1.5 px-3 py-2 text-sm rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-black dark:text-white font-medium transition-colors;
 }
 .pill-btn-solid {
-    @apply flex-1 px-3 py-2 text-sm rounded-full bg-gray-900 dark:bg-white hover:opacity-90 text-white dark:text-black font-semibold transition-all flex items-center justify-center gap-1.5;
+    @apply inline-flex items-center leading-none flex-1 justify-center gap-1.5 px-3 py-2 text-sm rounded-full bg-gray-900 dark:bg-white hover:opacity-90 text-white dark:text-black font-semibold transition-all;
 }
 </style>

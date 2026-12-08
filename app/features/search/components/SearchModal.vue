@@ -40,7 +40,7 @@ const ROW_IDLE = 'hover:bg-white/90 dark:hover:bg-white/[0.08]'
 const KBD =
     'inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-black/5 px-1.5 text-xs font-medium leading-none text-gray-600 dark:bg-white/10 dark:text-gray-300'
 const KBD_WIDE =
-    'inline-flex h-6 min-w-9 items-center justify-center rounded-md bg-black/5 px-1.5 text-[11px] font-medium uppercase leading-none tracking-wide text-gray-600 dark:bg-white/10 dark:text-gray-300'
+    'inline-flex h-6 min-w-9 items-center justify-center rounded-md bg-black/5 px-1.5 text-[0.6875em] font-medium uppercase leading-none tracking-wide text-gray-600 dark:bg-white/10 dark:text-gray-300'
 const DESKTOP_MIC_IDLE =
     '!h-9 !w-9 bg-white text-gray-500 shadow-sm ring-1 ring-black/10 dark:bg-gray-950 dark:text-gray-400 dark:ring-white/10'
 const DESKTOP_MIC_HOVER =
@@ -82,7 +82,7 @@ const panelClass = computed(() => {
     const base =
         'flex min-h-0 w-full flex-col overflow-hidden transition-[height] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[height]'
     if (isNarrow.value) return `${base} flex-1 bg-white dark:bg-gray-950`
-    const h = isShellExpanded.value ? 'h-[min(80vh,720px)]' : 'h-[min(48vh,26rem)]'
+    const h = isShellExpanded.value ? 'h-[min(80vh,45em)]' : 'h-[min(48vh,26rem)]'
     return `${base} bg-transparent ${h}`
 })
 
@@ -499,13 +499,13 @@ onUnmounted(() => {
                                                             <span
                                                                 class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-black/5 text-gray-700 transition-colors group-hover:bg-black/8 dark:bg-white/10 dark:text-gray-200 dark:group-hover:bg-white/15"
                                                             >
-                                                                <span class="material-symbols-rounded text-[20px]">{{ item.icon }}</span>
+                                                                <span class="material-symbols-rounded text-[1.25em]">{{ item.icon }}</span>
                                                             </span>
                                                             <span class="min-w-0">
                                                                 <span class="block text-sm font-semibold text-gray-900 dark:text-gray-100">
                                                                     {{ item.label }}
                                                                 </span>
-                                                                <span class="mt-0.5 block line-clamp-2 text-[11px] leading-snug text-gray-500 dark:text-gray-400">
+                                                                <span class="mt-0.5 block line-clamp-2 text-[0.6875em] leading-snug text-gray-500 dark:text-gray-400">
                                                                     {{ item.text }}
                                                                 </span>
                                                             </span>
@@ -523,7 +523,7 @@ onUnmounted(() => {
                                                         :class="showResultPreview ? 'overflow-y-auto px-3 py-1' : ''"
                                                     >
                                                         <template v-if="showAskAi">
-                                                            <div class="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400">AI</div>
+                                                            <div class="px-2 pb-1 pt-1 text-[0.6875em] font-semibold uppercase tracking-wide text-gray-400">AI</div>
                                                             <ul>
                                                                 <li
                                                                     role="option"
@@ -535,7 +535,7 @@ onUnmounted(() => {
                                                                     @mousedown.left.prevent="selectAskAi()"
                                                                 >
                                                                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-900 text-white dark:bg-white dark:text-gray-900">
-                                                                        <span class="material-symbols-rounded">smart_toy</span>
+                                                                        <span class="material-symbols-rounded icon-md">smart_toy</span>
                                                                     </div>
                                                                     <div class="min-w-0 flex-1 overflow-hidden">
                                                                         <p
@@ -546,13 +546,13 @@ onUnmounted(() => {
                                                                         </p>
                                                                         <p class="truncate text-xs text-gray-500 dark:text-gray-400">用 AI 搜尋、介紹或推薦相關動漫</p>
                                                                     </div>
-                                                                    <kbd class="hidden shrink-0 rounded-full bg-black/5 px-1.5 py-0.5 text-[10px] text-gray-500 dark:bg-white/10 sm:inline">↵</kbd>
+                                                                    <kbd class="hidden shrink-0 rounded-full bg-black/5 px-1.5 py-0.5 text-[0.625em] text-gray-500 dark:bg-white/10 sm:inline">↵</kbd>
                                                                 </li>
                                                             </ul>
                                                         </template>
 
                                                         <template v-if="searchResults.length">
-                                                            <div class="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">動漫</div>
+                                                            <div class="px-2 pb-1 pt-2 text-[0.6875em] font-semibold uppercase tracking-wide text-gray-400">動漫</div>
                                                             <ul>
                                                                 <SearchResultItem
                                                                     v-for="(result, i) in searchResults"
@@ -627,7 +627,7 @@ onUnmounted(() => {
 .search-dropdown-enter-from,
 .search-dropdown-leave-to {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(-0.375em);
 }
 
 .search-backdrop-enter-active,
@@ -647,7 +647,7 @@ onUnmounted(() => {
 @keyframes ask-rise {
     from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(0.5em);
     }
     to {
         opacity: 1;
