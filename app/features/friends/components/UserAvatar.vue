@@ -24,13 +24,16 @@ const initial = computed(() => {
         <AppImage
             :src="src"
             :alt="name"
-            class="size-full"
+            class="size-full overflow-hidden"
             :class="[rounded, imgClass]"
-            :img-class="['object-cover', grayscale && 'grayscale']"
+            :img-class="['object-cover', rounded, grayscale && 'grayscale']"
             error-icon=""
         >
             <template #error>
-                <span class="flex size-full items-center justify-center bg-gray-200 font-semibold leading-none text-gray-500 dark:bg-white/10 dark:text-gray-400">
+                <span
+                    class="flex size-full items-center justify-center bg-gray-200 font-semibold leading-none text-gray-500 dark:bg-white/10 dark:text-gray-400"
+                    :class="rounded"
+                >
                     {{ initial }}
                 </span>
             </template>

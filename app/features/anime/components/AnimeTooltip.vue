@@ -179,6 +179,33 @@ provide('animeTooltip', {
 .anime-tooltip.tooltip-left { transform: translate(-100%, -50%); margin-left: -1em; transform-origin: right center; }
 .anime-tooltip.tooltip-right { transform: translate(0, -50%); margin-left: 1em; transform-origin: left center; }
 
+/* Arrow styles here so placement class on this wrapper can target them */
+.anime-tooltip :deep(.tooltip-arrow) {
+    position: absolute;
+    width: 0;
+    height: 0;
+}
+.anime-tooltip.tooltip-top :deep(.tooltip-arrow) {
+    bottom: -0.5em; left: 50%; transform: translateX(-50%);
+    border-left: 0.5em solid transparent; border-right: 0.5em solid transparent; border-top: 0.5em solid white;
+}
+.anime-tooltip.tooltip-bottom :deep(.tooltip-arrow) {
+    top: -0.5em; left: 50%; transform: translateX(-50%);
+    border-left: 0.5em solid transparent; border-right: 0.5em solid transparent; border-bottom: 0.5em solid white;
+}
+.anime-tooltip.tooltip-left :deep(.tooltip-arrow) {
+    right: -0.5em; top: 50%; transform: translateY(-50%);
+    border-top: 0.5em solid transparent; border-bottom: 0.5em solid transparent; border-left: 0.5em solid white;
+}
+.anime-tooltip.tooltip-right :deep(.tooltip-arrow) {
+    left: -0.5em; top: 50%; transform: translateY(-50%);
+    border-top: 0.5em solid transparent; border-bottom: 0.5em solid transparent; border-right: 0.5em solid white;
+}
+:global(.dark) .anime-tooltip.tooltip-top :deep(.tooltip-arrow) { border-top-color: #030712; }
+:global(.dark) .anime-tooltip.tooltip-bottom :deep(.tooltip-arrow) { border-bottom-color: #030712; }
+:global(.dark) .anime-tooltip.tooltip-left :deep(.tooltip-arrow) { border-left-color: #030712; }
+:global(.dark) .anime-tooltip.tooltip-right :deep(.tooltip-arrow) { border-right-color: #030712; }
+
 .tooltip-fade-enter-active,
 .tooltip-fade-leave-active { transition: opacity 0.25s ease, scale 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
 .tooltip-fade-enter-from,
