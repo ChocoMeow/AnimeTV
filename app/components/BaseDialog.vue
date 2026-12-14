@@ -78,12 +78,12 @@ onBeforeUnmount(() => {
         <Transition name="dialog" appear>
             <div
                 v-if="modelValue"
-                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
+                class="surface-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
                 :class="{ 'overflow-y-auto': scrollable }"
                 @click.self="persistent ? undefined : close()"
             >
                 <div
-                    class="bg-white dark:bg-gray-950 rounded-2xl shadow-2xl w-full ring-1 ring-black/5 dark:ring-white/10"
+                    class="surface-dialog w-full"
                     :class="[maxWidth, scrollable ? 'my-8' : '', padding ? 'p-6' : 'p-0']"
                     @click.stop
                 >

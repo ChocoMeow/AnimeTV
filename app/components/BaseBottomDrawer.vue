@@ -100,6 +100,7 @@ function onContentMove(e) {
         const dx = t.clientX - startX
         const dy = t.clientY - startY
         if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) return (tracking = false)
+        // Only pull-down dismiss when content is scrolled to the top
         if (dy < 8 || (contentRef.value?.scrollTop ?? 0) > 1) {
             if (dy >= 8) tracking = false
             return
@@ -181,13 +182,13 @@ onBeforeUnmount(() => {
             <div
                 v-if="modelValue"
                 data-no-ptr
-                class="fixed inset-0 flex items-end justify-center bg-black/60"
+                class="surface-overlay fixed inset-0 flex items-end justify-center"
                 :class="zClass"
                 @click.self="close()"
             >
                 <div
                     ref="drawerRef"
-                    class="drawer-sheet flex w-full flex-col rounded-t-3xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-gray-950 dark:ring-white/10 md:mx-auto md:max-w-[31.25em]"
+                    class="drawer-sheet surface-sheet flex w-full flex-col md:mx-auto md:max-w-[31.25em]"
                     :class="maxHeight"
                     @click.stop
                 >
@@ -197,7 +198,7 @@ onBeforeUnmount(() => {
                         @mousedown="onHandleStart"
                         @touchstart="onHandleStart"
                     >
-                        <div class="h-1.5 w-12 rounded-full bg-black/15 dark:bg-white/20" />
+                        <div class="sheet-grabber" />
                     </div>
 
                     <div

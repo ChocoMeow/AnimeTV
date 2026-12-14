@@ -4,6 +4,7 @@ const { searchHistory, userSettings, updateSetting, getDefaultShortcuts, getShor
 const { theme, setTheme } = useTheme()
 const { speechLang, setSpeechLang, options: speechLangOptions } = useSpeechLang()
 const { isIncognito, toggleIncognito } = useIncognitoMode()
+const { isNarrow } = useMobile()
 const appConfig = useAppConfig()
 const client = useSupabaseClient()
 
@@ -28,101 +29,65 @@ function onSpeechLangChange(value) {
 
 const loading = ref(false)
 const showClearDataModal = ref(false)
-const clearDataType = ref("") // 'history', 'favorites', 'search', 'all'
+const clearDataType = ref('') // 'history', 'favorites', 'search', 'all'
 const showShortcutsModal = ref(false)
 const editingShortcut = ref(null)
-const waitingForKey = ref(false)
 const shortcuts = computed(() => getShortcuts())
 const defaultShortcuts = getDefaultShortcuts()
+const shortcutEntries = computed(() =>
+    Object.entries(shortcuts.value).map(([action, shortcut]) => ({
+        action,
+        label: shortcut?.label || action,
+        key: shortcut?.key ?? shortcut,
+        defaultKey: defaultShortcuts[action]?.key ?? defaultShortcuts[action],
+    })),
+)
 
-// Start editing a shortcut
-function startEditShortcut(action) {
-    editingShortcut.value = action
-    waitingForKey.value = true
-}
-
-// Cancel editing
 function cancelEditShortcut() {
     editingShortcut.value = null
-    waitingForKey.value = false
 }
 
-// Handle key press for shortcut assignment
-function handleKeyPress(e) {
-    if (!waitingForKey.value || !editingShortcut.value) return
-    
-    e.preventDefault()
-    e.stopPropagation()
-    
-    // Ignore modifier keys alone
-    if (['Control', 'Alt', 'Meta', 'OS'].includes(e.key)) {
-        return
-    }
-    
-    // Get the key value
-    let keyValue = e.key
-    
-    // Handle special keys
-    if (e.key === ' ') {
-        keyValue = ' '
-    } else if (e.key.startsWith('Arrow')) {
-        keyValue = e.key
-    } else if (e.key.length === 1) {
-        keyValue = e.key.toLowerCase()
-    }
-    
-    // Check for duplicates before saving
-    const conflictingAction = checkDuplicateShortcut(editingShortcut.value, keyValue)
-    if (conflictingAction) {
-        const conflictingLabel = shortcuts.value[conflictingAction]?.label || conflictingAction
-        showToast(`此快捷鍵已被「${conflictingLabel}」使用，請先更改該功能的快捷鍵`, "error")
-        return
-    }
-    
-    // Save the shortcut
-    saveShortcut(editingShortcut.value, keyValue)
+function toggleEditShortcut(action) {
+    editingShortcut.value = editingShortcut.value === action ? null : action
 }
 
 // Check if a shortcut key is already in use
 function checkDuplicateShortcut(action, key) {
-    const currentShortcuts = shortcuts.value
-    
-    // Check if the key is already used by another action
-    for (const [actionKey, actionValue] of Object.entries(currentShortcuts)) {
-        // Skip the current action being edited
-        if (actionKey === action) continue
-        
-        // Get the key from the shortcut object
-        const shortcutKey = typeof actionValue === 'string' ? actionValue : actionValue.key
-        
-        // Check if the key matches
-        if (shortcutKey === key) {
-            // Return the conflicting action name for better error message
-            return actionKey
-        }
+    for (const [other, value] of Object.entries(shortcuts.value)) {
+        if (other === action) continue
+        const shortcutKey = typeof value === 'string' ? value : value?.key
+        if (shortcutKey === key) return other // conflicting action name
     }
-    
     return null // No duplicate
+}
+
+function handleKeyPress(e) {
+    if (!editingShortcut.value) return
+
+    e.preventDefault()
+    e.stopImmediatePropagation()
+
+    if (e.key === 'Escape') return cancelEditShortcut()
+    if (['Control', 'Alt', 'Meta', 'OS', 'Shift'].includes(e.key)) return
+
+    const keyValue = e.key.length === 1 ? e.key.toLowerCase() : e.key
+    const conflict = checkDuplicateShortcut(editingShortcut.value, keyValue)
+    if (conflict) {
+        const label = shortcuts.value[conflict]?.label || conflict
+        showToast(`此快捷鍵已被「${label}」使用，請先更改該功能的快捷鍵`, 'error')
+        return
+    }
+
+    saveShortcut(editingShortcut.value, keyValue)
 }
 
 // Save a shortcut
 async function saveShortcut(action, key) {
-    const currentShortcuts = userSettings.value?.custom_shortcuts || {}
-    const newShortcuts = { ...currentShortcuts, [action]: key }
-    
-    const success = await updateSetting('custom_shortcuts', newShortcuts)
-    if (success) {
-        editingShortcut.value = null
-        waitingForKey.value = false
-        showToast("快捷鍵已更新", "success")
-    }
-}
-
-// Reset all shortcuts to defaults
-async function resetAllShortcuts() {
-    const success = await resetShortcuts()
-    if (success) {
-        showToast("快捷鍵已重置為預設值", "success")
+    const custom = { ...(userSettings.value?.custom_shortcuts || {}), [action]: key }
+    if (!(await updateSetting('custom_shortcuts', custom))) return
+    cancelEditShortcut()
+    if (import.meta.client && document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur()
     }
 }
 
@@ -218,20 +183,17 @@ onMounted(async () => {
     } finally {
         loading.value = false
     }
-    if (showShortcutsModal.value) {
-        window.addEventListener('keydown', handleKeyPress)
-    }
 })
 
 onUnmounted(() => {
-    window.removeEventListener('keydown', handleKeyPress)
+    window.removeEventListener('keydown', handleKeyPress, true)
 })
 
 watch(showShortcutsModal, (isOpen) => {
     if (isOpen) {
-        window.addEventListener('keydown', handleKeyPress)
+        window.addEventListener('keydown', handleKeyPress, true)
     } else {
-        window.removeEventListener('keydown', handleKeyPress)
+        window.removeEventListener('keydown', handleKeyPress, true)
         cancelEditShortcut()
     }
 })
@@ -421,60 +383,97 @@ useHead({
         </template>
     </BaseModal>
 
-    <!-- Shortcuts Customization Modal -->
-    <BaseModal :show="showShortcutsModal" title="自訂快捷鍵" max-width="max-w-3xl" @close="showShortcutsModal = false">
-        <div class="space-y-4">
-            <div v-if="waitingForKey && editingShortcut" class="mb-4 p-4 bg-black/5 dark:bg-white/10 rounded-xl">
-                <p class="text-sm text-gray-700 dark:text-gray-300 font-medium">
-                    請按下你想要設定的按鍵...
-                </p>
-                <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                    正在設定：{{ shortcuts[editingShortcut]?.label || editingShortcut }}
-                </p>
+    <!-- Shortcuts Customization Dialog -->
+    <BaseDialog v-model="showShortcutsModal" title="自訂快捷鍵" max-width="max-w-2xl">
+        <template #header>
+            <div class="min-w-0">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white sm:text-xl">自訂快捷鍵</h3>
+                <p class="mt-0.5 text-sm font-normal text-gray-500 dark:text-gray-400">點一下列項目，再按下新按鍵</p>
+            </div>
+        </template>
+
+        <div class="space-y-3">
+            <div v-if="editingShortcut" class="shortcut-listen">
+                <span class="material-symbols-rounded shrink-0 animate-pulse text-xl">keyboard</span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-medium">等待按鍵…</p>
+                    <p class="truncate text-xs opacity-70">{{ shortcuts[editingShortcut]?.label || editingShortcut }}</p>
+                </div>
+                <button type="button" class="shortcut-listen-cancel" @click="cancelEditShortcut">取消</button>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto p-1">
-                <div v-for="action in Object.keys(shortcuts)" :key="action" 
-                    class="flex items-center justify-between p-3 bg-black/[0.02] dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 rounded-xl hover:ring-black/10 dark:hover:ring-white/20 transition-all"
-                    :class="{ 'ring-2 ring-gray-900 dark:ring-white': editingShortcut === action }">
-                    <div class="flex-1">
-                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ shortcuts[action]?.label || action }}</p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                            預設: <kbd class="px-1.5 py-0.5 bg-black/5 dark:bg-white/10 rounded text-xs">{{ formatShortcutKey(defaultShortcuts[action]?.key || defaultShortcuts[action]) }}</kbd>
-                        </p>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <kbd class="px-2 py-1 text-xs font-semibold text-gray-800 dark:text-gray-200 bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10 rounded">
-                            {{ formatShortcutKey(shortcuts[action]?.key || shortcuts[action]) }}
+            <!-- Mobile: no nested scroll so drawer can dismiss at top/bottom. Desktop: capped list.
+                 Desktop dividers = 1px gap over a shared bg (even lines, no empty cell when last spans 2). -->
+            <div
+                class="shortcut-list overflow-hidden rounded-2xl ring-1 ring-black/5 dark:ring-white/10"
+                :class="isNarrow ? '' : 'max-h-[min(60vh,30rem)] overflow-y-auto overscroll-contain'"
+            >
+                <div class="divide-y divide-black/5 dark:divide-white/10 md:grid md:grid-cols-2 md:gap-px md:divide-y-0 md:bg-black/5 dark:md:bg-white/10">
+                    <button
+                        v-for="entry in shortcutEntries"
+                        :key="entry.action"
+                        type="button"
+                        class="shortcut-row"
+                        :class="{ 'is-editing': editingShortcut === entry.action }"
+                        @click="toggleEditShortcut(entry.action)"
+                    >
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-medium text-gray-900 dark:text-gray-100">{{ entry.label }}</p>
+                            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                                預設 {{ formatShortcutKey(entry.defaultKey) }}
+                            </p>
+                        </div>
+                        <kbd class="shortcut-kbd">
+                            {{ editingShortcut === entry.action ? '…' : formatShortcutKey(entry.key) }}
                         </kbd>
-                        <button @click="editingShortcut === action ? cancelEditShortcut() : startEditShortcut(action)" 
-                            class="px-2 py-1 text-xs text-gray-600 dark:text-gray-400 hover:bg-black/5 dark:hover:bg-white/10 rounded transition-colors">
-                            {{ editingShortcut === action ? '取消' : '編輯' }}
-                        </button>
-                    </div>
+                    </button>
                 </div>
             </div>
 
-            <div class="flex items-center justify-between pt-4 border-t border-black/10 dark:border-white/10">
-                <button @click="resetAllShortcuts" 
-                    class="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 rounded-lg transition-colors">
-                    重置為預設值
-                </button>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
-                    提示：點擊「編輯」後按下你想要設定的按鍵
-                </p>
+            <div class="flex justify-end pt-1">
+                <button type="button" class="shortcut-reset" @click="resetShortcuts">重置為預設值</button>
             </div>
         </div>
-
-        <template #actions>
-            <button @click="showShortcutsModal = false" class="btn-modal-cancel">關閉</button>
-        </template>
-    </BaseModal>
+    </BaseDialog>
 </template>
 
 <style scoped>
 .settings-panel {
     @apply bg-black/[0.02] dark:bg-white/5 rounded-2xl ring-1 ring-black/5 dark:ring-white/10 p-5 sm:p-6;
+}
+
+.shortcut-listen {
+    @apply flex items-center gap-3 rounded-2xl bg-gray-900 px-4 py-3 text-white dark:bg-white dark:text-gray-950;
+}
+
+.shortcut-listen-cancel {
+    @apply shrink-0 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium transition-colors
+           hover:bg-white/25 dark:bg-black/10 dark:hover:bg-black/15;
+}
+
+.shortcut-row {
+    @apply flex w-full items-center gap-3 bg-black/[0.02] px-4 py-3.5 text-left outline-none transition-colors
+           hover:bg-black/[0.05] active:bg-black/[0.07] focus-visible:bg-black/[0.05]
+           dark:bg-white/[0.03] dark:hover:bg-white/[0.07] dark:active:bg-white/[0.1] dark:focus-visible:bg-white/[0.07]
+           md:bg-white dark:md:bg-gray-950 md:last:odd:col-span-2;
+}
+
+.shortcut-row.is-editing {
+    @apply !bg-black/[0.07] dark:!bg-white/[0.1];
+}
+
+.shortcut-kbd {
+    @apply inline-flex min-w-[2.25rem] shrink-0 items-center justify-center rounded-lg px-2.5 py-1.5
+           text-xs font-semibold tabular-nums ring-1 bg-white text-gray-800 ring-black/10
+           dark:bg-white/10 dark:text-gray-200 dark:ring-white/15;
+}
+
+.shortcut-row.is-editing .shortcut-kbd {
+    @apply bg-gray-900 text-white ring-gray-900 dark:bg-white dark:text-gray-950 dark:ring-white;
+}
+
+.shortcut-reset {
+    @apply text-sm text-gray-500 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-white;
 }
 </style>
 

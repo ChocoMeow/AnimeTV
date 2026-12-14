@@ -139,6 +139,52 @@
                dark:bg-white dark:text-black;
     }
 
+    /* Apple-like overlays: macOS dialog (~16–20px + soft window shadow) and
+       iOS sheet (38px top corners). Hairline replaces heavy rings; dim ~40%. */
+    .surface-overlay {
+        background: rgb(0 0 0 / 0.6);
+    }
+
+    .surface-dialog {
+        @apply bg-white dark:bg-gray-950;
+        border-radius: 1.25rem;
+        box-shadow:
+            0 0 0 0.5px rgb(0 0 0 / 0.1),
+            0 18px 54px rgb(0 0 0 / 0.28);
+    }
+
+    .dark .surface-dialog {
+        box-shadow:
+            0 0 0 0.5px rgb(255 255 255 / 0.14),
+            0 18px 54px rgb(0 0 0 / 0.55);
+    }
+
+    @supports (corner-shape: squircle) {
+        .surface-dialog {
+            corner-shape: squircle;
+            border-radius: 1.75rem;
+        }
+    }
+
+    .surface-sheet {
+        @apply bg-white dark:bg-gray-950;
+        border-radius: 2.375rem 2.375rem 0 0;
+        box-shadow: 0 -8px 40px rgb(0 0 0 / 0.18);
+    }
+
+    .dark .surface-sheet {
+        box-shadow:
+            0 -8px 40px rgb(0 0 0 / 0.45),
+            0 0 0 0.5px rgb(255 255 255 / 0.1);
+    }
+
+    .sheet-grabber {
+        width: 2.25rem;
+        height: 0.3125rem;
+        border-radius: 9999px;
+        @apply bg-black/20 dark:bg-white/30;
+    }
+
     .empty-state {
         @apply rounded-2xl border border-black/5 bg-black/[0.02] py-20 text-center
                dark:border-white/5 dark:bg-white/[0.03];
@@ -237,6 +283,12 @@ body {
 }
 
 @layer base {
+    /* Reserve scrollbar space so locking overflow on dialogs/modals/drawers
+       does not shift the page when the scrollbar disappears. */
+    html {
+        scrollbar-gutter: stable;
+    }
+
     .material-symbols-rounded {
         --icon-nudge: 0em;
         font-family: 'Material Symbols Rounded', sans-serif;

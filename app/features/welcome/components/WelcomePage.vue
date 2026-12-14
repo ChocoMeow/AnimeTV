@@ -342,8 +342,10 @@ useHead({
 
 .hero-word-b {
     animation-delay: 0.12s;
-    color: transparent;
-    -webkit-text-stroke: 0.125em #f5f5f0;
+    /* Dark fill keeps CJK counters open; thick transparent+stroke was filling 番 solid. */
+    color: #0c100e;
+    -webkit-text-stroke: 0.04em #f5f5f0;
+    paint-order: stroke fill;
 }
 
 .hero-rest {
