@@ -86,7 +86,7 @@ onBeforeUnmount(() => {
                 @click.self="persistent ? undefined : close()"
             >
                 <div
-                    class="surface-dialog w-full"
+                    class="surface-dialog w-full overflow-hidden"
                     :class="[maxWidth, scrollable ? 'my-8' : '', padding ? 'p-6' : 'p-0']"
                     @click.stop
                 >
