@@ -34,6 +34,7 @@ export function useAnimeHomePage() {
         handleMouseLeave,
         handleTooltipEnter,
         handleTooltipLeave,
+        pressBind,
         setFavoriteStatus,
         cleanup,
     } = useAnimeTooltip()
@@ -286,6 +287,7 @@ export function useAnimeHomePage() {
         handleMouseLeave,
         handleTooltipEnter,
         handleTooltipLeave,
+        pressBind,
         setFavoriteStatus,
     }
 }

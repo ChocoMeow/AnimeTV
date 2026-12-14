@@ -23,6 +23,7 @@ const {
     handleMouseLeave,
     handleTooltipEnter,
     handleTooltipLeave,
+    pressBind,
     setFavoriteStatus,
 } = useAnimeHomePage()
 </script>
@@ -70,6 +71,7 @@ const {
                                     :key="item.refId"
                                     :to="`/anime/${item.refId}`"
                                     class="spot-card"
+                                    v-bind="pressBind(item)"
                                     @mouseenter="handleMouseEnter(item, $event)"
                                     @mouseleave="handleMouseLeave"
                                 >
@@ -141,6 +143,7 @@ const {
                                 :key="item.refId"
                                 class="daily-card group"
                                 :to="`/anime/${item.refId}`"
+                                v-bind="pressBind(item)"
                                 @mouseenter="handleMouseEnter(item, $event)"
                                 @mouseleave="handleMouseLeave"
                             >
@@ -326,6 +329,10 @@ const {
     @apply relative flex w-[78%] max-w-[20rem] shrink-0 snap-start flex-col overflow-hidden rounded-[1.15rem]
     bg-gray-950 shadow-md shadow-black/10 ring-1 ring-black/10
     dark:ring-white/10;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
 }
 
 .spot-media {
@@ -417,6 +424,10 @@ const {
     @apply relative block aspect-video overflow-hidden rounded-xl
     bg-gray-200 shadow-md shadow-black/10 ring-1 ring-black/5
     dark:bg-white/5 dark:shadow-black/40 dark:ring-white/10;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
 }
 
 .daily-card-skel {

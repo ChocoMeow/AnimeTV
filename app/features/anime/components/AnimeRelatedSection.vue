@@ -11,6 +11,12 @@ const props = defineProps({
 
 const emit = defineEmits(['tooltip-enter', 'tooltip-leave'])
 
+const { isMobilePwa } = useMobile()
+const { pressBind } = useAnimeTooltipPress(
+    (item, el, options) => emit('tooltip-enter', item, el, options),
+    () => isMobilePwa.value,
+)
+
 const client = useSupabaseClient()
 const selectedTab = ref(null)
 const listItems = ref([])
@@ -128,9 +134,10 @@ onMounted(resetAndLoad)
                     v-for="item in listItems"
                     :key="item.refId || item.video_url"
                     :to="`/anime/${item.refId}`"
-                    class="group overflow-hidden rounded-xl bg-black/[0.02] dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 hover:ring-black/10 dark:hover:ring-white/20 shadow-sm hover:shadow-xl hover:shadow-black/10 dark:hover:shadow-black/60 transition-all duration-300 focus:outline-none"
+                    class="group related-card overflow-hidden rounded-xl bg-black/[0.02] dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 hover:ring-black/10 dark:hover:ring-white/20 shadow-sm hover:shadow-xl hover:shadow-black/10 dark:hover:shadow-black/60 transition-all duration-300 focus:outline-none"
                     role="listitem"
                     :aria-label="`View ${item.title}`"
+                    v-bind="pressBind(item)"
                     @mouseenter="emit('tooltip-enter', item, $event)"
                     @mouseleave="emit('tooltip-leave')"
                 >
@@ -160,6 +167,13 @@ onMounted(resetAndLoad)
 </template>
 
 <style scoped>
+.related-card {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+}
+
 /* 2–4 poster columns based on this section's width (sidebar vs theater) */
 .related-grid-wrap {
     container-type: inline-size;

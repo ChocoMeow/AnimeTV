@@ -209,76 +209,95 @@ watch(
         :model-value="modelValue"
         max-width="max-w-4xl"
         scrollable
-        :padding="isNarrow"
-        :show-header="isNarrow"
+        :padding="false"
+        :show-header="false"
+        :flush="isNarrow"
         @update:model-value="emit('update:modelValue', $event)"
     >
-        <template #header>
-            <div class="flex items-center gap-3">
-                <UserAvatar :src="friendAvatar" :name="friendName" :max-initials="2" rounded="rounded-2xl" class="w-12 h-12 shrink-0 text-lg" />
-                <div class="flex-1 min-w-0">
-                    <h2 class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{ friendName }}</h2>
-                    <div class="flex items-center gap-1.5 mt-0.5 w-full">
-                        <span class="w-2 h-2 rounded-full flex-shrink-0" :class="activityStatus.dotClass" />
-                        <span class="text-[0.6875em] text-gray-500 dark:text-gray-400">{{ activityStatus.label }}</span>
-                        <div class="flex gap-1.5 flex-shrink-0 ml-auto">
-                            <div class="icon-label gap-1 px-2 py-1 rounded-lg bg-gray-100 dark:bg-white/5 text-[0.6875em] text-gray-500 dark:text-gray-300">
-                                <span class="material-symbols-rounded text-xs text-gray-400">movie</span>
-                                {{ stats.totalWatched }}
-                            </div>
-                            <div class="icon-label gap-1 px-2 py-1 rounded-lg bg-gray-100 dark:bg-white/5 text-[0.6875em] text-gray-500 dark:text-gray-300">
-                                <span class="material-symbols-rounded text-xs text-rose-400">bookmark</span>
-                                {{ stats.totalFavorites }}
+        <!-- Narrow: flush banner under grabber -->
+        <template v-if="isNarrow">
+            <SkeletonUserProfile v-if="loading" compact />
+            <div v-else-if="error" class="flex flex-col items-center justify-center px-4 py-16 text-center gap-3">
+                <span class="material-symbols-rounded text-3xl text-red-500 dark:text-red-400">error_outline</span>
+                <p class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+            </div>
+            <div v-else>
+                <div
+                    class="profile-banner relative h-28"
+                    :class="!bannerStyle && 'bg-gradient-to-r from-slate-300 via-slate-400 to-slate-500 dark:from-slate-700 dark:via-slate-600 dark:to-slate-800'"
+                    :style="bannerStyle || undefined"
+                >
+                    <div class="absolute inset-0 opacity-40 mix-blend-soft-light bg-[radial-gradient(circle_at_top,_#ffffff33,_transparent_55%)]" />
+                    <div class="absolute -bottom-10 left-4">
+                        <div class="relative">
+                            <UserAvatar
+                                :src="friendAvatar"
+                                :name="friendName"
+                                :max-initials="2"
+                                rounded="rounded-2xl"
+                                class="w-20 h-20 text-2xl shadow-2xl shadow-black/20 dark:shadow-black/60"
+                                img-class="border-4 border-white dark:border-gray-950"
+                            />
+                            <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white dark:bg-gray-950 flex items-center justify-center">
+                                <div class="w-3.5 h-3.5 rounded-full border-2 border-white dark:border-gray-950" :class="activityStatus.dotClass" />
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </template>
 
-        <!-- Narrow -->
-        <template v-if="isNarrow">
-            <SkeletonUserProfile v-if="loading" compact />
-            <div v-else-if="error" class="flex flex-col items-center justify-center py-16 text-center gap-3">
-                <span class="material-symbols-rounded text-3xl text-red-500 dark:text-red-400">error_outline</span>
-                <p class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
-            </div>
-            <div v-else class="pb-4 space-y-4">
-                <div v-if="watchingNow" class="space-y-2">
-                    <h3 class="text-xs font-semibold tracking-wide text-gray-500 dark:text-gray-400 uppercase">正在觀看</h3>
-                    <NuxtLink
-                        :to="`/anime/${watchingNow.anime_ref_id}`"
-                        class="group relative flex items-center overflow-hidden rounded-xl h-14 ring-1 ring-black/5 dark:ring-white/10 hover:ring-emerald-500/40 transition-all"
-                        @click="onSelect"
-                    >
-                        <AppImage
-                            :src="watchingNow.anime_image"
-                            alt=""
-                            class="absolute inset-0 pointer-events-none"
-                            img-class="w-full h-full object-cover scale-110 blur-md"
-                            aria-hidden="true"
-                        >
-                            <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/65 to-black/45" />
-                        </AppImage>
-                        <div class="icon-label relative z-10 flex-1 gap-2.5 min-w-0 px-3">
-                            <span class="material-symbols-rounded text-emerald-400 text-lg">play_circle</span>
-                            <div class="flex-1 min-w-0">
-                                <p class="text-sm font-semibold text-white truncate">{{ watchingNow.anime_title }}</p>
-                                <p class="text-[0.6875em] text-white/65 mt-0.5">第 {{ watchingNow.episode_number }} 集 · 正在觀看</p>
-                            </div>
-                            <span class="material-symbols-rounded text-white/50 group-hover:text-white/90 transition-colors text-xl">chevron_right</span>
+                <div class="px-4 pt-12 pb-4 space-y-4">
+                    <!-- Name truncates; stats stay visible on the right -->
+                    <div class="flex min-w-0 items-center gap-x-2.5">
+                        <h2 class="min-w-0 flex-1 truncate text-xl font-semibold text-gray-900 dark:text-white">{{ friendName }}</h2>
+                        <div class="profile-stat-row">
+                            <span class="profile-stat">
+                                <span class="material-symbols-rounded text-gray-400">movie</span>
+                                <span>{{ stats.totalWatched }}</span>
+                            </span>
+                            <span class="profile-stat">
+                                <span class="material-symbols-rounded text-rose-400">bookmark</span>
+                                <span>{{ stats.totalFavorites }}</span>
+                            </span>
                         </div>
-                    </NuxtLink>
-                </div>
-                <div class="sticky top-0 z-[1] -mx-4 px-4 bg-white/90 dark:bg-gray-950/90 backdrop-blur-sm pt-1">
-                    <UserprofileTabs
-                        ref="tabsRef"
-                        mobile
-                        :recently-watched="recentlyWatched"
-                        :favorites="favorites"
-                        :mutual-friends="mutualFriends"
-                        @select="onSelect"
-                    />
+                    </div>
+
+                    <div v-if="watchingNow" class="space-y-2">
+                        <h3 class="text-xs font-semibold tracking-wide text-gray-500 dark:text-gray-400 uppercase">正在觀看</h3>
+                        <NuxtLink
+                            :to="`/anime/${watchingNow.anime_ref_id}`"
+                            class="group relative flex items-center overflow-hidden rounded-xl h-14 ring-1 ring-black/5 dark:ring-white/10 hover:ring-emerald-500/40 transition-all"
+                            @click="onSelect"
+                        >
+                            <AppImage
+                                :src="watchingNow.anime_image"
+                                alt=""
+                                class="absolute inset-0 pointer-events-none"
+                                img-class="w-full h-full object-cover scale-110 blur-md"
+                                aria-hidden="true"
+                            >
+                                <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/65 to-black/45" />
+                            </AppImage>
+                            <div class="icon-label relative z-10 flex-1 gap-2.5 min-w-0 px-3">
+                                <span class="material-symbols-rounded text-emerald-400 text-lg">play_circle</span>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-semibold text-white truncate">{{ watchingNow.anime_title }}</p>
+                                    <p class="text-[0.6875em] text-white/65 mt-0.5">第 {{ watchingNow.episode_number }} 集 · 正在觀看</p>
+                                </div>
+                                <span class="material-symbols-rounded text-white/50 group-hover:text-white/90 transition-colors text-xl">chevron_right</span>
+                            </div>
+                        </NuxtLink>
+                    </div>
+
+                    <div class="sticky top-0 z-[1] -mx-4 px-4 bg-white/90 dark:bg-gray-950/90 backdrop-blur-sm pt-1">
+                        <UserprofileTabs
+                            ref="tabsRef"
+                            mobile
+                            :recently-watched="recentlyWatched"
+                            :favorites="favorites"
+                            :mutual-friends="mutualFriends"
+                            @select="onSelect"
+                        />
+                    </div>
                 </div>
             </div>
         </template>
@@ -391,3 +410,21 @@ watch(
         </template>
     </LazyBaseDialog>
 </template>
+
+<style scoped>
+.profile-banner {
+    border-radius: 2.375rem 2.375rem 0 0;
+}
+
+/* Material glyphs sit high in the em-box — nudge icon down to match digits */
+.profile-stat-row {
+    @apply flex shrink-0 items-center gap-2 text-xs text-gray-500 dark:text-gray-400;
+}
+.profile-stat {
+    @apply inline-flex items-center gap-1 tabular-nums leading-none;
+}
+.profile-stat .material-symbols-rounded {
+    font-size: 1.05em;
+    --icon-nudge: 0.1em;
+}
+</style>

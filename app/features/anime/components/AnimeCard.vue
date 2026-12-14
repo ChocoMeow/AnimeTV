@@ -22,21 +22,22 @@ const props = defineProps({
     },
 })
 
-function handleMouseEnter(event) {
-    if (props.onMouseEnter) {
-        props.onMouseEnter(props.anime, event)
-    }
-}
-
-function handleMouseLeave() {
-    if (props.onMouseLeave) {
-        props.onMouseLeave()
-    }
-}
+const { isMobilePwa } = useMobile()
+const { pressBind } = useAnimeTooltipPress(
+    (item, el, options) => props.onMouseEnter?.(item, el, options),
+    () => isMobilePwa.value && !!props.onMouseEnter,
+)
+const press = computed(() => pressBind(props.anime))
 </script>
 
 <template>
-    <NuxtLink :to="to" class="anime-card-item group" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
+    <NuxtLink
+        :to="to"
+        class="anime-card-item group"
+        v-bind="press"
+        @mouseenter="onMouseEnter?.(anime, $event)"
+        @mouseleave="onMouseLeave?.()"
+    >
         <!-- Image Container -->
         <AppImage
             :src="anime.image"
@@ -97,7 +98,6 @@ function handleMouseLeave() {
 </template>
 
 <style scoped>
-/* Anime Card Item Styles */
 .anime-card-item {
     @apply block bg-black/[0.02] dark:bg-white/5 rounded-xl overflow-hidden
            cursor-pointer transition-all duration-300
@@ -105,6 +105,10 @@ function handleMouseLeave() {
            hover:ring-black/10 dark:hover:ring-white/20
            hover:shadow-xl hover:shadow-black/10 dark:hover:shadow-black/60;
     animation: fadeInUp 0.5s ease-out;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
 }
 
 .badge-slot > * {
@@ -115,7 +119,6 @@ function handleMouseLeave() {
     @apply scale-110;
 }
 
-/* Year Badge */
 .badge-year {
     @apply bg-black/70 text-white
            text-xs font-bold px-2.5 py-1 rounded-full shadow-lg
@@ -129,7 +132,6 @@ function handleMouseLeave() {
     }
 }
 
-/* Animations */
 @keyframes fadeInUp {
     from {
         opacity: 0;

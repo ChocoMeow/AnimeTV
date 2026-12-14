@@ -8,6 +8,8 @@ const props = defineProps({
     scrollable: { type: Boolean, default: false },
     padding: { type: Boolean, default: true },
     showHeader: { type: Boolean, default: true },
+    /** Narrow only: flush sheet (no title bar; media can bleed under grabber) */
+    flush: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -41,11 +43,12 @@ onBeforeUnmount(() => {
     <BaseBottomDrawer
         v-if="isNarrow"
         :model-value="modelValue"
-        :title="showHeader ? title : ''"
+        :title="flush || !showHeader ? '' : title"
         :persistent="persistent"
+        :flush="flush"
         @update:model-value="emit('update:modelValue', $event)"
     >
-        <template v-if="showHeader && (title || effectiveShowClose || $slots.header)" #header>
+        <template v-if="!flush && showHeader && (title || effectiveShowClose || $slots.header)" #header>
             <div class="flex items-center justify-between w-full gap-3">
                 <slot name="header">
                     <h3 v-if="title" class="text-xl font-bold text-gray-900 dark:text-white">
@@ -64,7 +67,7 @@ onBeforeUnmount(() => {
             </div>
         </template>
 
-        <div :class="padding ? '' : '-mx-4 -my-4'">
+        <div :class="flush ? '' : (padding ? '' : '-mx-4 -my-4')">
             <slot />
         </div>
 

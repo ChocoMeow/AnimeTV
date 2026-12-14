@@ -29,7 +29,12 @@ defineProps({
             </div>
         </template>
         <template v-else>
-            <div class="space-y-4 pb-4">
+            <div class="relative h-28 bg-gray-200 dark:bg-white/10">
+                <div class="absolute -bottom-10 left-4 h-20 w-20 rounded-2xl bg-gray-300 ring-4 ring-white dark:bg-white/15 dark:ring-gray-950" />
+            </div>
+            <div class="space-y-4 px-4 pb-4 pt-12">
+                <div class="h-6 w-40 rounded-lg bg-gray-200 dark:bg-white/10" />
+                <div class="h-4 w-28 rounded bg-gray-200 dark:bg-white/10" />
                 <div class="h-11 rounded-xl bg-gray-200 dark:bg-white/10" />
                 <div class="grid grid-cols-3 gap-2">
                     <div v-for="n in 9" :key="n" class="aspect-[2/3] rounded-xl bg-gray-200 dark:bg-white/10" />

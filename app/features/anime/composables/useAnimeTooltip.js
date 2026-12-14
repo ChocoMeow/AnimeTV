@@ -27,7 +27,7 @@ async function enrichWithAnilist(details) {
 }
 
 export function useAnimeTooltip() {
-    const { isNarrow } = useMobile()
+    const { isNarrow, isMobilePwa } = useMobile()
 
     const hoveredAnime = ref(null)
     const animeDetails = ref(null)
@@ -102,7 +102,9 @@ export function useAnimeTooltip() {
     }
 
     async function handleMouseEnter(item, eventOrEl, options = {}) {
-        if (isNarrow.value) return
+        // PWA mobile: long-press drawer only. Desktop: hover float only.
+        if (options.fromLongPress ? !isMobilePwa.value : isNarrow.value) return
+
         const anchorEl = resolveAnchorEl(eventOrEl)
         if (!anchorEl?.getBoundingClientRect) return
 
@@ -136,7 +138,6 @@ export function useAnimeTooltip() {
         }
         tooltipLoading.value = true
 
-        // Warm AniList during hover delay + API (deduped by inflight map)
         const anilistId = animeDetails.value?.anilistId || item.anilistId
         if (anilistId) fetchAnilistMedia(anilistId)
 
@@ -168,6 +169,8 @@ export function useAnimeTooltip() {
         }, delay)
     }
 
+    const { pressBind } = useAnimeTooltipPress(handleMouseEnter, () => isMobilePwa.value)
+
     function clearTooltip() {
         fetchGeneration += 1
         hoveredAnime.value = null
@@ -180,7 +183,8 @@ export function useAnimeTooltip() {
     }
 
     function handleMouseLeave() {
-        if (tooltipHovered.value) return
+        // PWA drawer closes via sheet dismiss, not hover leave
+        if (isMobilePwa.value || tooltipHovered.value) return
         clearTimeout(leaveTimer)
         leaveTimer = setTimeout(() => {
             leaveTimer = null
@@ -236,6 +240,7 @@ export function useAnimeTooltip() {
         handleMouseLeave,
         handleTooltipEnter,
         handleTooltipLeave,
+        pressBind,
         setFavoriteStatus,
         clearTooltip,
         cleanup,
