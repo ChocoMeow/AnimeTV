@@ -14,22 +14,22 @@
         "db:restore": "bun scripts/db-restore.js"
     },
     "dependencies": {
-        "@fontsource-variable/material-symbols-rounded": "^5.3.9",
+        "@fontsource-variable/material-symbols-rounded": "^5.3.13",
         "@nuxt/image": "^2.2.1",
         "@nuxtjs/supabase": "^2.1.0",
         "@vite-pwa/nuxt": "^1.1.1",
         "cheerio": "^1.2.0",
-        "hls.js": "^1.7.4",
-        "nuxt": "^4.7.0",
+        "hls.js": "^1.7.5",
+        "nuxt": "^4.7.1",
         "nuxt-security": "2.6.0",
         "pino": "^10.4.0",
         "pino-roll": "^4.0.0",
-        "vue": "^3.5.46",
-        "vue-router": "^4.6.4"
+        "vue": "^3.5.47",
+        "vue-router": "^4.6.5"
     },
     "devDependencies": {
         "@nuxtjs/tailwindcss": "^6.14.0",
-        "baseline-browser-mapping": "^2.11.35",
+        "baseline-browser-mapping": "^2.11.44",
         "pino-pretty": "^13.2.0",
         "supabase": "^2.122.1"
     }
