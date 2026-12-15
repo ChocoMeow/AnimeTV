@@ -1,6 +1,7 @@
-/** Long-press → tooltip drawer (PWA mobile). One press at a time. */
+/** Long-press → tooltip drawer (mobile PWA). One press at a time. */
 const LONG_MS = 450
 const MOVE_PX = 10
+const LOCK = 'anime-tooltip-pressing'
 
 /**
  * @param {(item: object, el: Element, options?: object) => void} openTooltip
@@ -12,9 +13,14 @@ export function useAnimeTooltipPress(openTooltip, enabled = () => true) {
     let x0 = 0
     let y0 = 0
 
+    function clearSelection() {
+        globalThis.getSelection?.()?.removeAllRanges?.()
+    }
+
     function clear() {
         clearTimeout(timer)
         timer = null
+        document.documentElement.classList.remove(LOCK)
     }
 
     function onDown(item, e) {
@@ -25,9 +31,12 @@ export function useAnimeTooltipPress(openTooltip, enabled = () => true) {
         x0 = e.clientX
         y0 = e.clientY
         clear()
+        document.documentElement.classList.add(LOCK)
+        clearSelection()
         timer = setTimeout(() => {
             timer = null
             suppressClick = true
+            clearSelection()
             openTooltip(item, el, { delay: 0, fromLongPress: true })
             navigator.vibrate?.(10)
         }, LONG_MS)
@@ -36,10 +45,6 @@ export function useAnimeTooltipPress(openTooltip, enabled = () => true) {
     function onMove(e) {
         if (!timer) return
         if (Math.abs(e.clientX - x0) > MOVE_PX || Math.abs(e.clientY - y0) > MOVE_PX) clear()
-    }
-
-    function onUp() {
-        clear()
     }
 
     function onClick(e) {
@@ -55,8 +60,8 @@ export function useAnimeTooltipPress(openTooltip, enabled = () => true) {
             draggable: false,
             onPointerdown: (e) => onDown(item, e),
             onPointermove: onMove,
-            onPointerup: onUp,
-            onPointercancel: onUp,
+            onPointerup: clear,
+            onPointercancel: clear,
             onClick,
             onContextmenu: (e) => e.preventDefault(),
             onDragstart: (e) => e.preventDefault(),
@@ -64,6 +69,5 @@ export function useAnimeTooltipPress(openTooltip, enabled = () => true) {
     }
 
     onBeforeUnmount(clear)
-
     return { pressBind }
 }

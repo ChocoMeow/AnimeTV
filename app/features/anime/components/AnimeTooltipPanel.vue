@@ -112,7 +112,7 @@ const {
                     <h3 class="title-text">{{ details?.title || '載入中…' }}</h3>
                     <p
                         v-if="statusMeta || nextAiringLabel"
-                        class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.6875em] leading-snug sm:text-xs"
+                        class="status-line mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug"
                     >
                         <span v-if="statusMeta" class="font-semibold" :class="statusTextClass">{{ statusMeta.label }}</span>
                         <span v-if="statusMeta && nextAiringLabel" class="text-black/25 dark:text-white/30" aria-hidden="true">·</span>
@@ -152,7 +152,7 @@ const {
                 </div>
             </div>
 
-            <div v-if="details?.description" class="desc" :class="{ 'is-sheet': sheet }">{{ details.description }}</div>
+            <div v-if="details?.description" class="desc">{{ details.description }}</div>
             <div v-else-if="loading" class="space-y-1.5" aria-hidden="true">
                 <div class="skel skel-line" />
                 <div class="skel skel-line" />
@@ -281,7 +281,7 @@ const {
 
 .tooltip-body { @apply relative z-[3] space-y-3 p-3 sm:p-3.5; }
 .tooltip-body.has-hero { padding-top: 0.35rem; }
-.tooltip-body.is-sheet-body { @apply px-4 pb-4; }
+.tooltip-body.is-sheet-body { @apply space-y-4 px-4 pb-5; }
 .tooltip-body.is-sheet-body:not(.has-hero) { padding-top: 2.75rem; }
 
 .tooltip-cover {
@@ -292,19 +292,36 @@ const {
     overflow: hidden;
     box-shadow: 0 0.625em 0.9375em -0.1875em rgb(0 0 0 / 0.2);
 }
+.is-sheet .tooltip-cover {
+    width: 6rem;
+    height: 9rem;
+    border-radius: 0.875rem;
+}
 
 .title-text {
     @apply line-clamp-2 pr-1 text-base font-bold leading-snug text-gray-900 dark:text-white sm:text-[1.05rem];
 }
+.is-sheet .title-text {
+    @apply text-2xl leading-tight sm:text-3xl;
+}
 .tooltip-info { @apply flex min-w-0 flex-1 flex-col; margin-top: -0.2rem; }
 
+.status-line { @apply text-[0.6875em] sm:text-xs; }
+.is-sheet .status-line { @apply text-sm; }
+
 .stat-row { @apply mt-2 flex flex-wrap items-center gap-1.5; }
+.is-sheet .stat-row { @apply mt-3 gap-2; }
 .stat,
 .tag-link {
     @apply inline-flex h-6 items-center rounded-full bg-black/5 px-2.5 text-xs font-medium leading-none;
 }
+.is-sheet .stat,
+.is-sheet .tag-link {
+    @apply h-8 px-3 text-sm;
+}
 .stat { @apply gap-1 text-black dark:bg-white/10 dark:text-white; }
 .stat .material-symbols-rounded { font-size: 0.875rem; }
+.is-sheet .stat .material-symbols-rounded { font-size: 1rem; }
 .stat-rating { @apply bg-amber-400/15; }
 .stat-rating .material-symbols-rounded {
     @apply text-amber-500 dark:text-amber-400;
@@ -312,10 +329,18 @@ const {
 }
 .stat-value { @apply font-bold text-black dark:text-white; }
 .stat-label { @apply text-[0.625em] font-normal opacity-60; }
+.is-sheet .stat-label { @apply text-xs; }
 
 .desc { @apply line-clamp-3 text-xs text-gray-700 dark:text-gray-300 sm:text-sm; }
-.desc.is-sheet { -webkit-line-clamp: 6; }
+.is-sheet .desc {
+    @apply text-base leading-relaxed text-gray-700 dark:text-gray-200;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    -webkit-line-clamp: 8;
+}
 .meta-grid { @apply space-y-1 text-xs; }
+.is-sheet .meta-grid { @apply space-y-2 text-sm; }
 .meta-row { @apply flex gap-2; }
 .meta-key { @apply shrink-0 font-semibold text-gray-900 dark:text-white; }
 .meta-val { @apply truncate text-gray-600 dark:text-gray-300; }
@@ -323,6 +348,7 @@ const {
     @apply cursor-pointer text-gray-700 transition-colors hover:bg-black/10 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20;
 }
 .error-note { @apply text-[0.6875em] text-red-500; }
+.is-sheet .error-note { @apply text-sm; }
 
 .favorite-btn {
     @apply absolute top-3 right-3 z-40 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 transition-colors hover:bg-black/10 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 disabled:opacity-50 dark:bg-white/10 dark:hover:bg-white/20 dark:focus:ring-gray-500 dark:focus:ring-offset-gray-950;
@@ -334,10 +360,14 @@ const {
 .skel { @apply animate-pulse rounded bg-black/5 dark:bg-white/10; }
 .skel-stat,
 .skel-tag { @apply h-6 rounded-full; }
+.is-sheet .skel-stat,
+.is-sheet .skel-tag { @apply h-8; }
 .skel-stat { @apply w-16; }
 .skel-tag { @apply w-12; }
 .skel-line { @apply h-3 w-full; }
+.is-sheet .skel-line { @apply h-4; }
 .skel-airing { @apply h-3.5 w-36; }
+.is-sheet .skel-airing { @apply h-4 w-44; }
 
 .tooltip-arrow { position: absolute; width: 0; height: 0; }
 :global(.tooltip-top) .tooltip-arrow {
@@ -362,8 +392,7 @@ const {
 :global(.dark .tooltip-right) .tooltip-arrow { border-right-color: #030712; }
 
 .line-clamp-2,
-.line-clamp-3,
-.desc.is-sheet {
+.line-clamp-3 {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     overflow: hidden;

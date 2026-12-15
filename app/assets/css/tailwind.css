@@ -245,6 +245,15 @@
     }
 }
 
+/* Block OS text/callout selection while long-pressing anime cards for the tooltip drawer */
+html.anime-tooltip-pressing,
+html.anime-tooltip-pressing * {
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+}
+
 /* Freeze element transitions while `.dark` flips; View Transition handles the fade */
 html.theme-animating,
 html.theme-animating * {
