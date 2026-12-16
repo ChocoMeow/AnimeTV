@@ -1,11 +1,19 @@
 <script setup>
-import { formatNextAiring, formatTimeSpan } from '#shared/utils/format'
+import { formatNextAiring, formatTimeSpan, formatViews } from '#shared/utils/format'
 import {
     resolveAnilistFormat,
     resolveAnilistStatus,
     resolveEpisodeLabel,
     youtubeTrailerEmbedUrl,
 } from '../utils/anilistMedia'
+
+const STATUS_TEXT = {
+    releasing: 'text-emerald-600 dark:text-emerald-400',
+    finished: 'text-gray-900 dark:text-white',
+    upcoming: 'text-blue-600 dark:text-blue-400',
+    hiatus: 'text-amber-700 dark:text-amber-400',
+    cancelled: 'text-red-600 dark:text-red-400',
+}
 
 const props = defineProps({
     hoveredAnime: { type: [String, Number], default: null },
@@ -47,25 +55,36 @@ const heroMode = computed(() => {
     return null
 })
 
-const episodeLabel = computed(() => {
-    const d = props.animeDetails
-    return d ? resolveEpisodeLabel(d.episodeCount, al.value?.episodes, d.episodes) : null
-})
 const statusMeta = computed(() => resolveAnilistStatus(al.value?.status))
 const nextAiringLabel = computed(() => formatNextAiring(al.value?.nextAiring))
-const formatMeta = computed(() => resolveAnilistFormat(al.value?.format))
-const durationLabel = computed(() => {
-    const mins = Number(al.value?.duration)
-    return mins > 0 ? formatTimeSpan(mins * 60) || null : null
-})
-const STATUS_TEXT = {
-    releasing: 'text-emerald-700 dark:text-emerald-300',
-    finished: 'text-gray-900 dark:text-white',
-    upcoming: 'text-blue-700 dark:text-blue-300',
-    hiatus: 'text-amber-800 dark:text-amber-300',
-    cancelled: 'text-red-700 dark:text-red-300',
-}
 const statusTextClass = computed(() => STATUS_TEXT[statusMeta.value?.tone] || STATUS_TEXT.finished)
+
+const statsCells = computed(() => {
+    const d = props.animeDetails
+    if (!d) return []
+    const cells = []
+    if (d.userRating?.score) {
+        cells.push({
+            key: 'rating',
+            label: '評分',
+            score: d.userRating.score,
+            votes: d.userRating.votes || null,
+        })
+    }
+    if (d.views != null) {
+        cells.push({ key: 'views', label: '熱度', value: `${formatViews(d.views)}次` })
+    }
+    const spec = [
+        resolveEpisodeLabel(d.episodeCount, al.value?.episodes, d.episodes),
+        resolveAnilistFormat(al.value?.format)?.label,
+    ].filter(Boolean).join(' · ')
+    if (spec) cells.push({ key: 'spec', label: '規格', value: spec })
+    const mins = Number(al.value?.duration)
+    const duration = mins > 0 ? formatTimeSpan(mins * 60) : ''
+    if (duration) cells.push({ key: 'duration', label: '時長', value: duration })
+    return cells
+})
+
 const chipTags = computed(() => (props.animeDetails?.tags || []).slice(0, 6))
 const metaRows = computed(() => {
     const d = props.animeDetails
@@ -131,9 +150,7 @@ provide('animeTooltip', {
     statusMeta,
     nextAiringLabel,
     statusTextClass,
-    episodeLabel,
-    formatMeta,
-    durationLabel,
+    statsCells,
     chipTags,
     metaRows,
     favoriteLoading,

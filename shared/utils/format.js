@@ -119,7 +119,7 @@ export function formatCountdown(seconds) {
 }
 
 /**
- * Next-airing payload → `第 N 集 · …`.
+ * Next-airing payload → `下集 …`.
  * Accepts AniList-style `{ episode, airingAt (unix s), timeUntilAiring (s) }`.
  */
 export function formatNextAiring(next) {
@@ -128,7 +128,7 @@ export function formatNextAiring(next) {
 
     const when = formatCountdown(next.timeUntilAiring)
         || formatDateTime(fromUnixSeconds(next?.airingAt))
-    return when ? `第 ${ep} 集 · ${when}` : `第 ${ep} 集即將播出`
+    return when ? `下集 ${when}` : '下集即將播出'
 }
 
 /** View count → display (`8,000` / `28萬`). */

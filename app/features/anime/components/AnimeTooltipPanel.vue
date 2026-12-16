@@ -20,9 +20,7 @@ const {
     statusMeta,
     nextAiringLabel,
     statusTextClass,
-    episodeLabel,
-    formatMeta,
-    durationLabel,
+    statsCells,
     chipTags,
     metaRows,
     favoriteLoading,
@@ -101,56 +99,35 @@ const {
             </Transition>
 
             <div class="tooltip-body" :class="{ 'has-hero': heroMode, 'is-sheet-body': sheet }">
-                <div class="flex items-start gap-3">
-                    <AppImage
-                        :src="coverSrc"
-                        :alt="details?.title"
-                        class="tooltip-cover"
-                        img-class="object-cover"
-                        loading="eager"
-                        icon-class="text-3xl"
-                    />
-                    <div class="tooltip-info" :class="heroMode ? 'pr-1' : 'pr-8'">
-                        <h3 class="title-text">{{ details?.title || '載入中…' }}</h3>
-                        <p
-                            v-if="statusMeta || nextAiringLabel"
-                            class="status-line mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug"
-                        >
-                            <span v-if="statusMeta" class="font-semibold" :class="statusTextClass">{{ statusMeta.label }}</span>
-                            <span v-if="statusMeta && nextAiringLabel" class="text-black/25 dark:text-white/30" aria-hidden="true">·</span>
-                            <span v-if="nextAiringLabel" class="min-w-0 truncate font-medium tabular-nums text-gray-900 dark:text-white">{{ nextAiringLabel }}</span>
-                        </p>
-                        <p v-else-if="loading && details?.anilistId" class="mt-0.5" aria-hidden="true">
-                            <span class="skel skel-airing inline-block" />
-                        </p>
-                        <div class="stat-row">
-                            <div v-if="details?.userRating?.score" class="stat stat-rating">
-                                <span class="material-symbols-rounded">star</span>
-                                <span class="stat-value">{{ details.userRating.score }}</span>
-                                <span v-if="details.userRating.votes" class="stat-label">({{ formatViews(details.userRating.votes) }})</span>
-                            </div>
-                            <div v-if="details?.views != null" class="stat">
-                                <span class="material-symbols-rounded">visibility</span>
-                                <span>{{ formatViews(details.views) }}</span>
-                            </div>
-                            <div v-if="episodeLabel" class="stat">
-                                <span class="material-symbols-rounded">movie</span>
-                                <span>{{ episodeLabel }}</span>
-                            </div>
-                            <div v-if="formatMeta" class="stat">
-                                <span class="material-symbols-rounded">{{ formatMeta.icon }}</span>
-                                <span>{{ formatMeta.label }}</span>
-                            </div>
-                            <div v-if="durationLabel" class="stat">
-                                <span class="material-symbols-rounded">schedule</span>
-                                <span>{{ durationLabel }}</span>
-                            </div>
-                            <template v-if="loading && !details?.userRating?.score && details?.views == null">
-                                <span class="skel skel-stat" />
-                                <span class="skel skel-stat" />
-                                <span class="skel skel-stat" />
-                            </template>
+                <div class="tooltip-info" :class="heroMode ? 'pr-1' : 'pr-8'">
+                    <h3 class="title-text">{{ details?.title || '載入中…' }}</h3>
+                    <p v-if="statusMeta || nextAiringLabel" class="status-line">
+                        <span v-if="statusMeta" class="font-medium" :class="statusTextClass">{{ statusMeta.label }}</span>
+                        <template v-if="nextAiringLabel">
+                            <span class="text-black/25 dark:text-white/30" aria-hidden="true">·</span>
+                            <span class="tabular-nums text-gray-500 dark:text-gray-400">{{ nextAiringLabel }}</span>
+                        </template>
+                    </p>
+                    <p v-else-if="loading && details?.anilistId" class="mt-0.5" aria-hidden="true">
+                        <span class="skel skel-airing inline-block" />
+                    </p>
+                </div>
+
+                <div v-if="statsCells.length" class="stats-card">
+                    <div v-for="cell in statsCells" :key="cell.key" class="stats-cell">
+                        <span class="stats-label">{{ cell.label }}</span>
+                        <div v-if="cell.score != null" class="stats-value is-rating">
+                            <span class="stats-score">{{ cell.score }}</span>
+                            <span class="material-symbols-rounded stats-star">star</span>
+                            <span v-if="cell.votes" class="stats-votes">({{ formatViews(cell.votes) }})</span>
                         </div>
+                        <span v-else class="stats-value">{{ cell.value }}</span>
+                    </div>
+                </div>
+                <div v-else-if="loading" class="stats-card is-loading" aria-hidden="true">
+                    <div v-for="n in 4" :key="n" class="stats-cell">
+                        <span class="skel skel-stats-label" />
+                        <span class="skel skel-stats-value" />
                     </div>
                 </div>
 
@@ -183,9 +160,7 @@ const {
                         @click.stop
                     >{{ tag }}</NuxtLink>
                     <template v-if="loading && !chipTags.length">
-                        <span class="skel skel-tag" aria-hidden="true" />
-                        <span class="skel skel-tag" aria-hidden="true" />
-                        <span class="skel skel-tag" aria-hidden="true" />
+                        <span v-for="n in 3" :key="n" class="skel skel-tag" aria-hidden="true" />
                     </template>
                     <LoadingSpinner v-if="loading" size="xs" class="ml-auto shrink-0" />
                     <span v-else-if="error" class="error-note ml-auto">{{ error }}</span>
@@ -201,8 +176,7 @@ const {
 .tooltip-root { @apply relative w-full; }
 .tooltip-content {
     @apply relative w-full overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl shadow-black/10 dark:border-white/10 dark:bg-gray-950 dark:shadow-black/60;
-    /* Keep trailer iframe from painting past the rounded card */
-    clip-path: inset(0 round 1rem);
+    clip-path: inset(0 round 1rem); /* keep trailer iframe inside rounded card */
 }
 .tooltip-content.is-sheet {
     @apply rounded-none border-0 bg-transparent shadow-none dark:bg-transparent;
@@ -291,52 +265,53 @@ const {
 .tooltip-body.is-sheet-body { @apply space-y-4 px-4 pb-5; }
 .tooltip-body.is-sheet-body:not(.has-hero) { padding-top: 2.75rem; }
 
-.tooltip-cover {
-    width: 5rem;
-    height: 7.5rem;
-    flex-shrink: 0;
-    border-radius: 0.75rem;
-    overflow: hidden;
-    box-shadow: 0 0.625em 0.9375em -0.1875em rgb(0 0 0 / 0.2);
-}
-.is-sheet .tooltip-cover {
-    width: 6rem;
-    height: 9rem;
-    border-radius: 0.875rem;
-}
-
 .title-text {
     @apply line-clamp-2 pr-1 text-base font-bold leading-snug text-gray-900 dark:text-white sm:text-[1.05rem];
 }
-.is-sheet .title-text {
-    @apply text-2xl leading-tight sm:text-3xl;
-}
-.tooltip-info { @apply flex min-w-0 flex-1 flex-col; margin-top: -0.2rem; }
+.is-sheet .title-text { @apply text-2xl leading-tight sm:text-3xl; }
+.tooltip-info { @apply min-w-0; margin-top: -0.2rem; }
 
-.status-line { @apply text-[0.6875em] sm:text-xs; }
-.is-sheet .status-line { @apply text-sm; }
+.status-line {
+    @apply mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.6875em] leading-snug sm:text-xs;
+}
+.is-sheet .status-line { @apply mt-1.5 text-sm; }
 
-.stat-row { @apply mt-2 flex flex-wrap items-center gap-1.5; }
-.is-sheet .stat-row { @apply mt-3 gap-2; }
-.stat,
-.tag-link {
-    @apply inline-flex h-6 items-center rounded-full bg-black/5 px-2.5 text-xs font-medium leading-none;
+.stats-card {
+    @apply flex w-full items-stretch overflow-hidden rounded-xl bg-black/[0.04] dark:bg-white/[0.06];
 }
-.is-sheet .stat,
-.is-sheet .tag-link {
-    @apply h-8 px-3 text-sm;
+.is-sheet .stats-card { @apply rounded-2xl; }
+.stats-cell {
+    @apply relative flex flex-col items-start justify-center gap-1 px-2.5 py-2.5 text-left;
+    flex: 1 1 auto;
+    width: max-content;
 }
-.stat { @apply gap-1 text-black dark:bg-white/10 dark:text-white; }
-.stat .material-symbols-rounded { font-size: 0.875rem; }
-.is-sheet .stat .material-symbols-rounded { font-size: 1rem; }
-.stat-rating { @apply bg-amber-400/15; }
-.stat-rating .material-symbols-rounded {
-    @apply text-amber-500 dark:text-amber-400;
+.stats-cell + .stats-cell::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    width: 1px;
+    @apply bg-black/10 dark:bg-white/10;
+}
+.is-sheet .stats-cell { @apply gap-1.5 px-3.5 py-3.5; }
+.is-sheet .stats-cell + .stats-cell::before { top: 0.75rem; bottom: 0.75rem; }
+.stats-label { @apply text-[0.625rem] leading-none text-gray-500 dark:text-gray-400; }
+.is-sheet .stats-label { @apply text-xs; }
+.stats-value { @apply whitespace-nowrap text-xs font-medium leading-snug text-gray-900 dark:text-white; }
+.is-sheet .stats-value { @apply text-sm; }
+.stats-value.is-rating { @apply inline-flex items-center gap-0.5; }
+.stats-score,
+.stats-star { @apply shrink-0 text-amber-500 dark:text-amber-400; }
+.stats-score { @apply tabular-nums; }
+.stats-star {
+    font-size: 0.8125rem;
     font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
-.stat-value { @apply font-bold text-black dark:text-white; }
-.stat-label { @apply text-[0.625em] font-normal opacity-60; }
-.is-sheet .stat-label { @apply text-xs; }
+.is-sheet .stats-star { font-size: 1rem; }
+.stats-votes { @apply text-[0.625rem] font-normal text-gray-500 dark:text-gray-400; }
+.is-sheet .stats-votes { @apply text-xs; }
+.stats-card.is-loading .stats-cell { @apply gap-1.5; }
 
 .desc { @apply line-clamp-3 text-xs text-gray-700 dark:text-gray-300 sm:text-sm; }
 .is-sheet .desc {
@@ -352,8 +327,9 @@ const {
 .meta-key { @apply shrink-0 font-semibold text-gray-900 dark:text-white; }
 .meta-val { @apply truncate text-gray-600 dark:text-gray-300; }
 .tag-link {
-    @apply cursor-pointer text-gray-700 transition-colors hover:bg-black/10 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20;
+    @apply inline-flex h-6 cursor-pointer items-center rounded-full bg-black/5 px-2.5 text-xs font-medium leading-none text-gray-700 transition-colors hover:bg-black/10 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20;
 }
+.is-sheet .tag-link { @apply h-8 px-3 text-sm; }
 .error-note { @apply text-[0.6875em] text-red-500; }
 .is-sheet .error-note { @apply text-sm; }
 
@@ -365,12 +341,12 @@ const {
 }
 
 .skel { @apply animate-pulse rounded bg-black/5 dark:bg-white/10; }
-.skel-stat,
-.skel-tag { @apply h-6 rounded-full; }
-.is-sheet .skel-stat,
+.skel-tag { @apply h-6 w-12 rounded-full; }
 .is-sheet .skel-tag { @apply h-8; }
-.skel-stat { @apply w-16; }
-.skel-tag { @apply w-12; }
+.skel-stats-label { @apply h-2.5 w-8; }
+.skel-stats-value { @apply h-3.5 w-12; }
+.is-sheet .skel-stats-label { @apply h-3 w-10; }
+.is-sheet .skel-stats-value { @apply h-4 w-14; }
 .skel-line { @apply h-3 w-full; }
 .is-sheet .skel-line { @apply h-4; }
 .skel-airing { @apply h-3.5 w-36; }
