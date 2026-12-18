@@ -316,6 +316,8 @@ CREATE TABLE IF NOT EXISTS "public"."anime_meta" (
     "source_details_id" "text",
     "video_id" "text",
     "title" "text" NOT NULL,
+    "english_title" "text",
+    "anilist_id" integer,
     "description" "text",
     "premiere_date" "date",
     "director" "text",
@@ -543,6 +545,8 @@ ALTER TABLE ONLY "public"."caption_translations"
     ADD CONSTRAINT "caption_translations_source_episode_lang_key" UNIQUE ("source_id", "episode_number", "target_lang");
 
 CREATE INDEX "anime_meta_premiere_date_idx" ON "public"."anime_meta" USING "btree" ("premiere_date");
+
+CREATE INDEX "idx_anime_meta_anilist_id" ON "public"."anime_meta" USING "btree" ("anilist_id") WHERE ("anilist_id" IS NOT NULL);
 
 CREATE INDEX "caption_translations_expires_at_idx" ON "public"."caption_translations" USING "btree" ("expires_at");
 

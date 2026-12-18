@@ -24,7 +24,7 @@ import { absoluteMediaUrl, videoUpstreamHeaders } from '~~/server/utils/videoUps
 
 const TABLE = 'caption_translations'
 const TTL_MS = 365 * 24 * 60 * 60 * 1000
-const TRANSLATOR_VERSION = 5
+const TRANSLATOR_VERSION = 6
 const CHUNK = 30
 const CHUNK_PASSES = 3
 const AI_MIN_INTERVAL_MS = 6_500
@@ -351,8 +351,8 @@ async function translateIds(items, { langDef, repair = false, ...meta }) {
 /** Translate one chunk; retry missing / wrong-language ids. Unresolved keep source. */
 async function translateChunk(bodies, meta) {
     const langDef = captionLang(meta?.targetLang)
-    // Empty + nonlinguistic (numbers / drawing paths) pass through — don't send to AI.
-    const out = bodies.map((t) => (!t.trim() || isNonlinguistic(t) ? t : undefined))
+    // Empty + nonlinguistic (e.g. "\h", "m|000") → blank; don't show drawing junk.
+    const out = bodies.map((t) => (!t.trim() || isNonlinguistic(t) ? '' : undefined))
     let pending = bodies.map((text, id) => ({ id, text })).filter((x) => out[x.id] === undefined)
 
     for (let pass = 1; pass <= CHUNK_PASSES && pending.length; pass++) {
@@ -373,7 +373,10 @@ async function translateChunk(bodies, meta) {
     if (got < Math.ceil(bodies.length * 0.5)) {
         throw fail(502, 'AI caption bad format', 'AI 字幕回傳格式錯誤。')
     }
-    return out.map((t, i) => t ?? bodies[i])
+    return out.map((t, i) => {
+        const text = t ?? bodies[i]
+        return !text.trim() || isNonlinguistic(text) ? '' : text
+    })
 }
 
 async function translateVtt(sourceVtt, meta, onPartial) {
