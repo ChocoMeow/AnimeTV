@@ -364,7 +364,7 @@ watch(
                 </div>
 
                 <div class="pt-16 px-6 pb-6 space-y-5 text-gray-900 dark:text-gray-100">
-                    <div class="border-b border-black/5 dark:border-white/5 pb-4 flex flex-wrap items-end justify-between gap-3">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
                         <div class="min-w-0">
                             <h2 class="text-2xl font-semibold truncate">{{ friendName }}</h2>
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">動漫夥伴 · 一起追番吧</p>
