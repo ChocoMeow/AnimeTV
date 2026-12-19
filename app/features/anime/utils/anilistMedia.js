@@ -1,4 +1,4 @@
-/** Client AniList enrich for tooltips. Public GraphQL — no key, CORS OK. */
+/** Client AniList enrich for tooltips + watch page. Public GraphQL — no key, CORS OK. */
 
 const ANILIST_URL = 'https://graphql.anilist.co'
 const MEDIA_QUERY = `
@@ -145,4 +145,121 @@ export async function fetchAnilistMedia(anilistId) {
 
     inflight.set(id, request)
     return request
+}
+
+const DETAIL_QUERY = `
+query ($id: Int) {
+  Media(id: $id, type: ANIME) {
+    id
+    format
+    status
+    duration
+    nextAiringEpisode { episode airingAt timeUntilAiring }
+    characters(sort: [ROLE, RELEVANCE], perPage: 12) {
+      edges {
+        role
+        node { id name { full native } image { medium } siteUrl }
+        voiceActors(language: JAPANESE, sort: [RELEVANCE]) {
+          id name { full native } image { medium } siteUrl
+        }
+      }
+    }
+    staff(sort: [RELEVANCE], perPage: 10) {
+      edges {
+        role
+        node { id name { full native } image { medium } siteUrl }
+      }
+    }
+  }
+}
+`
+
+const detailCache = new Map()
+const detailInflight = new Map()
+
+function personName(name) {
+    return String(name?.native || name?.full || '').trim() || null
+}
+
+function normalizePerson(node) {
+    if (!node?.id) return null
+    const name = personName(node.name)
+    if (!name) return null
+    return {
+        id: node.id,
+        name,
+        image: usablePersonImage(node.image?.medium),
+        siteUrl: node.siteUrl || null,
+    }
+}
+
+function usablePersonImage(url) {
+    const src = String(url || '')
+    if (!src || /\/default\.(jpg|png|gif|webp)(\?|$)/i.test(src)) return null
+    return src
+}
+
+function normalizeAnilistDetail(media) {
+    const next = media.nextAiringEpisode || null
+    return {
+        id: media.id,
+        format: media.format || null,
+        status: media.status || null,
+        duration: media.duration ?? null,
+        nextAiring: next
+            ? {
+                episode: next.episode ?? null,
+                airingAt: next.airingAt ?? null,
+                timeUntilAiring: next.timeUntilAiring ?? null,
+            }
+            : null,
+        characters: (media.characters?.edges || []).map((edge) => {
+            const person = normalizePerson(edge?.node)
+            if (!person) return null
+            return {
+                ...person,
+                role: edge.role || null,
+                voiceActor: normalizePerson(edge.voiceActors?.[0]),
+            }
+        }).filter(Boolean),
+        staff: (media.staff?.edges || []).map((edge) => {
+            const person = normalizePerson(edge?.node)
+            if (!person) return null
+            return { ...person, role: edge.role || null }
+        }).filter(Boolean),
+    }
+}
+
+/** Watch-page AniList payload for stats, characters, and staff. */
+export async function fetchAnilistDetail(anilistId) {
+    const id = Number(anilistId)
+    if (!Number.isFinite(id) || id <= 0) return null
+    if (detailCache.has(id)) return normalizeAnilistDetail(detailCache.get(id))
+    if (detailInflight.has(id)) {
+        const media = await detailInflight.get(id)
+        return media ? normalizeAnilistDetail(media) : null
+    }
+
+    const request = (async () => {
+        try {
+            const res = await fetch(ANILIST_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ query: DETAIL_QUERY, variables: { id } }),
+            })
+            if (!res.ok) return null
+            const media = (await res.json())?.data?.Media
+            if (!media?.id) return null
+            detailCache.set(id, media)
+            return media
+        } catch {
+            return null
+        } finally {
+            detailInflight.delete(id)
+        }
+    })()
+
+    detailInflight.set(id, request)
+    const media = await request
+    return media ? normalizeAnilistDetail(media) : null
 }
