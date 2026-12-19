@@ -33,8 +33,15 @@ defineProps({
                 <div class="absolute -bottom-10 left-4 h-20 w-20 rounded-2xl bg-gray-300 ring-4 ring-white dark:bg-white/15 dark:ring-gray-950" />
             </div>
             <div class="space-y-4 px-4 pb-4 pt-12">
-                <div class="h-6 w-40 rounded-lg bg-gray-200 dark:bg-white/10" />
-                <div class="h-4 w-28 rounded bg-gray-200 dark:bg-white/10" />
+                <div class="flex min-w-0 items-center gap-x-2.5">
+                    <div class="min-w-0 flex-1">
+                        <div class="h-6 w-40 max-w-full rounded-lg bg-gray-200 dark:bg-white/10" />
+                    </div>
+                    <div class="flex shrink-0 items-center gap-2">
+                        <div class="h-4 w-10 rounded bg-gray-200 dark:bg-white/10" />
+                        <div class="h-4 w-10 rounded bg-gray-200 dark:bg-white/10" />
+                    </div>
+                </div>
                 <div class="h-11 rounded-xl bg-gray-200 dark:bg-white/10" />
                 <div class="grid grid-cols-3 gap-2">
                     <div v-for="n in 9" :key="n" class="aspect-[2/3] rounded-xl bg-gray-200 dark:bg-white/10" />

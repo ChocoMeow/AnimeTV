@@ -4,8 +4,10 @@ const props = defineProps({
     recentlyWatched: { type: Array, default: () => [] },
     favorites: { type: Array, default: () => [] },
     mutualFriends: { type: Array, default: () => [] },
+    favoritesLoading: { type: Boolean, default: false },
+    mutualLoading: { type: Boolean, default: false },
 })
-const emit = defineEmits(['select'])
+const emit = defineEmits(['select', 'tab'])
 
 const TABS = [
     { id: 'history', label: '觀看紀錄', icon: 'history' },
@@ -51,18 +53,17 @@ function setPanelRef(el, i) {
 }
 
 function updatePanelsHeight() {
-    const panel = panelEls.value[activeTabIndex.value]
-    if (!panel) return
-    panelsHeight.value = panel.scrollHeight
+    const heights = panelEls.value.map((panel) => panel?.scrollHeight || 0)
+    panelsHeight.value = Math.max(0, ...heights)
 }
 
 function observeActivePanel() {
     panelResizeObserver?.disconnect()
-    const panel = panelEls.value[activeTabIndex.value]
-    if (!panel) return
+    const panels = panelEls.value.filter(Boolean)
+    if (!panels.length) return
     updatePanelsHeight()
     panelResizeObserver = new ResizeObserver(updatePanelsHeight)
-    panelResizeObserver.observe(panel)
+    panels.forEach((panel) => panelResizeObserver.observe(panel))
 }
 
 function scrollDrawerToTop() {
@@ -81,6 +82,7 @@ function scrollDrawerToTop() {
 function selectTab(id) {
     if (id === activeTab.value) return
     activeTab.value = id
+    emit('tab', id)
     if (props.mobile) nextTick(scrollDrawerToTop)
 }
 
@@ -122,7 +124,7 @@ watch(activeTabIndex, () => nextTick(() => {
     observeActivePanel()
 }))
 watch(
-    [() => props.recentlyWatched, () => props.favorites, () => props.mutualFriends, () => props.mobile],
+    [() => props.recentlyWatched, () => props.favorites, () => props.mutualFriends, () => props.favoritesLoading, () => props.mutualLoading, () => props.mobile],
     () => nextTick(observeActivePanel),
 )
 
@@ -177,14 +179,15 @@ defineExpose({ reset })
             @touchend="onTouchEnd"
         >
             <div
-                class="flex w-full items-start will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                class="flex w-full items-stretch will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 :style="{ transform: `translate3d(-${activeTabIndex * 100}%, 0, 0)` }"
             >
                 <!-- History -->
                 <section
                     :ref="(el) => setPanelRef(el, 0)"
-                    class="box-border w-full min-w-full shrink-0 overflow-hidden"
+                    class="box-border flex w-full min-w-full shrink-0 flex-col overflow-hidden"
                     :class="mobile ? 'px-4 pt-1 pb-1' : 'px-0.5 py-0.5'"
+                    :style="panelsHeight ? { minHeight: `${panelsHeight}px` } : undefined"
                 >
                     <div v-if="recentlyWatched.length" class="grid gap-2.5 p-0.5" :class="mobile ? 'grid-cols-3' : 'grid-cols-4 lg:grid-cols-5 gap-3'">
                         <NuxtLink
@@ -230,7 +233,7 @@ defineExpose({ reset })
                     </div>
                     <div
                         v-else
-                        class="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-black/10 dark:border-white/10 px-6 text-xs text-gray-500 dark:text-gray-400"
+                        class="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-black/10 dark:border-white/10 px-6 text-xs text-gray-500 dark:text-gray-400"
                         :class="mobile ? 'py-24' : 'py-20'"
                     >
                         <span class="material-symbols-rounded text-3xl opacity-50">history_toggle_off</span>
@@ -241,10 +244,14 @@ defineExpose({ reset })
                 <!-- Favorites -->
                 <section
                     :ref="(el) => setPanelRef(el, 1)"
-                    class="box-border w-full min-w-full shrink-0 overflow-hidden"
+                    class="box-border flex w-full min-w-full shrink-0 flex-col overflow-hidden"
                     :class="mobile ? 'px-4 pt-1 pb-1' : 'px-0.5 py-0.5'"
+                    :style="panelsHeight ? { minHeight: `${panelsHeight}px` } : undefined"
                 >
-                    <div v-if="favorites.length" class="grid gap-2.5 p-0.5" :class="mobile ? 'grid-cols-3' : 'grid-cols-4 lg:grid-cols-5 gap-3'">
+                    <div v-if="favoritesLoading" class="grid animate-pulse gap-2.5 p-0.5" :class="mobile ? 'grid-cols-3' : 'grid-cols-4 lg:grid-cols-5 gap-3'">
+                        <div v-for="n in (mobile ? 9 : 10)" :key="n" class="aspect-[2/3] rounded-xl bg-gray-200 dark:bg-white/10" />
+                    </div>
+                    <div v-else-if="favorites.length" class="grid gap-2.5 p-0.5" :class="mobile ? 'grid-cols-3' : 'grid-cols-4 lg:grid-cols-5 gap-3'">
                         <NuxtLink
                             v-for="anime in favorites"
                             :key="anime.anime_ref_id"
@@ -284,7 +291,7 @@ defineExpose({ reset })
                     </div>
                     <div
                         v-else
-                        class="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-black/10 dark:border-white/10 px-6 text-xs text-gray-500 dark:text-gray-400"
+                        class="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-black/10 dark:border-white/10 px-6 text-xs text-gray-500 dark:text-gray-400"
                         :class="mobile ? 'py-24' : 'py-20'"
                     >
                         <span class="material-symbols-rounded text-3xl opacity-50">bookmark_remove</span>
@@ -295,10 +302,14 @@ defineExpose({ reset })
                 <!-- Mutual friends -->
                 <section
                     :ref="(el) => setPanelRef(el, 2)"
-                    class="box-border w-full min-w-full shrink-0 overflow-hidden"
+                    class="box-border flex w-full min-w-full shrink-0 flex-col overflow-hidden"
                     :class="mobile ? 'px-4 pt-1 pb-1' : 'px-0.5 py-0.5'"
+                    :style="panelsHeight ? { minHeight: `${panelsHeight}px` } : undefined"
                 >
-                    <div v-if="mutualFriends.length" class="p-0.5" :class="mobile ? 'space-y-2' : 'grid grid-cols-2 sm:grid-cols-3 gap-3'">
+                    <div v-if="mutualLoading" class="animate-pulse p-0.5" :class="mobile ? 'space-y-2' : 'grid grid-cols-2 sm:grid-cols-3 gap-3'">
+                        <div v-for="n in 4" :key="n" class="h-16 rounded-xl bg-gray-200 dark:bg-white/10" />
+                    </div>
+                    <div v-else-if="mutualFriends.length" class="p-0.5" :class="mobile ? 'space-y-2' : 'grid grid-cols-2 sm:grid-cols-3 gap-3'">
                         <div
                             v-for="person in mutualFriends"
                             :key="person.id"
@@ -310,7 +321,7 @@ defineExpose({ reset })
                     </div>
                     <div
                         v-else
-                        class="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-black/10 dark:border-white/10 px-6 text-xs text-gray-500 dark:text-gray-400"
+                        class="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-black/10 dark:border-white/10 px-6 text-xs text-gray-500 dark:text-gray-400"
                         :class="mobile ? 'py-24' : 'py-20'"
                     >
                         <span class="material-symbols-rounded text-3xl opacity-50">group_off</span>

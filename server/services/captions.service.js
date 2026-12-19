@@ -24,7 +24,7 @@ import { absoluteMediaUrl, videoUpstreamHeaders } from '~~/server/utils/videoUps
 
 const TABLE = 'caption_translations'
 const TTL_MS = 365 * 24 * 60 * 60 * 1000
-const TRANSLATOR_VERSION = 6
+const TRANSLATOR_VERSION = 5
 const CHUNK = 30
 const CHUNK_PASSES = 3
 const AI_MIN_INTERVAL_MS = 6_500

@@ -35,6 +35,9 @@ const watchingNow = ref(null)
 const bannerStyle = ref(null)
 
 const tabsRef = ref(null)
+const loadedTabs = { favorites: false, mutual: false }
+const favoritesLoading = ref(false)
+const mutualLoading = ref(false)
 const close = () => emit('update:modelValue', false)
 const onSelect = () => { emit('select'); close() }
 
@@ -124,58 +127,67 @@ function resolveWatchingNow() {
         : null
 }
 
+async function loadTab(tab) {
+    if ((tab !== 'favorites' && tab !== 'mutual') || !userId.value || loadedTabs[tab]) return
+    loadedTabs[tab] = true
+    const loadingRef = tab === 'favorites' ? favoritesLoading : mutualLoading
+    loadingRef.value = true
+    try {
+        if (tab === 'favorites') {
+            const { data: favs } = await client
+                .from('favorites')
+                .select(`anime_ref_id, created_at, ${WATCH_ANIME_META}`)
+                .eq('user_id', userId.value)
+                .order('created_at', { ascending: false })
+                .limit(24)
+            const favRows = withAnimeCovers(favs)
+            const mutualFavIds = await fetchMutualIds(userSettings.value.id, favRows, 'favorites', 'anime_ref_id')
+            favorites.value = favRows.map((row) => ({ ...row, isMutual: mutualFavIds.has(row.anime_ref_id) }))
+        } else {
+            const mutualRes = await client.rpc('get_mutual_friends', { p_friend_id: userId.value })
+            if (mutualRes.error) console.warn('get_mutual_friends:', mutualRes.error.message)
+            mutualFriends.value = (mutualRes.data || []).map((row) => ({
+                id: row.friend_user_id,
+                name: row.friend_name,
+                avatar: row.friend_avatar,
+            }))
+        }
+    } catch (err) {
+        loadedTabs[tab] = false
+        console.error(err)
+    } finally {
+        loadingRef.value = false
+    }
+}
+
 async function load() {
     if (!userId.value) return
     loading.value = true
     error.value = null
+    favorites.value = []
+    mutualFriends.value = []
+    loadedTabs.favorites = false
+    loadedTabs.mutual = false
 
     try {
-        const [{ data: history }, { data: favs }, { count }, mutualRes] = await Promise.all([
+        const [{ data: history }, { count }, { count: favoriteCount }] = await Promise.all([
             client
                 .from('watch_history_latest_updates')
                 .select(`anime_ref_id, episode_number, updated_at, progress_percentage, ${WATCH_ANIME_META}`)
                 .eq('user_id', userId.value)
                 .order('updated_at', { ascending: false })
                 .limit(24),
-            client
-                .from('favorites')
-                .select(`anime_ref_id, created_at, ${WATCH_ANIME_META}`)
-                .eq('user_id', userId.value)
-                .order('created_at', { ascending: false })
-                .limit(24),
             client.from('watch_history').select('*', { count: 'exact', head: true }).eq('user_id', userId.value),
-            client.rpc('get_mutual_friends', { p_friend_id: userId.value }).then((res) => {
-                if (res.error) {
-                    console.warn('get_mutual_friends:', res.error.message)
-                    return { data: [] }
-                }
-                return res
-            }),
+            client.from('favorites').select('*', { count: 'exact', head: true }).eq('user_id', userId.value),
         ])
 
         const historyRows = withAnimeCovers(history)
-        const favRows = withAnimeCovers(favs)
-        const myId = userSettings.value.id
-
-        const [mutualWatchIds, mutualFavIds] = await Promise.all([
-            fetchMutualIds(myId, historyRows, 'watch_history_latest_updates', 'anime_ref_id'),
-            fetchMutualIds(myId, favRows, 'favorites', 'anime_ref_id'),
-        ])
+        const mutualWatchIds = await fetchMutualIds(userSettings.value.id, historyRows, 'watch_history_latest_updates', 'anime_ref_id')
 
         recentlyWatched.value = historyRows.map((row) => ({ ...row, isMutual: mutualWatchIds.has(row.anime_ref_id) }))
-        favorites.value = favRows.map((row) => ({ ...row, isMutual: mutualFavIds.has(row.anime_ref_id) }))
-        mutualFriends.value = (mutualRes.data || []).map((row) => ({
-            id: row.friend_user_id,
-            name: row.friend_name,
-            avatar: row.friend_avatar,
-        }))
-
         stats.value = {
             totalWatched: count || 0,
-            totalFavorites: favorites.value.length,
-            mutualWatch: mutualWatchIds.size,
-            mutualFav: mutualFavIds.size,
-            mutualFriends: mutualFriends.value.length,
+            totalFavorites: favoriteCount || 0,
         }
 
         activityStatus.value = STATUS_MAP[friend.value.status] ?? inferActivityStatus(recentlyWatched.value[0]?.updated_at)
@@ -295,6 +307,9 @@ watch(
                             :recently-watched="recentlyWatched"
                             :favorites="favorites"
                             :mutual-friends="mutualFriends"
+                            :favorites-loading="favoritesLoading"
+                            :mutual-loading="mutualLoading"
+                            @tab="loadTab"
                             @select="onSelect"
                         />
                     </div>
@@ -403,6 +418,9 @@ watch(
                         :recently-watched="recentlyWatched"
                         :favorites="favorites"
                         :mutual-friends="mutualFriends"
+                        :favorites-loading="favoritesLoading"
+                        :mutual-loading="mutualLoading"
+                        @tab="loadTab"
                         @select="onSelect"
                     />
                 </div>

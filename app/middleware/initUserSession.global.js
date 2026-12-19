@@ -22,11 +22,13 @@ export default defineNuxtRouteMiddleware(async (to) => {
     }
 
     const user = useSupabaseUser()
+    const session = useSupabaseSession()
     const { mark, clear, wasSignedIn } = useOfflineAuthCache()
 
-    // Trust offline-signed-in flag while Supabase hydrates — do not await getSession (blocks splash).
-    const loggedIn = Boolean(user.value) || (import.meta.client && wasSignedIn())
-    if (user.value && import.meta.client) mark()
+    // Session/cookie can outlive a failed claims check; do not treat that as logout.
+    const loggedIn = Boolean(user.value || session.value || hasAuthCookie())
+        || (import.meta.client && wasSignedIn())
+    if ((user.value || session.value) && import.meta.client) mark()
     if (import.meta.client && !user.value && wasSignedIn() && !offline) {
         useSupabaseClient().auth.getSession().then(({ data }) => {
             if (!data.session) clear()
@@ -70,3 +72,15 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
     maybeInitPresence()
 })
+
+function hasAuthCookie() {
+    const prefix = useRuntimeConfig().public.supabase?.cookiePrefix
+    if (!prefix) return false
+    const header = import.meta.server
+        ? (useRequestHeaders(['cookie']).cookie || '')
+        : document.cookie
+    return header.split(';').some((part) => {
+        const name = part.trim().split('=')[0]
+        return name === prefix || name.startsWith(`${prefix}.`)
+    })
+}
