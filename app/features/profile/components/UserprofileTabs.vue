@@ -53,25 +53,17 @@ function setPanelRef(el, i) {
 }
 
 function updatePanelsHeight() {
-    const heights = panelEls.value.map((panel) => {
-        if (!panel) return 0
-        // Inline min-height is part of scrollHeight, so clear it before measuring.
-        const previous = panel.style.minHeight
-        panel.style.minHeight = ''
-        const height = panel.scrollHeight
-        panel.style.minHeight = previous
-        return height
-    })
-    panelsHeight.value = Math.max(0, ...heights)
+    const panel = panelEls.value[activeTabIndex.value]
+    panelsHeight.value = panel?.scrollHeight || 0
 }
 
 function observeActivePanel() {
     panelResizeObserver?.disconnect()
-    const panels = panelEls.value.filter(Boolean)
-    if (!panels.length) return
+    const panel = panelEls.value[activeTabIndex.value]
+    if (!panel) return
     updatePanelsHeight()
     panelResizeObserver = new ResizeObserver(updatePanelsHeight)
-    panels.forEach((panel) => panelResizeObserver.observe(panel))
+    panelResizeObserver.observe(panel)
 }
 
 function scrollDrawerToTop() {
@@ -187,15 +179,14 @@ defineExpose({ reset })
             @touchend="onTouchEnd"
         >
             <div
-                class="flex w-full items-stretch will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                class="flex w-full items-start will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 :style="{ transform: `translate3d(-${activeTabIndex * 100}%, 0, 0)` }"
             >
                 <!-- History -->
                 <section
                     :ref="(el) => setPanelRef(el, 0)"
-                    class="profile-tab-panel box-border flex w-full min-w-full shrink-0 flex-col overflow-hidden"
-                    :class="mobile ? 'is-mobile px-4 pt-1 pb-1' : 'px-0.5 py-0.5'"
-                    :style="panelsHeight ? { minHeight: `${panelsHeight}px` } : undefined"
+                    class="box-border flex w-full min-w-full shrink-0 flex-col overflow-hidden"
+                    :class="mobile ? 'px-4 pt-1 pb-1' : 'px-0.5 py-0.5'"
                 >
                     <div v-if="recentlyWatched.length" class="grid gap-2.5 p-0.5" :class="mobile ? 'grid-cols-3' : 'grid-cols-4 lg:grid-cols-5 gap-3'">
                         <NuxtLink
@@ -252,9 +243,8 @@ defineExpose({ reset })
                 <!-- Favorites -->
                 <section
                     :ref="(el) => setPanelRef(el, 1)"
-                    class="profile-tab-panel box-border flex w-full min-w-full shrink-0 flex-col overflow-hidden"
-                    :class="mobile ? 'is-mobile px-4 pt-1 pb-1' : 'px-0.5 py-0.5'"
-                    :style="panelsHeight ? { minHeight: `${panelsHeight}px` } : undefined"
+                    class="box-border flex w-full min-w-full shrink-0 flex-col overflow-hidden"
+                    :class="mobile ? 'px-4 pt-1 pb-1' : 'px-0.5 py-0.5'"
                 >
                     <div v-if="favoritesLoading" class="grid animate-pulse gap-2.5 p-0.5" :class="mobile ? 'grid-cols-3' : 'grid-cols-4 lg:grid-cols-5 gap-3'">
                         <div v-for="n in (mobile ? 9 : 10)" :key="n" class="aspect-[2/3] rounded-xl bg-gray-200 dark:bg-white/10" />
@@ -310,9 +300,8 @@ defineExpose({ reset })
                 <!-- Mutual friends -->
                 <section
                     :ref="(el) => setPanelRef(el, 2)"
-                    class="profile-tab-panel box-border flex w-full min-w-full shrink-0 flex-col overflow-hidden"
-                    :class="mobile ? 'is-mobile px-4 pt-1 pb-1' : 'px-0.5 py-0.5'"
-                    :style="panelsHeight ? { minHeight: `${panelsHeight}px` } : undefined"
+                    class="box-border flex w-full min-w-full shrink-0 flex-col overflow-hidden"
+                    :class="mobile ? 'px-4 pt-1 pb-1' : 'px-0.5 py-0.5'"
                 >
                     <div v-if="mutualLoading" class="animate-pulse p-0.5" :class="mobile ? 'space-y-2' : 'grid grid-cols-2 sm:grid-cols-3 gap-3'">
                         <div v-for="n in 4" :key="n" class="h-16 rounded-xl bg-gray-200 dark:bg-white/10" />
@@ -340,19 +329,3 @@ defineExpose({ reset })
         </div>
     </div>
 </template>
-
-<style scoped>
-/* Three poster rows: grid padding, card height from column width, and row gaps. */
-.profile-tab-panel {
-    container-type: inline-size;
-    min-height: calc(0.5rem + 3 * ((100cqw - 0.25rem - 2.25rem) / 4 * 1.5) + 1.5rem);
-}
-.profile-tab-panel.is-mobile {
-    min-height: calc(0.75rem + 3 * ((100cqw - 0.25rem - 1.25rem) / 3 * 1.5) + 1.25rem);
-}
-@media (min-width: 1024px) {
-    .profile-tab-panel:not(.is-mobile) {
-        min-height: calc(0.5rem + 3 * ((100cqw - 0.25rem - 3rem) / 5 * 1.5) + 1.5rem);
-    }
-}
-</style>
