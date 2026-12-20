@@ -35,6 +35,11 @@ export default defineNuxtRouteMiddleware(async (to) => {
         })
     }
 
+    // Refresh once in the browser before any API call uses the session cookie.
+    if (loggedIn && import.meta.client && !offline) {
+        await useSupabaseClient().auth.getSession()
+    }
+
     if (!loggedIn) {
         // Prerender real HTML shells for the SW precache (avoid meta-refresh stubs).
         if (path === '/') {

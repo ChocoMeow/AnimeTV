@@ -6,8 +6,9 @@ export function useAuthUserId() {
     const user = useSupabaseUser()
     const userId = computed(() => user.value?.sub || user.value?.id || null)
 
-    /** Run fn when auth user id is ready (immediate if already set). */
+    /** Run fn when auth user id is ready (immediate if already set). Client only, so the page request can refresh first. */
     function whenUserReady(fn) {
+        if (import.meta.server) return
         return watch(userId, (id) => id && fn(id), { immediate: true })
     }
 
