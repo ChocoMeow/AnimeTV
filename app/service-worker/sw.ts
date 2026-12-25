@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 /**
  * PWA service worker (injectManifest).
- * - Navigations: SWR cached shell; offline → precached /offline
+ * - Navigations: NetworkFirst so SSR auth refresh runs before client boot; offline → cache / precached /offline
  * - Activate: drop app-pages so HTML matches new /_nuxt hashes after update
  */
 import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute } from 'workbox-precaching'
@@ -9,7 +9,7 @@ import { clientsClaim } from 'workbox-core'
 import { registerRoute } from 'workbox-routing'
 import { CacheableResponsePlugin } from 'workbox-cacheable-response'
 import { ExpirationPlugin } from 'workbox-expiration'
-import { CacheFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies'
+import { CacheFirst, NetworkFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies'
 
 declare let self: ServiceWorkerGlobalScope
 
@@ -35,7 +35,7 @@ async function offlineFallback(): Promise<Response> {
 
 registerRoute(
     ({ request, sameOrigin }) => sameOrigin && request.mode === 'navigate',
-    new StaleWhileRevalidate({
+    new NetworkFirst({
         cacheName: 'app-pages',
         matchOptions: { ignoreVary: true, ignoreSearch: true },
         plugins: [
@@ -56,7 +56,10 @@ registerRoute(
     ({ url, sameOrigin }) => sameOrigin && /^\/api\/(anime|search|public\/welcome-preview)/i.test(url.pathname),
     new StaleWhileRevalidate({
         cacheName: 'anime-api',
-        plugins: [new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: WEEK })],
+        plugins: [
+            new CacheableResponsePlugin({ statuses: [200] }),
+            new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: WEEK }),
+        ],
     }),
     'GET',
 )

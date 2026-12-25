@@ -48,6 +48,7 @@ const isClient = () => typeof window !== 'undefined'
 const isPageVisible = () => isClient() && !document.hidden
 
 export const useUserStatus = () => {
+    const supabaseClient = useSupabaseClient()
     const { userSettings } = useUserSettings()
     const { isIncognito } = useIncognitoMode()
 
@@ -61,6 +62,9 @@ export const useUserStatus = () => {
     const fetchWsTicket = async () => {
         if (!isClient()) return null
         try {
+            // Wait for any in-flight browser token refresh (e.g. after visibilitychange)
+            // so /api/presence/ticket never races the browser client with an old refresh token.
+            await supabaseClient.auth.getSession().catch(() => null)
             const res = await $fetch('/api/presence/ticket', { method: 'POST' })
             return res?.ticket ?? null
         } catch {
