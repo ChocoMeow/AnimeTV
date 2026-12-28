@@ -25,20 +25,26 @@ export default defineNuxtRouteMiddleware(async (to) => {
     const session = useSupabaseSession()
     const { mark, clear, wasSignedIn } = useOfflineAuthCache()
 
+    // On SSR, 01-session-refresh strips expiring/expired cookies in-memory so the
+    // server never consumes single-use refresh tokens; hand off to the browser.
+    const authNeedsClientRefresh = import.meta.server
+        && Boolean(useRequestEvent()?.context?._authNeedsClientRefresh)
+
     // Session/cookie can outlive a failed claims check; do not treat that as logout.
-    const loggedIn = Boolean(user.value || session.value || hasAuthCookie())
+    let loggedIn = Boolean(user.value || session.value || hasAuthCookie() || authNeedsClientRefresh)
         || (import.meta.client && wasSignedIn())
-    if ((user.value || session.value) && import.meta.client) mark()
-    if (import.meta.client && !user.value && wasSignedIn() && !offline) {
-        useSupabaseClient().auth.getSession().then(({ data }) => {
-            if (!data.session) clear()
-        })
-    }
 
     // Refresh once in the browser before any API call uses the session cookie.
     if (loggedIn && import.meta.client && !offline) {
-        await useSupabaseClient().auth.getSession()
+        const { data } = await useSupabaseClient().auth.getSession().catch(() => ({ data: { session: null } }))
+        if (data?.session && !session.value) session.value = data.session
+        if (!user.value && !session.value && !hasAuthCookie()) {
+            clear()
+            loggedIn = false
+        }
     }
+
+    if ((user.value || session.value) && import.meta.client) mark()
 
     if (!loggedIn) {
         // Prerender real HTML shells for the SW precache (avoid meta-refresh stubs).
@@ -86,6 +92,6 @@ function hasAuthCookie() {
         : document.cookie
     return header.split(';').some((part) => {
         const name = part.trim().split('=')[0]
-        return name === prefix || name.startsWith(`${prefix}.`)
+        return name === prefix || (name.startsWith(`${prefix}.`) && /^(0|[1-9]\d*)$/.test(name.slice(prefix.length + 1)))
     })
 }

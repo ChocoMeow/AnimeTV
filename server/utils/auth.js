@@ -2,6 +2,15 @@ import { serverSupabaseUser, serverSupabaseClient } from '#supabase/server'
 import { createLoggedError, getRequestLogger } from '~~/server/utils/logger'
 
 export async function authUser(event) {
+    if (event.context._authNeedsClientRefresh) {
+        setResponseHeader(event, 'X-Auth-Refresh', '1')
+        setResponseHeader(event, 'Cache-Control', 'private, no-store')
+        throw createError({
+            statusCode: 401,
+            statusMessage: 'Unauthorized - Session refresh required',
+        })
+    }
+
     const user = await serverSupabaseUser(event).catch(() => null)
 
     if (!user) {

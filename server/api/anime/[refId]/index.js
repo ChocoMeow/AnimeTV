@@ -17,6 +17,6 @@ export default defineEventHandler(async (event) => {
         withRelated,
     })
 
-    setHeader(event, 'Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
+    setHeader(event, 'Cache-Control', 'private, max-age=60, stale-while-revalidate=300')
     return body
 })

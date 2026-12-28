@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 /**
  * PWA service worker (injectManifest).
- * - Navigations: NetworkFirst so SSR auth refresh runs before client boot; offline → cache / precached /offline
+ * - Navigations: NetworkFirst; never cache no-store shells; offline → cache / precached /offline
  * - Activate: drop app-pages so HTML matches new /_nuxt hashes after update
  */
 import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute } from 'workbox-precaching'
@@ -33,12 +33,21 @@ async function offlineFallback(): Promise<Response> {
     )
 }
 
+const noStoreFilterPlugin = {
+    cacheWillUpdate: async ({ response }: { response: Response }) => {
+        const cc = response.headers.get('cache-control') || ''
+        if (/\bno-store\b/i.test(cc)) return null
+        return response
+    },
+}
+
 registerRoute(
     ({ request, sameOrigin }) => sameOrigin && request.mode === 'navigate',
     new NetworkFirst({
         cacheName: 'app-pages',
         matchOptions: { ignoreVary: true, ignoreSearch: true },
         plugins: [
+            noStoreFilterPlugin,
             new CacheableResponsePlugin({ statuses: [200] }),
             new ExpirationPlugin({ maxEntries: 80, maxAgeSeconds: WEEK }),
             { handlerDidError: () => offlineFallback() },
@@ -57,6 +66,7 @@ registerRoute(
     new StaleWhileRevalidate({
         cacheName: 'anime-api',
         plugins: [
+            noStoreFilterPlugin,
             new CacheableResponsePlugin({ statuses: [200] }),
             new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: WEEK }),
         ],
