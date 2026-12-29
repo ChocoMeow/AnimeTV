@@ -25,16 +25,11 @@ export default defineNuxtRouteMiddleware(async (to) => {
     const session = useSupabaseSession()
     const { mark, clear, wasSignedIn } = useOfflineAuthCache()
 
-    // On SSR, 01-session-refresh strips expiring/expired cookies in-memory so the
-    // server never consumes single-use refresh tokens; hand off to the browser.
-    const authNeedsClientRefresh = import.meta.server
-        && Boolean(useRequestEvent()?.context?._authNeedsClientRefresh)
-
     // Session/cookie can outlive a failed claims check; do not treat that as logout.
-    let loggedIn = Boolean(user.value || session.value || hasAuthCookie() || authNeedsClientRefresh)
+    let loggedIn = Boolean(user.value || session.value || hasAuthCookie())
         || (import.meta.client && wasSignedIn())
 
-    // Refresh once in the browser before any API call uses the session cookie.
+    // Ensure the browser's singleton client finishes any pending refresh before API calls.
     if (loggedIn && import.meta.client && !offline) {
         const { data } = await useSupabaseClient().auth.getSession().catch(() => ({ data: { session: null } }))
         if (data?.session && !session.value) session.value = data.session
@@ -76,8 +71,11 @@ export default defineNuxtRouteMiddleware(async (to) => {
         }
     }
 
+    // Run sequentially so startup requests never race on an expiring refresh token.
     if (!settingsLoaded.value && navigator.onLine) {
-        Promise.all([fetchSettings(), fetchAdminRole()]).then(maybeInitPresence)
+        fetchSettings()
+            .then(() => fetchAdminRole())
+            .then(maybeInitPresence)
         return
     }
 

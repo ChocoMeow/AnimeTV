@@ -99,11 +99,14 @@ async function fetchChartData() {
     }
 }
 
-// Auth ready after hard reload — fetch when user id is available.
+// Auth ready after hard reload — ensure session is fresh, then load sequentially
+// so parallel /api/profile/* calls never race on a single-use refresh token.
 whenUserReady(async () => {
     loading.value = true
     try {
-        await Promise.all([fetchAnalytics(), fetchChartData()])
+        await useSupabaseClient().auth.getSession().catch(() => null)
+        await fetchAnalytics()
+        await fetchChartData()
     } catch (e) {
         console.error(e)
     } finally {

@@ -202,7 +202,11 @@ async function handleOAuthCallback() {
         authMessage.value = "正在驗證您的身份..."
         const code = urlParams.get("code") || hashParams.get("code")
         try {
-            const { data, error: exErr } = await client.auth.exchangeCodeForSession(code)
+            // Wait for GoTrueClient._initialize() first so we never double-exchange the PKCE code.
+            const { data: existing } = await client.auth.getSession()
+            if (existing?.session) return
+
+            const { error: exErr } = await client.auth.exchangeCodeForSession(code)
             if (exErr) {
                 error.value = exErr.message || '登入驗證失敗'
                 authStatus.value = 'error'

@@ -35,6 +35,7 @@ async function offlineFallback(): Promise<Response> {
 
 const noStoreFilterPlugin = {
     cacheWillUpdate: async ({ response }: { response: Response }) => {
+        if (response.redirected) return null
         const cc = response.headers.get('cache-control') || ''
         if (/\bno-store\b/i.test(cc)) return null
         return response

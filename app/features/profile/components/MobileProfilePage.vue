@@ -78,7 +78,7 @@ async function signOut() {
     clearAdmin()
     clearOfflineAuthFlag()
     resetSettings()
-    await client.auth.signOut()
+    await client.auth.signOut({ scope: 'local' })
     navigateTo('/login')
 }
 
