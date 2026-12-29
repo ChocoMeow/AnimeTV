@@ -123,7 +123,7 @@ export function useAnimeSearch() {
     }
 
     async function fetchSearchHistory() {
-        if (isOffline()) return
+        if (import.meta.server || isOffline()) return
         if (!userId.value) {
             searchHistory.value = []
             return
@@ -173,10 +173,12 @@ export function useAnimeSearch() {
         debouncedSearch()
     })
 
-    watch(userId, (id) => {
-        if (id) fetchSearchHistory()
-        else searchHistory.value = []
-    }, { immediate: true })
+    if (import.meta.client) {
+        watch(userId, (id) => {
+            if (id) fetchSearchHistory()
+            else searchHistory.value = []
+        }, { immediate: true })
+    }
 
     onUnmounted(() => {
         clearMicError()
