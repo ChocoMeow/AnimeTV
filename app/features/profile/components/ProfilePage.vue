@@ -458,7 +458,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                     活躍 <strong class="font-semibold text-gray-900 dark:text-white">{{ activeHeatmapDays }}</strong> / 42 天
                                 </p>
                             </div>
-                            <span class="rounded-full bg-black/[0.04] px-2.5 py-1 text-[0.6875rem] font-medium tabular-nums text-gray-600 dark:bg-white/[0.07] dark:text-gray-300">
+                            <span class="text-xs font-medium tabular-nums text-gray-500 dark:text-gray-400">
                                 {{ activeHeatmapInfo ? `${activeHeatmapInfo.date} · ${activeHeatmapInfo.label}` : '點擊格子查看當日' }}
                             </span>
                         </div>
@@ -615,11 +615,11 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                         </div>
                         <span
                             v-if="chart.badge"
-                            class="rounded-full px-3 py-1 text-xs tabular-nums"
+                            class="shrink-0 text-xs tabular-nums"
                             :class="
                                 chart.badgeSolid
-                                    ? 'bg-gray-950 font-semibold text-white dark:bg-white dark:text-gray-950'
-                                    : 'bg-black/[0.04] font-medium text-gray-600 dark:bg-white/[0.07] dark:text-gray-300'
+                                    ? 'font-semibold text-gray-950 dark:text-white'
+                                    : 'text-gray-500 dark:text-gray-400'
                             "
                         >{{ chart.badge }}</span>
                     </div>
