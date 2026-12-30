@@ -31,16 +31,25 @@ export function useSlidingPill(containerRef, activeIndexRef) {
 
     watch(activeIndexRef, () => nextTick(() => sync(true)))
 
-    onMounted(() => {
-        if (!import.meta.client) return
-        nextTick(() => {
-            sync(false)
-            if (containerRef.value && 'ResizeObserver' in window) {
-                resizeObserver = new ResizeObserver(() => sync(false))
-                resizeObserver.observe(containerRef.value)
+    watch(
+        containerRef,
+        (el) => {
+            if (!import.meta.client) return
+            if (resizeObserver) {
+                resizeObserver.disconnect()
+                resizeObserver = null
             }
-        })
-    })
+            if (!el) return
+            nextTick(() => {
+                sync(false)
+                if ('ResizeObserver' in window) {
+                    resizeObserver = new ResizeObserver(() => sync(false))
+                    resizeObserver.observe(el)
+                }
+            })
+        },
+        { flush: 'post' },
+    )
 
     onBeforeUnmount(() => {
         if (resizeObserver) resizeObserver.disconnect()

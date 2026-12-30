@@ -1,118 +1,222 @@
 <script setup>
+import ProfileBarChart from './ProfileBarChart.vue'
+import ProfilePillTabs from './ProfilePillTabs.vue'
+import ProfileRankBars from './ProfileRankBars.vue'
+
 const appConfig = useAppConfig()
 const user = useSupabaseUser()
 const { userId, whenUserReady } = useAuthUserId()
 
-const loading = ref(true)
-const analytics = ref(null)
-const statsPeriod = ref('month')
-const periodOptions = [
-    { value: 'week', label: '週' },
-    { value: 'month', label: '月' },
-    { value: 'year', label: '年' },
+const MONTHLY_OPTIONS = [
+    { value: 'monthly', label: '單月觀看' },
+    { value: 'cumulative', label: '累積成長' },
 ]
-const chartData = ref({
+const PERIOD_OPTIONS = [
+    { value: 'week', label: '近 7 天' },
+    { value: 'month', label: '近 30 天' },
+    { value: 'year', label: '近 12 月' },
+]
+const HEATMAP_TONES = [
+    'bg-black/[0.045] dark:bg-white/[0.05]',
+    'bg-gray-900/20 dark:bg-white/20',
+    'bg-gray-900/45 dark:bg-white/40',
+    'bg-gray-900/70 dark:bg-white/70',
+    'bg-gray-950 dark:bg-white',
+]
+const WEEKDAY_HEADERS = ['一', '二', '三', '四', '五', '六', '日']
+
+const emptyChartData = (period = 'month') => ({
     timeSpent: { labels: [], values: [] },
     genreDistribution: [],
     topAnimeByTime: [],
     topStudios: [],
-    period: 'month',
+    period,
 })
+
+const loading = ref(true)
+const loadError = ref(false)
+const analytics = ref(null)
+const monthlyMode = ref('monthly')
+const statsPeriod = ref('month')
+const chartData = ref(emptyChartData('month'))
 const chartLoading = ref(false)
+const activeHeatmapIndex = ref(null)
 
 const displayName = computed(() => user.value?.user_metadata?.name || user.value?.user_metadata?.full_name || '使用者')
 const email = computed(() => user.value?.email || '')
 const avatarUrl = computed(() => user.value?.user_metadata?.avatar_url || user.value?.user_metadata?.picture || '')
+const heroBackdrop = computed(() => analytics.value?.topAnimeByTime?.[0]?.anime_image || '')
 
-const monthlyCumulative = computed(() => {
-    const vals = analytics.value?.monthlyWatch?.values
-    if (!vals?.length) return []
-    let sum = 0
-    return vals.map((v) => { sum += v; return sum })
-})
-
-const monthlyCumulativeMax = computed(() => {
-    const arr = monthlyCumulative.value
-    return arr.length ? Math.max(...arr, 1) : 1
-})
-
-const tagBarMax = computed(() => {
-    const t = analytics.value?.topTagsByTime
-    return t?.length ? Math.max(...t.map((x) => x.seconds), 1) : 1
-})
-
-const periodStudioMax = computed(() => {
-    const t = chartData.value?.topStudios
-    return t?.length ? Math.max(...t.map((x) => x.seconds), 1) : 1
-})
+const sumValues = (arr) => (arr || []).reduce((acc, v) => acc + (v || 0), 0)
 
 /** Human watch-time label (not m:ss — that is shared formatDuration). */
 function formatWatchLabel(seconds) {
-    if (!seconds || seconds < 60) return `${seconds || 0} 秒`
+    if (!seconds || seconds < 60) return `${Math.round(seconds || 0)} 秒`
     const m = Math.floor(seconds / 60)
     const h = Math.floor(m / 60)
     const mins = m % 60
-    if (h > 0) return `${h} 小時 ${mins} 分鐘`
+    if (h > 0) return mins > 0 ? `${h} 小時 ${mins} 分鐘` : `${h} 小時`
     return `${mins} 分鐘`
 }
 
-function barHeight(values, val, pxMax) {
-    const max = Math.max(1, ...values.map((x) => x || 0))
-    return Math.max(4, ((val || 0) / max) * pxMax)
-}
+const totalWatchParts = computed(() => {
+    const seconds = analytics.value?.summary?.totalWatchSeconds || 0
+    if (!seconds || seconds < 60) return { primary: `${Math.round(seconds)}`, unit: '秒', sub: '' }
+    const m = Math.floor(seconds / 60)
+    const h = Math.floor(m / 60)
+    const mins = m % 60
+    if (h > 0) return { primary: h.toLocaleString(), unit: '小時', sub: mins > 0 ? `${mins} 分鐘` : '' }
+    return { primary: `${mins}`, unit: '分鐘', sub: '' }
+})
 
-function heatmapIntensity(val, peak) {
-    const p = peak > 0 ? (val || 0) / peak : 0
-    const a = 0.08 + p * 0.92
-    return `rgba(99, 102, 241, ${a})`
-}
+const avgProgressRing = computed(() => {
+    const pct = Math.min(100, Math.max(0, Number(analytics.value?.summary?.averageProgressPercent) || 0))
+    const circumference = 2 * Math.PI * 16
+    return { pct, circumference, offset: circumference * (1 - pct / 100) }
+})
 
-function heatmapTitle(index) {
+const activeMonthlyValues = computed(() => {
+    const vals = analytics.value?.monthlyWatch?.values || []
+    if (monthlyMode.value !== 'cumulative') return vals
+    let sum = 0
+    return vals.map((v) => (sum += v || 0))
+})
+
+const monthlyTotalSeconds = computed(() => sumValues(analytics.value?.monthlyWatch?.values))
+const periodTotalSeconds = computed(() => sumValues(chartData.value?.timeSpent?.values))
+
+const activeHeatmapDays = computed(() =>
+    (analytics.value?.heatmap42?.values || []).filter((v) => (v || 0) > 0).length,
+)
+
+const activeHeatmapInfo = computed(() => {
+    const idx = activeHeatmapIndex.value
     const h = analytics.value?.heatmap42
-    if (!h?.labels?.[index]) return ''
-    const v = h.values[index] || 0
-    return `${h.labels[index]}：${formatWatchLabel(v)}`
+    if (idx === null || !h?.labels?.[idx]) return null
+    return { date: h.labels[idx], label: formatWatchLabel(h.values[idx] || 0) }
+})
+
+function heatmapTileClass(val, peak) {
+    if (!val || val <= 0 || !peak) return HEATMAP_TONES[0]
+    return HEATMAP_TONES[Math.min(4, Math.floor((val / peak) * 4) + 1)]
 }
+
+function toRankBarItems(list, getValue, formatText, { includeShare = false } = {}) {
+    if (!list?.length) return []
+    const values = list.map((item) => getValue(item) || 0)
+    const max = Math.max(1, ...values)
+    const total = Math.max(1, sumValues(values))
+    return list.map((item, i) => ({
+        label: item.label,
+        valueText: formatText(values[i], total),
+        metaText: includeShare ? `${Math.round((values[i] / total) * 100)}%` : '',
+        ratio: values[i] / max,
+    }))
+}
+
+const tagRankItems = computed(() =>
+    toRankBarItems(analytics.value?.topTagsByTime, (x) => x.seconds, formatWatchLabel, { includeShare: true }),
+)
+const studioRankItems = computed(() =>
+    toRankBarItems(analytics.value?.topStudios, (x) => x.seconds, formatWatchLabel),
+)
+const periodGenreItems = computed(() =>
+    toRankBarItems(chartData.value.genreDistribution.slice(0, 5), (x) => x.value, (v, total) => `${Math.round((v / total) * 100)}%`),
+)
+const periodStudioItems = computed(() =>
+    toRankBarItems(chartData.value.topStudios.slice(0, 5), (x) => x.seconds, formatWatchLabel),
+)
+
+const behaviorCharts = computed(() => {
+    const a = analytics.value
+    if (!a) return []
+    return [
+        {
+            id: 'hour',
+            title: '追番時段',
+            subtitle: '24 小時累積觀看分布',
+            badge: a.summary.peakHourLabel ? `最常 ${a.summary.peakHourLabel}` : '',
+            badgeSolid: true,
+            labels: a.watchByHour.labels,
+            values: a.watchByHour.values,
+            formatValue: formatWatchLabel,
+            formatAxis: (l) => `${Number(l.slice(0, 2))}時`,
+            sparseAxis: true,
+            ariaLabel: '24 小時觀看時段分布',
+        },
+        {
+            id: 'weekday',
+            title: '週間節奏',
+            subtitle: '星期一至星期日累積時數',
+            badge: a.summary.favoriteWeekdayLabel ? `最愛 ${a.summary.favoriteWeekdayLabel}` : '',
+            badgeSolid: true,
+            labels: a.watchByWeekday.labels,
+            values: a.watchByWeekday.values,
+            formatValue: formatWatchLabel,
+            formatAxis: (l) => l.replace('週', ''),
+            ariaLabel: '每週各日觀看時數分布',
+        },
+        {
+            id: 'progress',
+            title: '單集完成度分布',
+            subtitle: '各播放進度區間的集數筆數',
+            badge: `集均 ${a.summary.averageProgressPercent}%`,
+            labels: a.progressHistogram.labels,
+            values: a.progressHistogram.values,
+            formatValue: (v) => `${v} 集`,
+            ariaLabel: '播放完成度分布',
+        },
+        {
+            id: 'episodes',
+            title: '集數區間偏好',
+            subtitle: '各集數範圍花費的觀看時間',
+            badge: `深度觀看 ${a.summary.deepWatchedAnimeCount} / ${a.summary.uniqueAnimeCount} 部`,
+            labels: a.episodeBuckets.labels,
+            values: a.episodeBuckets.values,
+            formatValue: formatWatchLabel,
+            formatLabel: (l) => `第 ${l} 集`,
+            formatAxis: (l) => `第${l}集`,
+            ariaLabel: '集數區間觀看時間分布',
+        },
+    ]
+})
 
 async function fetchAnalytics() {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
-    const data = await $fetch('/api/profile/analytics', { query: { tz } })
-    analytics.value = data
+    analytics.value = await $fetch('/api/profile/analytics', { query: { tz } })
 }
 
 async function fetchChartData() {
     chartLoading.value = true
     try {
         const data = await $fetch('/api/profile/stats', { query: { period: statsPeriod.value } })
-        chartData.value = {
-            timeSpent: data.timeSpent || { labels: [], values: [] },
-            genreDistribution: data.genreDistribution || [],
-            topAnimeByTime: data.topAnimeByTime || [],
-            topStudios: data.topStudios || [],
-            period: data.period || statsPeriod.value,
-        }
+        chartData.value = { ...emptyChartData(statsPeriod.value), ...data }
     } catch (err) {
         console.error('Failed to fetch chart data:', err)
-        chartData.value = { timeSpent: { labels: [], values: [] }, genreDistribution: [], topAnimeByTime: [], topStudios: [], period: statsPeriod.value }
+        chartData.value = emptyChartData(statsPeriod.value)
     } finally {
         chartLoading.value = false
     }
 }
 
-// Auth ready after hard reload — ensure session is fresh, then load sequentially
-// so parallel /api/profile/* calls never race on a single-use refresh token.
-whenUserReady(async () => {
+async function loadAll() {
     loading.value = true
+    loadError.value = false
     try {
         await useSupabaseClient().auth.getSession().catch(() => null)
         await fetchAnalytics()
         await fetchChartData()
     } catch (e) {
         console.error(e)
+        loadError.value = true
     } finally {
         loading.value = false
     }
-})
+}
+
+// Auth ready after hard reload — ensure session is fresh, then load sequentially
+// so parallel /api/profile/* calls never race on a single-use refresh token.
+whenUserReady(loadAll)
 
 watch(statsPeriod, () => {
     if (userId.value) fetchChartData()
@@ -122,487 +226,434 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 </script>
 
 <template>
-    <div class="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-6 sm:py-8">
-
-        <!-- Page header -->
-        <div class="mb-6 sm:mb-8">
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white mb-2">個人資料</h1>
-            <p class="text-gray-600 dark:text-gray-400">觀看統計、習慣與趨勢</p>
+    <div class="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8 md:px-6">
+        <!-- Loading Skeleton -->
+        <div v-if="loading" class="space-y-6 animate-pulse">
+            <div class="h-44 rounded-3xl bg-black/[0.04] dark:bg-white/[0.05]" />
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 sm:gap-4">
+                <div v-for="n in 5" :key="n" class="h-28 rounded-2xl bg-black/[0.04] dark:bg-white/[0.05]" :class="n === 1 && 'col-span-2 sm:col-span-1'" />
+            </div>
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                <div class="h-72 rounded-3xl bg-black/[0.04] dark:bg-white/[0.05] lg:col-span-7" />
+                <div class="h-72 rounded-3xl bg-black/[0.04] dark:bg-white/[0.05] lg:col-span-5" />
+            </div>
         </div>
 
-        <!-- Loading -->
-        <div v-if="loading" class="flex items-center justify-center py-20">
-            <LoadingSpinner size="xl" />
+        <!-- Error State -->
+        <div v-else-if="loadError || !analytics" class="profile-card flex flex-col items-center justify-center px-6 py-20 text-center">
+            <span class="material-symbols-rounded mb-3 text-4xl text-gray-400 dark:text-gray-500" aria-hidden="true">error_outline</span>
+            <p class="text-base font-semibold text-gray-900 dark:text-white">無法載入個人統計資料</p>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">請稍後再試或重新整理頁面</p>
+            <button
+                type="button"
+                class="mt-5 inline-flex items-center gap-1.5 rounded-full bg-gray-950 px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 dark:bg-white dark:text-gray-950"
+                @click="loadAll"
+            >
+                <span class="material-symbols-rounded text-base" aria-hidden="true">refresh</span>
+                重新載入
+            </button>
         </div>
 
-        <div v-else-if="analytics" class="space-y-6">
-
-            <!-- ── 1. ACCOUNT STRIP ── -->
-            <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between p-5 rounded-2xl panel-card">
-                <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-center min-w-0 flex-1">
-                    <UserAvatar
-                        :src="avatarUrl"
-                        :name="displayName"
-                        :max-initials="2"
-                        rounded="rounded-xl"
-                        class="w-16 h-16 shrink-0 text-lg"
-                        img-class="border border-black/10 dark:border-white/10"
+        <!-- Main Dashboard -->
+        <div v-else class="space-y-6 sm:space-y-8">
+            <!-- ── 1. HERO PROFILE CARD ── -->
+            <section class="profile-card relative overflow-hidden p-5 sm:p-7">
+                <div v-if="heroBackdrop" class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                    <AppImage
+                        :src="heroBackdrop"
+                        alt=""
+                        class="absolute inset-0 h-full w-full scale-110 opacity-20 blur-2xl dark:opacity-25"
+                        img-class="h-full w-full object-cover object-center"
+                        :placeholder="false"
+                        :reveal="false"
                     />
-                    <div class="min-w-0 flex-1">
-                        <p class="text-lg font-semibold text-gray-900 dark:text-gray-100 truncate">{{ displayName }}</p>
-                        <p v-if="email" class="text-sm text-gray-600 dark:text-gray-400 truncate">{{ email }}</p>
-                        <div v-if="analytics.summary.firstWatchAt" class="flex flex-wrap gap-x-4 mt-1">
-                            <span class="text-xs text-gray-500 dark:text-gray-500">
-                                最早紀錄 {{ formatDate(analytics.summary.firstWatchAt) }}
-                            </span>
-                            <span v-if="analytics.summary.lastWatchAt" class="text-xs text-gray-500 dark:text-gray-500">
-                                最近紀錄 {{ formatDate(analytics.summary.lastWatchAt) }}
-                            </span>
-                        </div>
-                    </div>
+                    <div class="absolute inset-0 bg-gradient-to-r from-[#FAFAF8]/95 via-[#FAFAF8]/85 to-[#FAFAF8]/70 dark:from-[#141416]/95 dark:via-[#141416]/85 dark:to-[#141416]/70" />
                 </div>
-                <AppChip
-                    to="/settings"
-                    variant="solid"
-                    icon="settings"
-                    class="w-full sm:w-auto justify-center px-5 py-2.5 font-semibold shadow-none"
-                >
-                    帳號設定
-                </AppChip>
-            </div>
+                <div
+                    v-else
+                    class="pointer-events-none absolute inset-0 bg-gradient-to-br from-black/[0.03] via-transparent to-transparent dark:from-white/[0.05]"
+                    aria-hidden="true"
+                />
 
-            <!-- ── 2. KEY STATS ── -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-                <div class="col-span-2 sm:col-span-1 lg:col-span-2 panel-card p-4 sm:p-5">
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">累積觀看時間</p>
-                    <p class="text-lg sm:text-xl font-semibold text-gray-900 dark:text-gray-100">{{ formatWatchLabel(analytics.summary.totalWatchSeconds) }}</p>
-                </div>
-                <div class="panel-card p-4 sm:p-5">
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">觀看集數</p>
-                    <p class="text-lg sm:text-xl font-semibold text-gray-900 dark:text-gray-100">{{ analytics.summary.episodeRows.toLocaleString() }}</p>
-                </div>
-                <div class="panel-card p-4 sm:p-5">
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">觀看作品數</p>
-                    <p class="text-lg sm:text-xl font-semibold text-gray-900 dark:text-gray-100">{{ analytics.summary.uniqueAnimeCount }}</p>
-                </div>
-                <div class="panel-card p-4 sm:p-5">
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">集均完成度</p>
-                    <p class="text-lg sm:text-xl font-semibold text-gray-900 dark:text-gray-100">{{ analytics.summary.averageProgressPercent }}%</p>
-                </div>
-                <div class="panel-card p-4 sm:p-5">
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">最長 / 目前連續</p>
-                    <p class="text-lg sm:text-xl font-semibold text-gray-900 dark:text-gray-100">
-                        {{ analytics.summary.longestStreakDays }}
-                        <span class="text-sm font-normal text-gray-500 dark:text-gray-400"> / {{ analytics.summary.currentStreakDays }} 天</span>
-                    </p>
-                </div>
-            </div>
-
-            <!-- ── 3. ACTIVITY OVER TIME ── -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-
-                <!-- Monthly watch time -->
-                <div class="lg:col-span-2 panel-card p-6">
-                    <div class="icon-label gap-3 mb-1">
-                        <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">bar_chart</span>
-                        <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">近 12 個月</h2>
-                    </div>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-5">每月累積觀看時間</p>
-                    <div v-if="analytics.monthlyWatch.values.some(v => v > 0)">
-                        <div class="flex items-end gap-1 sm:gap-1.5 h-40">
-                            <div
-                                v-for="(val, i) in analytics.monthlyWatch.values"
-                                :key="i"
-                                class="flex-1 min-w-0 flex flex-col items-center justify-end gap-1"
-                            >
-                                <div
-                                    class="w-full rounded-t bg-sky-500/70 dark:bg-sky-400/80 hover:bg-sky-500 dark:hover:bg-sky-300 min-h-[0.25em] transition-colors cursor-pointer"
-                                    :style="{ height: barHeight(analytics.monthlyWatch.values, val, 140) + 'px' }"
-                                    :title="analytics.monthlyWatch.labels[i] + ': ' + formatWatchLabel(val)"
-                                />
-                                <span class="text-[0.5625em] sm:text-[0.625em] text-gray-500 dark:text-gray-400 truncate w-full text-center">{{ analytics.monthlyWatch.labels[i].slice(5) }}月</span>
-                            </div>
-                        </div>
-                        <div class="mt-4 pt-4 border-t border-black/10 dark:border-white/10">
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">累積觀看時間</p>
-                            <div class="flex items-end gap-1 sm:gap-1.5 h-24 opacity-90">
-                                <div
-                                    v-for="(val, i) in monthlyCumulative"
-                                    :key="'c-' + i"
-                                    class="flex-1 min-w-0 flex flex-col items-center justify-end"
-                                >
-                                    <div
-                                        class="w-full rounded-t bg-indigo-400/50 dark:bg-indigo-300/40 hover:bg-indigo-500/70 dark:hover:bg-indigo-300/70 min-h-[0.1875em] transition-colors cursor-pointer"
-                                        :style="{ height: Math.max(3, (val / monthlyCumulativeMax) * 80) + 'px' }"
-                                        :title="'累積至 ' + analytics.monthlyWatch.labels[i] + ': ' + formatWatchLabel(val)"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <p v-else class="text-sm text-gray-500 dark:text-gray-400">尚無資料</p>
-                </div>
-
-                <!-- Compact 42-day heatmap -->
-                <div class="panel-card p-6">
-                    <div class="icon-label gap-3 mb-1">
-                        <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">calendar_month</span>
-                        <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">近 42 天</h2>
-                    </div>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-5">每日觀看時間熱圖</p>
-                    <div class="grid gap-1 mb-1" style="grid-template-columns: repeat(7, minmax(0, 1fr))">
-                        <span v-for="d in ['一','二','三','四','五','六','日']" :key="d" class="text-[0.5625em] text-gray-500 dark:text-gray-400 text-center">{{ d }}</span>
-                    </div>
-                    <div class="grid gap-1" style="grid-template-columns: repeat(7, minmax(0, 1fr))">
-                        <div
-                            v-for="(val, i) in analytics.heatmap42.values"
-                            :key="i"
-                            class="aspect-square rounded-sm border border-gray-200/60 dark:border-gray-600/60 cursor-default hover:ring-2 hover:ring-indigo-400 dark:hover:ring-indigo-300 hover:ring-offset-1 transition-all"
-                            :style="{ background: heatmapIntensity(val, analytics.heatmap42.peak) }"
-                            :title="heatmapTitle(i)"
+                <div class="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                    <div class="flex min-w-0 items-start gap-4 sm:items-center sm:gap-5">
+                        <UserAvatar
+                            :src="avatarUrl"
+                            :name="displayName"
+                            :max-initials="2"
+                            rounded="rounded-2xl"
+                            class="size-16 shrink-0 text-lg sm:size-20 sm:text-xl"
+                            img-class="object-cover"
                         />
-                    </div>
-                    <div class="flex items-center gap-2 mt-4">
-                        <span class="text-xs text-gray-500 dark:text-gray-400">少</span>
-                        <div class="flex gap-0.5">
-                            <div v-for="a in [0.08, 0.3, 0.55, 0.75, 1.0]" :key="a" class="w-3 h-3 rounded-sm" :style="{ background: `rgba(99,102,241,${a})` }" />
-                        </div>
-                        <span class="text-xs text-gray-500 dark:text-gray-400">多</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ── 4. VIEWING HABITS ── -->
-            <div class="panel-card p-6">
-                <div class="flex items-center justify-between mb-1 flex-wrap gap-3">
-                    <div class="icon-label gap-3">
-                        <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">schedule</span>
-                        <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">累積觀看習慣</h2>
-                    </div>
-                    <div class="flex gap-4 text-sm text-gray-500 dark:text-gray-400">
-                        <span v-if="analytics.summary.peakHourLabel">
-                            最常時段 <strong class="text-gray-700 dark:text-gray-300 font-medium">{{ analytics.summary.peakHourLabel }}</strong>
-                        </span>
-                        <span v-if="analytics.summary.favoriteWeekdayLabel">
-                            最常星期 <strong class="text-gray-700 dark:text-gray-300 font-medium">{{ analytics.summary.favoriteWeekdayLabel }}</strong>
-                        </span>
-                    </div>
-                </div>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">依全部紀錄的觀看時間加總</p>
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <div>
-                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">依時段（0–23時）</h3>
-                        <div v-if="analytics.watchByHour.values.some(v => v > 0)" class="flex items-end gap-0.5 h-32">
-                            <div
-                                v-for="(val, i) in analytics.watchByHour.values"
-                                :key="i"
-                                class="flex-1 min-w-0 flex flex-col items-center justify-end"
-                            >
-                                <div
-                                    class="w-full bg-gray-400/80 dark:bg-gray-500/80 hover:bg-gray-600 dark:hover:bg-gray-300 rounded-t min-h-[0.125em] transition-colors cursor-pointer"
-                                    :style="{ height: Math.max(2, (val / Math.max(1, ...analytics.watchByHour.values)) * 100) + 'px' }"
-                                    :title="`${i}:00 — ${formatWatchLabel(val)}`"
-                                />
-                            </div>
-                        </div>
-                        <div v-if="analytics.watchByHour.values.some(v => v > 0)" class="flex justify-between mt-1">
-                            <span class="text-[0.625em] text-gray-500 dark:text-gray-400">0時</span>
-                            <span class="text-[0.625em] text-gray-500 dark:text-gray-400">12時</span>
-                            <span class="text-[0.625em] text-gray-500 dark:text-gray-400">23時</span>
-                        </div>
-                        <p v-else class="text-sm text-gray-500 dark:text-gray-400 py-4">尚無資料</p>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">依星期</h3>
-                        <div v-if="analytics.watchByWeekday.values.some(v => v > 0)" class="flex items-end gap-1 sm:gap-2 h-32">
-                            <div
-                                v-for="(val, i) in analytics.watchByWeekday.values"
-                                :key="i"
-                                class="flex-1 flex flex-col items-center justify-end"
-                            >
-                                <div
-                                    class="w-full bg-gray-500/80 dark:bg-gray-400/80 hover:bg-gray-700 dark:hover:bg-gray-200 rounded-t min-h-[0.25em] transition-colors cursor-pointer"
-                                    :style="{ height: Math.max(4, (val / Math.max(1, ...analytics.watchByWeekday.values)) * 100) + 'px' }"
-                                    :title="`${analytics.watchByWeekday.labels[i]}: ${formatWatchLabel(val)}`"
-                                />
-                            </div>
-                        </div>
-                        <div v-if="analytics.watchByWeekday.values.some(v => v > 0)" class="flex gap-1 sm:gap-2 mt-1">
-                            <span
-                                v-for="(label, i) in analytics.watchByWeekday.labels"
-                                :key="i"
-                                class="flex-1 text-[0.625em] text-gray-500 dark:text-gray-400 text-center leading-tight"
-                            >{{ label.replace('週', '') }}</span>
-                        </div>
-                        <p v-else class="text-sm text-gray-500 dark:text-gray-400 py-4">尚無資料</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ── 5. ALL-TIME CONTENT DNA ── -->
-            <div class="panel-card p-6 space-y-8">
-                <div class="icon-label gap-3">
-                    <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">favorite</span>
-                    <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">全時期喜好</h2>
-                </div>
-
-                <!-- Top tags (bar chart) -->
-                <div>
-                    <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">最多觀看標籤</h3>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">依作品標籤分攤該集觀看時間（多標籤均分）</p>
-                    <div v-if="analytics.topTagsByTime.length" class="space-y-2">
-                        <div v-for="t in analytics.topTagsByTime" :key="t.label" class="flex items-center gap-3">
-                            <span class="text-sm text-gray-700 dark:text-gray-300 w-24 sm:w-32 truncate" :title="t.label">{{ t.label }}</span>
-                            <div class="flex-1 h-6 bg-gray-200 dark:bg-white/10 rounded overflow-hidden">
-                                <div class="h-full rounded bg-teal-500/70 dark:bg-teal-400/80 hover:bg-teal-500 dark:hover:bg-teal-300 transition-all cursor-pointer" :style="{ width: (t.seconds / tagBarMax) * 100 + '%' }" />
-                            </div>
-                            <span class="text-xs text-gray-500 w-20 text-right shrink-0">{{ formatWatchLabel(t.seconds) }}</span>
-                        </div>
-                    </div>
-                    <p v-else class="text-sm text-gray-500 dark:text-gray-400">尚無標籤資料</p>
-                </div>
-
-                <!-- Top anime + Top studios side by side -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2 border-t border-black/10 dark:border-white/10">
-                    <!-- Top anime (lifetime) — with cover art -->
-                    <div>
-                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">累積觀看時間最多</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">全部紀錄加總</p>
-                        <ul v-if="analytics.topAnimeByTime.length" class="space-y-3">
-                            <li v-for="(a, idx) in analytics.topAnimeByTime" :key="a.anime_ref_id" class="flex items-center gap-3">
-                                <span class="text-xs font-bold text-gray-400 w-5">{{ idx + 1 }}</span>
-                                <NuxtLink :to="`/anime/${a.anime_ref_id}`" class="flex items-center gap-3 min-w-0 flex-1 group">
-                                    <AppImage
-                                        :src="a.anime_image"
-                                        alt=""
-                                        class="w-10 aspect-[2/3] rounded flex-shrink-0 dark:bg-white/10"
-                                        icon-class="text-lg"
-                                    />
-                                    <div class="min-w-0 flex-1">
-                                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate group-hover:underline">{{ a.anime_title }}</p>
-                                        <p class="text-xs text-gray-500">{{ formatWatchLabel(a.seconds) }}</p>
-                                    </div>
-                                </NuxtLink>
-                            </li>
-                        </ul>
-                        <p v-else class="text-sm text-gray-500 dark:text-gray-400">尚無足夠紀錄</p>
-                    </div>
-
-                    <!-- Top studios (lifetime) — thin progress bars, visually distinct from period bar chart -->
-                    <div>
-                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">製作公司（累積時間）</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">依觀看時間加總</p>
-                        <ul v-if="analytics.topStudios.length" class="space-y-3">
-                            <li v-for="s in analytics.topStudios" :key="s.label">
-                                <div class="flex items-center justify-between gap-2 mb-1">
-                                    <span class="text-sm text-gray-800 dark:text-gray-200 truncate">{{ s.label }}</span>
-                                    <span class="text-xs text-gray-500 shrink-0">{{ formatWatchLabel(s.seconds) }}</span>
-                                </div>
-                                <div class="h-1.5 bg-gray-200 dark:bg-white/10 rounded overflow-hidden">
-                                    <div
-                                        class="h-full bg-amber-600/70 dark:bg-amber-400/80 hover:bg-amber-500 dark:hover:bg-amber-300 rounded transition-all cursor-pointer"
-                                        :style="{ width: (s.seconds / analytics.topStudios[0].seconds) * 100 + '%' }"
-                                    />
-                                </div>
-                            </li>
-                        </ul>
-                        <p v-else class="text-sm text-gray-500 dark:text-gray-400">尚無製作公司資料</p>
-                    </div>
-                </div>
-
-                <!-- Deep watch callout -->
-                <div class="pt-2 border-t border-black/10 dark:border-white/10">
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">至少一集看到結尾附近（≥95%）的作品</p>
-                    <p class="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                        {{ analytics.summary.deepWatchedAnimeCount }}
-                        <span class="text-sm font-normal text-gray-500 dark:text-gray-400"> / {{ analytics.summary.uniqueAnimeCount }} 部</span>
-                    </p>
-                </div>
-            </div>
-
-            <!-- ── 6. PERIOD TRENDS ── -->
-            <div class="panel-card p-6">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-1">
-                    <div class="icon-label gap-3">
-                        <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">insights</span>
-                        <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">區間趨勢</h2>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        <AppChip
-                            v-for="opt in periodOptions"
-                            :key="opt.value"
-                            :active="statsPeriod === opt.value"
-                            @click="statsPeriod = opt.value"
-                        >
-                            {{ opt.label }}
-                        </AppChip>
-                    </div>
-                </div>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">選定時間範圍內的觀看分布</p>
-
-                <div v-if="chartLoading" class="flex justify-center py-12">
-                    <LoadingSpinner size="lg" />
-                </div>
-
-                <div v-else class="space-y-8">
-                    <!-- Time spent bars -->
-                    <div>
-                        <h3 class="icon-label gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">
-                            <span class="material-symbols-rounded text-lg">schedule</span>
-                            區間內觀看時間
-                        </h3>
-                        <div v-if="chartData.timeSpent.values.some(v => v > 0)">
-                            <div class="flex items-end gap-0.5 sm:gap-1 h-36" role="img" aria-label="Bar chart: watch time by period">
-                                <div
-                                    v-for="(val, i) in chartData.timeSpent.values"
-                                    :key="i"
-                                    class="flex-1 min-w-0 flex flex-col items-center justify-end gap-1"
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h1 class="truncate text-2xl font-extrabold tracking-tight text-gray-950 dark:text-white sm:text-3xl">
+                                    {{ displayName }}
+                                </h1>
+                                <span
+                                    v-if="analytics.summary.currentStreakDays > 0"
+                                    class="inline-flex items-center gap-1 rounded-full bg-black/[0.06] px-2.5 py-0.5 text-xs font-semibold text-gray-900 ring-1 ring-black/10 dark:bg-white/15 dark:text-white dark:ring-white/20"
                                 >
-                                    <div
-                                        class="w-full bg-gray-400 dark:bg-gray-500 hover:bg-gray-600 dark:hover:bg-gray-300 rounded-t transition-all min-h-[0.25em] cursor-pointer"
-                                        :style="{ height: Math.max(4, (Math.max(0, val) / Math.max(1, ...chartData.timeSpent.values)) * 120) + 'px' }"
-                                        :title="chartData.timeSpent.labels[i] + ': ' + formatWatchLabel(val)"
-                                    />
-                                    <span class="text-[0.625em] sm:text-xs text-gray-500 dark:text-gray-400 truncate w-full text-center">{{ chartData.timeSpent.labels[i] }}</span>
-                                </div>
+                                    <span class="material-symbols-rounded text-sm" aria-hidden="true">local_fire_department</span>
+                                    連續 {{ analytics.summary.currentStreakDays }} 天
+                                </span>
                             </div>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
-                                期間合計 {{ formatWatchLabel(chartData.timeSpent.values.reduce((a, b) => a + b, 0)) }}
+
+                            <p v-if="email" class="mt-0.5 truncate text-sm text-gray-500 dark:text-gray-400">{{ email }}</p>
+
+                            <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+                                <span v-if="analytics.summary.firstWatchAt" class="inline-flex items-center gap-1">
+                                    <span class="material-symbols-rounded text-sm opacity-75" aria-hidden="true">flag</span>
+                                    最早紀錄 {{ formatDate(analytics.summary.firstWatchAt) }}
+                                </span>
+                                <span v-if="analytics.summary.lastWatchAt" class="inline-flex items-center gap-1">
+                                    <span class="material-symbols-rounded text-sm opacity-75" aria-hidden="true">schedule</span>
+                                    最近觀看 {{ formatDate(analytics.summary.lastWatchAt) }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <NuxtLink
+                        to="/settings"
+                        class="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-gray-950 px-5 text-xs font-semibold text-white transition-transform hover:-translate-y-0.5 hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-100 sm:w-auto sm:text-sm"
+                    >
+                        <span class="material-symbols-rounded text-base" aria-hidden="true">settings</span>
+                        帳號設定
+                    </NuxtLink>
+                </div>
+            </section>
+
+            <!-- ── 2. KEY METRICS STRIP ── -->
+            <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 sm:gap-4" aria-label="核心觀看數據">
+                <div class="col-span-2 flex flex-col justify-between rounded-2xl bg-gray-950 p-4 text-white shadow-sm dark:bg-white dark:text-gray-950 sm:col-span-1 sm:p-5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-white/70 dark:text-gray-950/65">累積觀看時間</span>
+                        <span class="material-symbols-rounded text-lg text-white/70 dark:text-gray-950/65" aria-hidden="true">hourglass_top</span>
+                    </div>
+                    <div class="mt-3">
+                        <p class="flex items-baseline gap-1.5">
+                            <span class="text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl">{{ totalWatchParts.primary }}</span>
+                            <span class="text-xs font-bold text-white/80 dark:text-gray-950/80">{{ totalWatchParts.unit }}</span>
+                            <span v-if="totalWatchParts.sub" class="text-xs font-semibold text-white/65 dark:text-gray-950/60">{{ totalWatchParts.sub }}</span>
+                        </p>
+                        <p class="mt-1 text-[0.6875rem] font-medium text-white/60 dark:text-gray-950/60">近 12 個月累積</p>
+                    </div>
+                </div>
+
+                <div class="profile-subcard flex flex-col justify-between p-4 sm:p-5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-gray-500 dark:text-gray-400">觀看集數</span>
+                        <span class="material-symbols-rounded text-lg text-gray-400 dark:text-gray-500" aria-hidden="true">subscriptions</span>
+                    </div>
+                    <div class="mt-3">
+                        <p class="text-2xl font-extrabold tracking-tight tabular-nums text-gray-950 dark:text-white sm:text-3xl">
+                            {{ analytics.summary.episodeRows.toLocaleString() }}
+                        </p>
+                        <p class="mt-1 text-[0.6875rem] text-gray-400 dark:text-gray-500">集播放紀錄</p>
+                    </div>
+                </div>
+
+                <div class="profile-subcard flex flex-col justify-between p-4 sm:p-5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-gray-500 dark:text-gray-400">追番作品</span>
+                        <span class="material-symbols-rounded text-lg text-gray-400 dark:text-gray-500" aria-hidden="true">movie</span>
+                    </div>
+                    <div class="mt-3">
+                        <p class="flex items-baseline gap-1">
+                            <span class="text-2xl font-extrabold tracking-tight tabular-nums text-gray-950 dark:text-white sm:text-3xl">
+                                {{ analytics.summary.uniqueAnimeCount }}
+                            </span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">部</span>
+                        </p>
+                        <p class="mt-1 text-[0.6875rem] text-gray-400 dark:text-gray-500">
+                            {{ analytics.summary.deepWatchedAnimeCount }} 部曾看到結尾 (≥95%)
+                        </p>
+                    </div>
+                </div>
+
+                <div class="profile-subcard flex flex-col justify-between p-4 sm:p-5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-gray-500 dark:text-gray-400">集均完成度</span>
+                        <svg class="size-8 -rotate-90" viewBox="0 0 40 40" aria-hidden="true">
+                            <circle cx="20" cy="20" r="16" fill="none" stroke-width="4" class="stroke-black/10 dark:stroke-white/10" />
+                            <circle
+                                cx="20"
+                                cy="20"
+                                r="16"
+                                fill="none"
+                                stroke-width="4"
+                                stroke-linecap="round"
+                                class="stroke-gray-950 transition-all duration-500 dark:stroke-white"
+                                :stroke-dasharray="avgProgressRing.circumference"
+                                :stroke-dashoffset="avgProgressRing.offset"
+                            />
+                        </svg>
+                    </div>
+                    <div class="mt-2">
+                        <p class="text-2xl font-extrabold tracking-tight tabular-nums text-gray-950 dark:text-white sm:text-3xl">
+                            {{ avgProgressRing.pct }}<span class="text-base font-bold text-gray-400">%</span>
+                        </p>
+                        <p class="mt-1 text-[0.6875rem] text-gray-400 dark:text-gray-500">平均每集進度</p>
+                    </div>
+                </div>
+
+                <div class="profile-subcard flex flex-col justify-between p-4 sm:p-5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-gray-500 dark:text-gray-400">最長連續</span>
+                        <span class="material-symbols-rounded text-lg text-gray-900 dark:text-white" aria-hidden="true">local_fire_department</span>
+                    </div>
+                    <div class="mt-3">
+                        <p class="flex items-baseline gap-1">
+                            <span class="text-2xl font-extrabold tracking-tight tabular-nums text-gray-950 dark:text-white sm:text-3xl">
+                                {{ analytics.summary.longestStreakDays }}
+                            </span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">天</span>
+                        </p>
+                        <p class="mt-1 text-[0.6875rem] text-gray-400 dark:text-gray-500">
+                            目前連續 {{ analytics.summary.currentStreakDays }} 天
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── 3. ACTIVITY & HEATMAP ROW ── -->
+            <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                <div class="profile-card p-5 sm:p-6 lg:col-span-7">
+                    <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-bold tracking-tight text-gray-950 dark:text-white sm:text-xl">近 12 個月觀看趨勢</h2>
+                            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
+                                {{ monthlyMode === 'cumulative' ? '近一年累積觀看時間成長曲線' : '每月總觀看時數，高亮標示高峰月份' }}
                             </p>
                         </div>
-                        <p v-else class="text-sm text-gray-500 dark:text-gray-400 py-4">此區間尚無觀看紀錄</p>
+                        <ProfilePillTabs v-model="monthlyMode" :options="MONTHLY_OPTIONS" aria-label="月度圖表模式" />
                     </div>
 
-                    <!-- Genre + Top anime in period (2 col) -->
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                        <div>
-                            <h3 class="icon-label gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">
-                                <span class="material-symbols-rounded text-lg">category</span>
-                                區間內標籤（依觀看作品數）
-                            </h3>
-                            <div v-if="chartData.genreDistribution.length" class="space-y-2">
-                                <div v-for="item in chartData.genreDistribution.slice(0, 8)" :key="item.label" class="flex items-center gap-3">
-                                    <span class="text-sm text-gray-700 dark:text-gray-300 w-24 sm:w-28 truncate" :title="item.label">{{ item.label }}</span>
-                                    <div class="flex-1 h-6 bg-gray-200 dark:bg-white/10 rounded overflow-hidden">
-                                        <div
-                                            class="h-full bg-gray-600 dark:bg-gray-400 hover:bg-gray-800 dark:hover:bg-gray-200 rounded transition-all cursor-pointer"
-                                            :style="{ width: (item.value / chartData.genreDistribution.reduce((s, g) => s + g.value, 0)) * 100 + '%' }"
-                                        />
-                                    </div>
-                                    <span class="text-xs text-gray-500 dark:text-gray-400 w-12 text-right shrink-0">
-                                        {{ Math.round((item.value / chartData.genreDistribution.reduce((s, g) => s + g.value, 0)) * 100) }}%
-                                    </span>
-                                </div>
+                    <ProfileBarChart
+                        :labels="analytics.monthlyWatch.labels"
+                        :values="activeMonthlyValues"
+                        :format-value="formatWatchLabel"
+                        :format-label="(l) => (monthlyMode === 'cumulative' ? `累積至 ${l}` : l)"
+                        :format-axis="(l) => `${Number(l.slice(5))}月`"
+                        :height="168"
+                        :highlight-peak="monthlyMode === 'monthly'"
+                        aria-label="近 12 個月觀看時間長條圖"
+                    >
+                        <template #hint>
+                            <span class="text-gray-400 dark:text-gray-500">12 個月合計</span>
+                            <span class="font-semibold tabular-nums text-gray-700 dark:text-gray-200">
+                                {{ formatWatchLabel(monthlyTotalSeconds) }}
+                            </span>
+                        </template>
+                    </ProfileBarChart>
+                </div>
+
+                <div class="profile-card flex flex-col justify-between p-5 sm:p-6 lg:col-span-5">
+                    <div>
+                        <div class="mb-4 flex items-start justify-between gap-3">
+                            <div>
+                                <h2 class="text-lg font-bold tracking-tight text-gray-950 dark:text-white sm:text-xl">近 42 天活躍熱圖</h2>
+                                <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
+                                    活躍 <strong class="font-semibold text-gray-900 dark:text-white">{{ activeHeatmapDays }}</strong> / 42 天
+                                </p>
                             </div>
-                            <p v-else class="text-sm text-gray-500 dark:text-gray-400 py-4">此區間尚無標籤資料</p>
+                            <span class="rounded-full bg-black/[0.04] px-2.5 py-1 text-[0.6875rem] font-medium tabular-nums text-gray-600 dark:bg-white/[0.07] dark:text-gray-300">
+                                {{ activeHeatmapInfo ? `${activeHeatmapInfo.date} · ${activeHeatmapInfo.label}` : '點擊格子查看當日' }}
+                            </span>
                         </div>
 
-                        <div>
-                            <h3 class="icon-label gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">
-                                <span class="material-symbols-rounded text-lg">trending_up</span>
-                                區間內觀看時間最多
-                            </h3>
-                            <ul v-if="chartData.topAnimeByTime.length" class="space-y-3">
-                                <li v-for="(a, idx) in chartData.topAnimeByTime.slice(0, 6)" :key="String(a.anime_ref_id) + idx" class="flex items-center gap-3">
-                                    <span class="text-xs font-bold text-gray-400 w-5">{{ idx + 1 }}</span>
-                                    <NuxtLink :to="`/anime/${a.anime_ref_id}`" class="flex items-center gap-3 min-w-0 flex-1 group">
+                        <div class="mb-1.5 grid grid-cols-7 gap-1.5 text-center">
+                            <span v-for="d in WEEKDAY_HEADERS" :key="d" class="text-[0.6875rem] font-medium text-gray-400 dark:text-gray-500">{{ d }}</span>
+                        </div>
+
+                        <div class="grid grid-cols-7 gap-1.5" @mouseleave="activeHeatmapIndex = null">
+                            <button
+                                v-for="(val, i) in analytics.heatmap42.values"
+                                :key="i"
+                                type="button"
+                                class="aspect-square rounded-md transition-transform duration-150 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-gray-950 dark:focus:ring-white"
+                                :class="[
+                                    heatmapTileClass(val, analytics.heatmap42.peak),
+                                    activeHeatmapIndex === i && 'ring-2 ring-gray-950 dark:ring-white',
+                                ]"
+                                :title="`${analytics.heatmap42.labels[i]}：${formatWatchLabel(val || 0)}`"
+                                @mouseenter="activeHeatmapIndex = i"
+                                @click="activeHeatmapIndex = activeHeatmapIndex === i ? null : i"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="mt-4 flex items-center justify-between border-t border-black/[0.06] pt-3 text-xs text-gray-400 dark:border-white/[0.06] dark:text-gray-500">
+                        <span>每日觀看強度</span>
+                        <div class="flex items-center gap-1.5">
+                            <span>少</span>
+                            <span v-for="(tone, idx) in HEATMAP_TONES" :key="idx" class="size-3 rounded" :class="tone" />
+                            <span>多</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── 4. ALL-TIME TASTE DNA ── -->
+            <section class="profile-card space-y-7 p-5 sm:p-6">
+                <div class="flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg font-bold tracking-tight text-gray-950 dark:text-white sm:text-xl">全時期追番基因</h2>
+                        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400 sm:text-sm">近 12 個月累積最愛的作品、標籤與製作公司</p>
+                    </div>
+                    <span class="text-xs text-gray-400 dark:text-gray-500">
+                        共 {{ analytics.summary.uniqueAnimeCount }} 部作品 · 深度觀看 {{ analytics.summary.deepWatchedAnimeCount }} 部
+                    </span>
+                </div>
+
+                <div>
+                    <h3 class="mb-3.5 text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">累積觀看時間最多</h3>
+                    <div
+                        v-if="analytics.topAnimeByTime.length"
+                        class="scrollbar-none -mx-5 flex items-start gap-3 overflow-x-auto px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-3.5 sm:overflow-visible sm:px-0 lg:grid-cols-8"
+                    >
+                        <NuxtLink
+                            v-for="(a, idx) in analytics.topAnimeByTime"
+                            :key="a.anime_ref_id"
+                            :to="`/anime/${a.anime_ref_id}`"
+                            class="group relative block aspect-[2/3] w-32 shrink-0 overflow-hidden rounded-2xl bg-black/[0.04] ring-1 ring-black/[0.07] transition-all duration-300 hover:shadow-lg hover:shadow-black/15 hover:ring-black/20 dark:bg-white/[0.04] dark:ring-white/10 dark:hover:shadow-black/60 dark:hover:ring-white/25 sm:w-full"
+                        >
+                            <AppImage :src="a.anime_image" :alt="a.anime_title" class="h-full w-full" img-class="h-full w-full object-cover">
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
+                                <span
+                                    class="absolute left-2 top-2 inline-flex size-6 items-center justify-center rounded-full text-[0.6875rem] font-extrabold shadow-sm backdrop-blur-sm"
+                                    :class="idx === 0 ? 'bg-white text-gray-950' : 'bg-black/65 text-white ring-1 ring-white/15'"
+                                >{{ idx + 1 }}</span>
+                                <div class="absolute inset-x-0 bottom-0 p-2.5">
+                                    <p class="line-clamp-2 text-xs font-bold leading-snug text-white">{{ a.anime_title }}</p>
+                                    <p class="mt-1 text-[0.6875rem] font-medium tabular-nums text-white/80">{{ formatWatchLabel(a.seconds) }}</p>
+                                </div>
+                            </AppImage>
+                        </NuxtLink>
+                    </div>
+                    <p v-else class="text-sm text-gray-500 dark:text-gray-400">尚無足夠觀看紀錄</p>
+                </div>
+
+                <div class="grid grid-cols-1 gap-7 border-t border-black/[0.06] pt-6 dark:border-white/[0.06] lg:grid-cols-2 lg:gap-10">
+                    <ProfileRankBars title="偏好標籤" subtitle="依作品標籤均分時數" :items="tagRankItems" numbered empty-text="尚無標籤資料" />
+                    <ProfileRankBars title="常看製作公司" subtitle="累積觀看時數" :items="studioRankItems" numbered empty-text="尚無製作公司資料" />
+                </div>
+            </section>
+
+            <!-- ── 5. PERIOD EXPLORER ── -->
+            <section class="profile-card p-5 sm:p-6">
+                <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold tracking-tight text-gray-950 dark:text-white sm:text-xl">區間趨勢探索</h2>
+                        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400 sm:text-sm">切換時間範圍查看短期觀看變化</p>
+                    </div>
+                    <ProfilePillTabs v-model="statsPeriod" :options="PERIOD_OPTIONS" aria-label="統計時間區間" class="self-start sm:self-auto" />
+                </div>
+
+                <div class="space-y-7 transition-opacity duration-200" :class="chartLoading && 'pointer-events-none opacity-50'">
+                    <ProfileBarChart
+                        :labels="chartData.timeSpent.labels"
+                        :values="chartData.timeSpent.values"
+                        :format-value="formatWatchLabel"
+                        :format-axis="(l) => (statsPeriod === 'year' ? `${Number(l.slice(5))}月` : l)"
+                        :height="148"
+                        empty-text="此區間尚無觀看紀錄"
+                        aria-label="區間內觀看時間長條圖"
+                    >
+                        <template #hint>
+                            <span class="text-gray-400 dark:text-gray-500">期間合計</span>
+                            <span class="font-semibold tabular-nums text-gray-700 dark:text-gray-200">
+                                {{ formatWatchLabel(periodTotalSeconds) }}
+                            </span>
+                        </template>
+                    </ProfileBarChart>
+
+                    <div class="grid grid-cols-1 gap-6 border-t border-black/[0.06] pt-6 dark:border-white/[0.06] lg:grid-cols-12">
+                        <div class="lg:col-span-5">
+                            <h3 class="mb-3.5 text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">區間觀看最多</h3>
+                            <ul v-if="chartData.topAnimeByTime.length" class="space-y-2.5">
+                                <li v-for="(a, idx) in chartData.topAnimeByTime.slice(0, 5)" :key="`${a.anime_ref_id}-${idx}`">
+                                    <NuxtLink
+                                        :to="`/anime/${a.anime_ref_id}`"
+                                        class="group -mx-1.5 flex items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+                                    >
+                                        <span
+                                            class="w-5 text-center text-xs font-extrabold tabular-nums"
+                                            :class="idx === 0 ? 'text-gray-950 dark:text-white' : 'text-gray-400'"
+                                        >{{ idx + 1 }}</span>
                                         <AppImage
                                             :src="a.anime_image"
-                                            alt=""
-                                            class="w-10 aspect-[2/3] rounded flex-shrink-0 dark:bg-white/10"
-                                            icon-class="text-lg"
+                                            :alt="a.anime_title"
+                                            class="aspect-[2/3] h-[3.75rem] w-10 shrink-0 rounded-lg dark:bg-white/10"
+                                            img-class="h-full w-full object-cover"
+                                            icon-class="text-base"
                                         />
                                         <div class="min-w-0 flex-1">
-                                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate group-hover:underline">{{ a.anime_title }}</p>
-                                            <p class="text-xs text-gray-500">{{ formatWatchLabel(a.seconds) }}</p>
+                                            <p class="truncate text-sm font-semibold text-gray-900 group-hover:underline dark:text-gray-100">{{ a.anime_title }}</p>
+                                            <p class="text-xs tabular-nums text-gray-500 dark:text-gray-400">{{ formatWatchLabel(a.seconds) }}</p>
                                         </div>
                                     </NuxtLink>
                                 </li>
                             </ul>
-                            <p v-else class="text-sm text-gray-500 dark:text-gray-400 py-4">此區間尚無紀錄</p>
+                            <p v-else class="text-sm text-gray-500 dark:text-gray-400">此區間尚無紀錄</p>
                         </div>
-                    </div>
 
-                    <!-- Studios in period — vertical bar chart, distinct from lifetime thin bars above -->
-                    <div v-if="chartData.topStudios.length">
-                        <h3 class="icon-label gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">
-                            <span class="material-symbols-rounded text-lg">apartment</span>
-                            區間內製作公司（觀看時間）
-                        </h3>
-                        <div class="flex items-end gap-1 sm:gap-2 h-28">
-                            <div
-                                v-for="s in chartData.topStudios.slice(0, 8)"
-                                :key="s.label"
-                                class="flex-1 flex flex-col items-center justify-end gap-1"
-                            >
-                                <div
-                                    class="w-full bg-amber-600/70 dark:bg-amber-400/80 hover:bg-amber-500 dark:hover:bg-amber-300 rounded-t min-h-[0.25em] transition-colors cursor-pointer"
-                                    :style="{ height: (s.seconds / periodStudioMax) * 96 + 'px' }"
-                                    :title="s.label + ': ' + formatWatchLabel(s.seconds)"
-                                />
-                                <span class="text-[0.5625em] text-gray-500 dark:text-gray-400 truncate w-full text-center" :title="s.label">{{ s.label.slice(0, 4) }}</span>
-                            </div>
-                        </div>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">懸停長條查看完整名稱</p>
+                        <ProfileRankBars title="區間標籤分布" :items="periodGenreItems" empty-text="此區間尚無標籤" class="lg:col-span-3" />
+                        <ProfileRankBars title="區間製作公司" :items="periodStudioItems" empty-text="此區間尚無公司資料" class="lg:col-span-4" />
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <!-- ── 7. DEEP ANALYSIS ── -->
-            <div class="panel-card p-6">
-                <div class="icon-label gap-3 mb-1">
-                    <span class="material-symbols-rounded icon-md text-gray-600 dark:text-gray-400">analytics</span>
-                    <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">觀看行為分析</h2>
-                </div>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">你的完成度習慣與跨集數偏好</p>
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <div>
-                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">完成度分布（集數）</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">每集播放進度落在哪個百分比區間</p>
-                        <div v-if="analytics.progressHistogram.values.some(v => v > 0)" class="flex items-end gap-2 h-36">
-                            <div
-                                v-for="(val, i) in analytics.progressHistogram.values"
-                                :key="i"
-                                class="flex-1 flex flex-col items-center justify-end gap-1"
-                            >
-                                <div
-                                    class="w-full rounded-t bg-violet-500/70 dark:bg-violet-400/80 hover:bg-violet-500 dark:hover:bg-violet-300 min-h-[0.25em] transition-colors cursor-pointer"
-                                    :style="{ height: barHeight(analytics.progressHistogram.values, val, 120) + 'px' }"
-                                    :title="analytics.progressHistogram.labels[i] + ': ' + val + ' 筆'"
-                                />
-                                <span class="text-[0.625em] text-gray-500 text-center leading-tight">{{ analytics.progressHistogram.labels[i] }}</span>
-                            </div>
+            <!-- ── 6. VIEWING RHYTHM & BEHAVIOR ── -->
+            <section class="grid grid-cols-1 gap-5 lg:grid-cols-2" aria-label="觀看習慣與行為分析">
+                <div v-for="chart in behaviorCharts" :key="chart.id" class="profile-card p-5 sm:p-6">
+                    <div class="mb-4 flex items-start justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-gray-950 dark:text-white sm:text-lg">{{ chart.title }}</h2>
+                            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ chart.subtitle }}</p>
                         </div>
-                        <p v-else class="text-sm text-gray-500 dark:text-gray-400">尚無資料</p>
+                        <span
+                            v-if="chart.badge"
+                            class="rounded-full px-3 py-1 text-xs tabular-nums"
+                            :class="
+                                chart.badgeSolid
+                                    ? 'bg-gray-950 font-semibold text-white dark:bg-white dark:text-gray-950'
+                                    : 'bg-black/[0.04] font-medium text-gray-600 dark:bg-white/[0.07] dark:text-gray-300'
+                            "
+                        >{{ chart.badge }}</span>
                     </div>
-                    <div>
-                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">集數區間觀看時間</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">你花最多時間在哪個集數範圍</p>
-                        <div v-if="analytics.episodeBuckets.values.some(v => v > 0)" class="flex items-end gap-2 h-36">
-                            <div
-                                v-for="(val, i) in analytics.episodeBuckets.values"
-                                :key="i"
-                                class="flex-1 flex flex-col items-center justify-end gap-1"
-                            >
-                                <div
-                                    class="w-full rounded-t bg-fuchsia-500/70 dark:bg-fuchsia-400/80 hover:bg-fuchsia-500 dark:hover:bg-fuchsia-300 min-h-[0.25em] transition-colors cursor-pointer"
-                                    :style="{ height: barHeight(analytics.episodeBuckets.values, val, 120) + 'px' }"
-                                    :title="analytics.episodeBuckets.labels[i] + ': ' + formatWatchLabel(val)"
-                                />
-                                <span class="text-[0.625em] text-gray-500 text-center leading-tight">第{{ analytics.episodeBuckets.labels[i] }}集</span>
-                            </div>
-                        </div>
-                        <p v-else class="text-sm text-gray-500 dark:text-gray-400">尚無資料</p>
-                    </div>
+                    <ProfileBarChart
+                        :labels="chart.labels"
+                        :values="chart.values"
+                        :format-value="chart.formatValue"
+                        :format-label="chart.formatLabel"
+                        :format-axis="chart.formatAxis"
+                        :sparse-axis="chart.sparseAxis"
+                        :height="120"
+                        :aria-label="chart.ariaLabel"
+                    />
                 </div>
-            </div>
-
+            </section>
         </div>
     </div>
 </template>
 
 <style scoped>
-.panel-card {
-    @apply bg-black/[0.02] dark:bg-white/5 rounded-2xl ring-1 ring-black/5 dark:ring-white/10;
+.profile-card {
+    @apply rounded-3xl bg-white/80 ring-1 ring-black/[0.07] dark:bg-[#141416] dark:ring-white/[0.08];
+}
+
+.profile-subcard {
+    @apply rounded-2xl bg-white/80 ring-1 ring-black/[0.07] dark:bg-[#141416] dark:ring-white/[0.08];
+}
+
+.scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+    display: none;
 }
 </style>
