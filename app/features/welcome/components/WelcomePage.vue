@@ -4,7 +4,6 @@ import { useWelcomeReveal } from '~/features/welcome/composables/useWelcomeRevea
 
 const appConfig = useAppConfig()
 const user = useSupabaseUser()
-const { theme, setTheme } = useTheme()
 
 const { data: previewData, pending } = await useFetch('/api/public/welcome-preview', {
     default: () => ({
@@ -70,17 +69,6 @@ const ctaEl = useTemplateRef('ctaEl')
 const differentReveal = useWelcomeReveal(differentEl, { threshold: 0.12 })
 const tasteReveal = useWelcomeReveal(tasteEl, { threshold: 0.14 })
 const ctaReveal = useWelcomeReveal(ctaEl, { threshold: 0.18 })
-
-const isDarkVisual = computed(() => {
-    if (theme.value === 'dark') return true
-    if (theme.value === 'light') return false
-    if (import.meta.client) return window.matchMedia('(prefers-color-scheme: dark)').matches
-    return true
-})
-
-function toggleTheme() {
-    setTheme(isDarkVisual.value ? 'light' : 'dark')
-}
 
 function scrollToSection(id) {
     activeNav.value = id
@@ -283,19 +271,8 @@ useHead({
                     </button>
                 </nav>
 
-                <!-- Right Controls: Circular Accent Orb + Pill Login Button -->
-                <div class="flex items-center gap-2.5 justify-self-end">
-                    <button
-                        type="button"
-                        class="hero-nav-orb flex size-10 items-center justify-center rounded-full bg-[#FEF08A] text-[#0A0A0A] shadow-sm transition-transform duration-200 hover:scale-105 active:scale-95 sm:size-11"
-                        aria-label="切換深淺色主題"
-                        title="切換深淺色主題"
-                        @click="toggleTheme"
-                    >
-                        <span class="material-symbols-rounded hidden text-xl dark:inline-block" aria-hidden="true">light_mode</span>
-                        <span class="material-symbols-rounded inline-block text-xl dark:hidden" aria-hidden="true">dark_mode</span>
-                    </button>
-
+                <!-- Right Controls: Pill Login Button -->
+                <div class="flex items-center justify-self-end">
                     <button
                         type="button"
                         class="hero-nav-login inline-flex h-10 items-center justify-center overflow-hidden whitespace-nowrap rounded-full bg-gray-950 px-6 text-sm font-semibold text-white transition-colors hover:bg-gray-800 dark:bg-[#1A1A1E] dark:text-white dark:ring-1 dark:ring-white/10 dark:hover:bg-[#26262C] sm:h-11 sm:px-7"
@@ -604,10 +581,6 @@ useHead({
         width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.hero-nav-orb {
-    animation: orb-pop 540ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
-}
-
 .hero-nav-login {
     transform-origin: right center;
     animation: pill-expand-x 640ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
@@ -661,17 +634,6 @@ useHead({
     to {
         opacity: 1;
         transform: scaleX(1);
-    }
-}
-
-@keyframes orb-pop {
-    from {
-        opacity: 0;
-        transform: scale(0.45);
-    }
-    to {
-        opacity: 1;
-        transform: scale(1);
     }
 }
 
@@ -850,7 +812,6 @@ useHead({
     .storm-char,
     .hero-nav-brand,
     .hero-nav-pill,
-    .hero-nav-orb,
     .hero-nav-login,
     .hero-grid-bg,
     .hero-title-line-1,

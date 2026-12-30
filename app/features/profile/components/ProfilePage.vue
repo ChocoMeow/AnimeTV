@@ -4,7 +4,6 @@ import ProfilePillTabs from './ProfilePillTabs.vue'
 import ProfileRankBars from './ProfileRankBars.vue'
 
 const appConfig = useAppConfig()
-const user = useSupabaseUser()
 const { userId, whenUserReady } = useAuthUserId()
 
 const MONTHLY_OPTIONS = [
@@ -41,11 +40,6 @@ const statsPeriod = ref('month')
 const chartData = ref(emptyChartData('month'))
 const chartLoading = ref(false)
 const activeHeatmapIndex = ref(null)
-
-const displayName = computed(() => user.value?.user_metadata?.name || user.value?.user_metadata?.full_name || '使用者')
-const email = computed(() => user.value?.email || '')
-const avatarUrl = computed(() => user.value?.user_metadata?.avatar_url || user.value?.user_metadata?.picture || '')
-const heroBackdrop = computed(() => analytics.value?.topAnimeByTime?.[0]?.anime_image || '')
 
 const sumValues = (arr) => (arr || []).reduce((acc, v) => acc + (v || 0), 0)
 
@@ -229,7 +223,6 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
     <div class="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8 md:px-6">
         <!-- Loading Skeleton -->
         <div v-if="loading" class="space-y-6 animate-pulse">
-            <div class="h-44 rounded-3xl bg-black/[0.04] dark:bg-white/[0.05]" />
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 sm:gap-4">
                 <div v-for="n in 5" :key="n" class="h-28 rounded-2xl bg-black/[0.04] dark:bg-white/[0.05]" :class="n === 1 && 'col-span-2 sm:col-span-1'" />
             </div>
@@ -256,75 +249,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 
         <!-- Main Dashboard -->
         <div v-else class="space-y-6 sm:space-y-8">
-            <!-- ── 1. HERO PROFILE CARD ── -->
-            <section class="profile-card relative overflow-hidden p-5 sm:p-7">
-                <div v-if="heroBackdrop" class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-                    <AppImage
-                        :src="heroBackdrop"
-                        alt=""
-                        class="absolute inset-0 h-full w-full scale-110 opacity-20 blur-2xl dark:opacity-25"
-                        img-class="h-full w-full object-cover object-center"
-                        :placeholder="false"
-                        :reveal="false"
-                    />
-                    <div class="absolute inset-0 bg-gradient-to-r from-[#FAFAF8]/95 via-[#FAFAF8]/85 to-[#FAFAF8]/70 dark:from-[#141416]/95 dark:via-[#141416]/85 dark:to-[#141416]/70" />
-                </div>
-                <div
-                    v-else
-                    class="pointer-events-none absolute inset-0 bg-gradient-to-br from-black/[0.03] via-transparent to-transparent dark:from-white/[0.05]"
-                    aria-hidden="true"
-                />
-
-                <div class="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-                    <div class="flex min-w-0 items-start gap-4 sm:items-center sm:gap-5">
-                        <UserAvatar
-                            :src="avatarUrl"
-                            :name="displayName"
-                            :max-initials="2"
-                            rounded="rounded-2xl"
-                            class="size-16 shrink-0 text-lg sm:size-20 sm:text-xl"
-                            img-class="object-cover"
-                        />
-                        <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <h1 class="truncate text-2xl font-extrabold tracking-tight text-gray-950 dark:text-white sm:text-3xl">
-                                    {{ displayName }}
-                                </h1>
-                                <span
-                                    v-if="analytics.summary.currentStreakDays > 0"
-                                    class="inline-flex items-center gap-1 rounded-full bg-black/[0.06] px-2.5 py-0.5 text-xs font-semibold text-gray-900 ring-1 ring-black/10 dark:bg-white/15 dark:text-white dark:ring-white/20"
-                                >
-                                    <span class="material-symbols-rounded text-sm" aria-hidden="true">local_fire_department</span>
-                                    連續 {{ analytics.summary.currentStreakDays }} 天
-                                </span>
-                            </div>
-
-                            <p v-if="email" class="mt-0.5 truncate text-sm text-gray-500 dark:text-gray-400">{{ email }}</p>
-
-                            <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
-                                <span v-if="analytics.summary.firstWatchAt" class="inline-flex items-center gap-1">
-                                    <span class="material-symbols-rounded text-sm opacity-75" aria-hidden="true">flag</span>
-                                    最早紀錄 {{ formatDate(analytics.summary.firstWatchAt) }}
-                                </span>
-                                <span v-if="analytics.summary.lastWatchAt" class="inline-flex items-center gap-1">
-                                    <span class="material-symbols-rounded text-sm opacity-75" aria-hidden="true">schedule</span>
-                                    最近觀看 {{ formatDate(analytics.summary.lastWatchAt) }}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <NuxtLink
-                        to="/settings"
-                        class="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-gray-950 px-5 text-xs font-semibold text-white transition-transform hover:-translate-y-0.5 hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-100 sm:w-auto sm:text-sm"
-                    >
-                        <span class="material-symbols-rounded text-base" aria-hidden="true">settings</span>
-                        帳號設定
-                    </NuxtLink>
-                </div>
-            </section>
-
-            <!-- ── 2. KEY METRICS STRIP ── -->
+            <!-- ── 1. KEY METRICS STRIP ── -->
             <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 sm:gap-4" aria-label="核心觀看數據">
                 <div class="col-span-2 flex flex-col justify-between rounded-2xl bg-gray-950 p-4 text-white shadow-sm dark:bg-white dark:text-gray-950 sm:col-span-1 sm:p-5">
                     <div class="flex items-center justify-between">
