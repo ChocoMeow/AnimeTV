@@ -51,7 +51,7 @@ const { isArmed, isRevealed, revealClass } = useWelcomeReveal(sectionEl, { thres
                 <div class="mt-7 flex flex-wrap items-center gap-3">
                     <button
                         type="button"
-                        class="spotlight-cta-pill inline-flex h-12 items-center justify-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full bg-gray-950 px-7 text-sm font-semibold text-white shadow-lg shadow-black/15 transition-transform duration-200 hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-950 focus-visible:ring-offset-2 dark:bg-[#FEF08A] dark:text-[#0A0A0A] dark:focus-visible:ring-[#FEF08A] dark:focus-visible:ring-offset-gray-950"
+                        class="spotlight-cta-pill inline-flex h-12 items-center justify-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full bg-gray-950 px-7 text-sm font-semibold text-white shadow-lg shadow-black/15 transition-transform duration-200 hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-950 focus-visible:ring-offset-2 dark:bg-white dark:text-[#0A0A0A] dark:focus-visible:ring-white dark:focus-visible:ring-offset-gray-950"
                         @click="emit('open-preview')"
                     >
                         <span class="material-symbols-rounded text-lg" aria-hidden="true">desktop_windows</span>

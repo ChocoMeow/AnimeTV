@@ -90,18 +90,8 @@ const year = new Date().getFullYear()
             <div class="grid grid-cols-1 gap-7 sm:gap-10 lg:grid-cols-12 lg:gap-8">
                 <!-- Left Brand & Social Column -->
                 <div class="footer-brand grid grid-cols-[1fr_auto] items-center gap-x-4 lg:col-span-5 lg:block">
-                    <NuxtLink :to="user ? '/' : '/welcome'" class="inline-flex items-center gap-2 justify-self-start">
-                        <AppImage
-                            src="/icons/icon.svg"
-                            :alt="appConfig.siteName"
-                            class="size-6"
-                            img-class="object-contain"
-                            :placeholder="false"
-                            :reveal="false"
-                        />
-                        <span class="text-lg font-bold leading-none tracking-tight text-gray-950 dark:text-white">
-                            {{ appConfig.siteName }}
-                        </span>
+                    <NuxtLink :to="user ? '/' : '/welcome'" :aria-label="appConfig.siteName" class="inline-flex items-center justify-self-start">
+                        <AppLogo wordmark class="text-lg" />
                     </NuxtLink>
 
                     <p class="col-span-2 mt-2.5 max-w-xs text-xs leading-relaxed text-gray-500 dark:text-gray-400 sm:mt-4 sm:text-sm lg:col-span-1">
@@ -167,7 +157,7 @@ const year = new Date().getFullYear()
 
             <!-- Subtle bottom legal & version line -->
             <div class="footer-legal mt-8 flex flex-col gap-1.5 border-t border-black/10 pt-4 text-xs text-gray-400 dark:border-white/10 dark:text-gray-500 sm:mt-14 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:pt-6">
-                <p>© {{ year }} {{ appConfig.siteName }} · GPL-3.0 開源授權 · 個人非商業觀賞用途，請支持正版平台。</p>
+                <p>© {{ year }} {{ appConfig.siteName }} · GPL-3.0 開源授權</p>
                 <p class="flex flex-wrap items-center gap-x-1.5 font-mono">
                     <span>v{{ buildInfo.version }} ({{ buildInfo.channel }})</span>
                     <template v-if="buildInfo.gitSha && buildInfo.gitSha !== 'local'">

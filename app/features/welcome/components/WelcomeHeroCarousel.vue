@@ -314,7 +314,7 @@ onBeforeUnmount(() => {
                                     <div v-if="sIdx > 0" class="hidden h-7 w-px bg-white/20 sm:block" aria-hidden="true" />
                                     <div class="flex items-center gap-2.5 text-white">
                                         <span class="flex size-8 items-center justify-center rounded-full bg-white/15 backdrop-blur-md ring-1 ring-white/20 sm:size-9">
-                                            <span class="material-symbols-rounded text-base text-[#FEF08A] sm:text-lg" aria-hidden="true">{{ spec.icon }}</span>
+                                            <span class="material-symbols-rounded text-base text-white sm:text-lg" aria-hidden="true">{{ spec.icon }}</span>
                                         </span>
                                         <div class="leading-tight">
                                             <p class="text-[0.65rem] font-medium text-white/65">{{ spec.label }}</p>
@@ -347,7 +347,7 @@ onBeforeUnmount(() => {
                 class="h-1.5 rounded-full transition-all duration-300"
                 :class="
                     idx === activeRealIndex
-                        ? 'w-9 bg-gray-950 dark:bg-[#FEF08A]'
+                        ? 'w-9 bg-gray-950 dark:bg-white'
                         : 'w-1.5 bg-black/20 hover:bg-black/40 dark:bg-white/25 dark:hover:bg-white/50'
                 "
                 :aria-label="`切換至 ${slide.title}`"

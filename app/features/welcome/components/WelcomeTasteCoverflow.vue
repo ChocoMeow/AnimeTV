@@ -213,9 +213,9 @@ onBeforeUnmount(() => {
                             </div>
                             <span
                                 v-if="card.item.score"
-                                class="inline-flex shrink-0 items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-xs font-bold tabular-nums text-[#FEF08A] backdrop-blur-md ring-1 ring-white/15 sm:text-sm"
+                                class="inline-flex shrink-0 items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-xs font-bold tabular-nums text-white backdrop-blur-md ring-1 ring-white/15 sm:text-sm"
                             >
-                                <span class="material-symbols-rounded text-sm text-[#FACC15]" aria-hidden="true">star</span>
+                                <span class="material-symbols-rounded text-sm text-yellow-400" aria-hidden="true">star</span>
                                 {{ card.item.score }}
                             </span>
                         </div>
@@ -242,7 +242,7 @@ onBeforeUnmount(() => {
                 class="h-2 rounded-full transition-all duration-300"
                 :class="
                     idx === activeIndex
-                        ? 'w-11 bg-gray-950 dark:bg-[#FEF08A]'
+                        ? 'w-11 bg-gray-950 dark:bg-white'
                         : 'w-2 bg-black/20 hover:bg-black/40 dark:bg-white/25 dark:hover:bg-white/45'
                 "
                 @click.stop="activeIndex = idx"
@@ -292,7 +292,7 @@ onBeforeUnmount(() => {
 }
 
 .coverflow-card:focus-visible {
-    outline: 2px solid #facc15;
+    outline: 2px solid rgba(255, 255, 255, 0.85);
     outline-offset: 4px;
 }
 

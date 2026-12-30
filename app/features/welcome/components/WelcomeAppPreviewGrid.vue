@@ -288,10 +288,10 @@ const {
                                 <!-- Top Floating Status Pill -->
                                 <div class="pointer-events-none absolute inset-x-4 top-3.5 z-10 flex items-center justify-between gap-2">
                                     <span class="inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md ring-1 ring-white/15">
-                                        <span class="size-1.5 rounded-full bg-[#FEF08A]" aria-hidden="true" />
+                                        <span class="size-1.5 rounded-full bg-white" aria-hidden="true" />
                                         第 {{ selectedEpisode }} 集
                                     </span>
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[0.6875rem] font-semibold text-[#FEF08A] backdrop-blur-md ring-1 ring-white/15">
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[0.6875rem] font-semibold text-white/90 backdrop-blur-md ring-1 ring-white/15">
                                         {{ qualityLabel }} · {{ playbackRate }}×
                                     </span>
                                 </div>
@@ -374,7 +374,7 @@ const {
                                         >
                                             <span
                                                 class="material-symbols-rounded text-base"
-                                                :class="demoFavorite ? 'text-amber-500 dark:text-[#FEF08A]' : ''"
+                                                :class="demoFavorite ? 'text-gray-950 dark:text-white' : ''"
                                                 aria-hidden="true"
                                             >{{ demoFavorite ? 'bookmark_added' : 'bookmark_add' }}</span>
                                             <span>{{ demoFavorite ? '已收藏' : '收藏' }}</span>
@@ -427,7 +427,7 @@ const {
                                 <!-- Compact Metadata Cards (matches AnimeDetailPage additionalDetails) -->
                                 <div class="grid grid-cols-2 gap-3 pt-1">
                                     <div class="flex items-center gap-3 rounded-xl bg-black/[0.02] p-3 ring-1 ring-black/5 dark:bg-white/[0.04] dark:ring-white/10">
-                                        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:bg-[#FEF08A]/15 dark:text-[#FEF08A]">
+                                        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-black/10 text-gray-800 dark:bg-white/12 dark:text-zinc-200">
                                             <span class="material-symbols-rounded text-lg" aria-hidden="true">movie_filter</span>
                                         </span>
                                         <div class="min-w-0">
@@ -458,7 +458,7 @@ const {
                                         class="icon-label h-9 gap-1.5 rounded-full bg-black/5 px-3.5 text-xs font-medium text-gray-900 ring-1 ring-black/5 dark:bg-white/10 dark:text-white dark:ring-white/10"
                                         @click="demoFavorite = !demoFavorite"
                                     >
-                                        <span class="material-symbols-rounded text-base" :class="demoFavorite ? 'text-amber-500 dark:text-[#FEF08A]' : ''">{{ demoFavorite ? 'bookmark_added' : 'bookmark_add' }}</span>
+                                        <span class="material-symbols-rounded text-base" :class="demoFavorite ? 'text-gray-950 dark:text-white' : ''">{{ demoFavorite ? 'bookmark_added' : 'bookmark_add' }}</span>
                                         <span>{{ demoFavorite ? '已收藏' : '收藏' }}</span>
                                     </button>
                                     <button
@@ -492,7 +492,7 @@ const {
                                     <span class="tabular-nums text-gray-500 dark:text-gray-400">{{ Math.round(progress) }}%</span>
                                 </div>
                                 <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-                                    <div class="h-full rounded-full bg-gray-900 transition-all duration-300 dark:bg-[#FEF08A]" :style="{ width: `${Math.min(100, progress)}%` }" />
+                                    <div class="h-full rounded-full bg-gray-900 transition-all duration-300 dark:bg-white" :style="{ width: `${Math.min(100, progress)}%` }" />
                                 </div>
                             </div>
 
@@ -709,7 +709,7 @@ const {
                                     <span class="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
                                     {{ socialStats.online }} 在線
                                 </span>
-                                <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-400/25 dark:bg-[#FEF08A]/10 dark:text-[#FEF08A] dark:ring-[#FEF08A]/20">
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-black/[0.06] px-3 py-1 text-xs font-semibold text-gray-800 ring-1 ring-black/10 dark:bg-white/10 dark:text-white dark:ring-white/15">
                                     <span class="material-symbols-rounded text-sm" aria-hidden="true">play_circle</span>
                                     {{ socialStats.watching }} 正在觀看
                                 </span>

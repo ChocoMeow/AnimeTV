@@ -24,6 +24,12 @@ function goBack() {
 useHead({
     title: is404.value ? `404 - 頁面不存在 | ${appConfig.siteName}` : is403.value ? `403 - 沒有權限 | ${appConfig.siteName}` : `錯誤 | ${appConfig.siteName}`,
 })
+
+onMounted(() => {
+    // Error pages bypass app.vue (where AppSplashScreen lives), so clear the inline bootstrap splash immediately.
+    document.documentElement.classList.remove('app-splash-pending')
+    document.getElementById('app-splash-inline')?.remove()
+})
 </script>
 
 <template>

@@ -141,9 +141,8 @@ watch(
             <div data-search-header class="relative z-30 flex items-center justify-between gap-3 overflow-visible py-3 md:grid md:w-full md:grid-cols-[auto_minmax(0,1fr)_auto] md:justify-normal">
                 <!-- Left: Logo -->
                 <div class="flex shrink-0 items-center gap-2">
-                    <NuxtLink to="/" class="group flex items-center gap-1 pr-2">
-                        <AppImage src="/icons/icon.svg" :alt="appConfig.siteName" class="h-7 w-7" img-class="object-contain" loading="eager" fetchpriority="high" :placeholder="false" :reveal="false" />
-                        <span class="text-xl font-semibold text-black dark:text-white"> {{ appConfig.siteName }}</span>
+                    <NuxtLink to="/" :aria-label="appConfig.siteName" class="group flex items-center pr-2">
+                        <AppLogo wordmark class="text-xl" loading="eager" fetchpriority="high" />
                     </NuxtLink>
                 </div>
 

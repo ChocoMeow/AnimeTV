@@ -216,7 +216,7 @@ useHead({
             <span
                 v-for="drop in stormDrops"
                 :key="`glow-${drop.key}`"
-                class="storm-char storm-char-glow text-amber-500/70 dark:text-[#FEF08A]/75"
+                class="storm-char storm-char-glow text-gray-900/75 dark:text-white"
                 :style="drop.style"
             >{{ drop.ch }}</span>
         </div>
@@ -225,20 +225,8 @@ useHead({
         <header class="sticky top-0 z-40 w-full bg-[#FAFAF8]/85 backdrop-blur-xl transition-colors dark:bg-gray-950/85">
             <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5 md:grid md:grid-cols-[1fr_auto_1fr]">
                 <!-- Brand -->
-                <NuxtLink :to="user ? '/' : '/welcome'" class="hero-nav-brand group inline-flex items-center gap-2 justify-self-start">
-                    <AppImage
-                        src="/icons/icon.svg"
-                        :alt="appConfig.siteName"
-                        class="size-6 sm:size-7"
-                        img-class="object-contain"
-                        loading="eager"
-                        fetchpriority="high"
-                        :placeholder="false"
-                        :reveal="false"
-                    />
-                    <span class="text-lg font-bold leading-none tracking-tight text-gray-950 dark:text-[#FEF08A] sm:text-xl">
-                        {{ appConfig.siteName }}
-                    </span>
+                <NuxtLink :to="user ? '/' : '/welcome'" :aria-label="appConfig.siteName" class="hero-nav-brand group inline-flex items-center justify-self-start">
+                    <AppLogo wordmark class="text-lg sm:text-xl" loading="eager" fetchpriority="high" />
                 </NuxtLink>
 
                 <!-- Center Floating Pill Nav (sliding indicator matching SearchIntentSwitcher) -->
@@ -328,7 +316,7 @@ useHead({
                     <div class="mt-8 flex flex-wrap items-center justify-center gap-3.5 sm:mt-9">
                         <button
                             type="button"
-                            class="hero-btn-unfurl-1 inline-flex h-12 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-[#FEF08A] px-8 text-sm font-bold text-[#0A0A0A] shadow-lg shadow-amber-400/20 ring-1 ring-amber-400/40 transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#FDE047] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 dark:ring-transparent dark:focus-visible:ring-offset-gray-950"
+                            class="hero-btn-unfurl-1 inline-flex h-12 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-gray-950 px-8 text-sm font-bold text-white shadow-lg shadow-black/15 transition-transform duration-200 hover:-translate-y-0.5 hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-950 focus-visible:ring-offset-2 dark:bg-white dark:text-[#0A0A0A] dark:shadow-white/10 dark:hover:bg-gray-200 dark:focus-visible:ring-white dark:focus-visible:ring-offset-gray-950"
                             @click="goAuth"
                         >
                             {{ user ? '開始追番' : '立即開始' }}
@@ -426,51 +414,51 @@ useHead({
                 @select="openAnime"
             />
 
-            <!-- SECTION 6: Curved Golden CTA Banner + 4-Column Minimal Footer (Screenshot 6) -->
+            <!-- SECTION 6: Curved Sculpted CTA Banner + 4-Column Minimal Footer -->
             <section
                 ref="ctaEl"
                 class="cta-section mx-auto max-w-6xl px-4 pb-8 pt-12 sm:px-6 sm:pt-20"
                 :class="ctaReveal.revealClass.value"
             >
-                <div class="cta-banner relative px-6 pb-10 pt-12 text-[#0A0A0A] sm:px-12 sm:pb-12 sm:pt-16 lg:px-16 lg:pb-14 lg:pt-20">
+                <div class="cta-banner relative px-6 pb-10 pt-12 text-white dark:text-[#0A0A0A] sm:px-12 sm:pb-12 sm:pt-16 lg:px-16 lg:pb-14 lg:pt-20">
                     <!-- Mobile clean rounded surface -->
-                    <div class="pointer-events-none absolute inset-0 rounded-[2rem] bg-[#FEF08A] shadow-xl shadow-amber-500/10 sm:hidden" aria-hidden="true" />
+                    <div class="pointer-events-none absolute inset-0 rounded-[2rem] bg-gray-950 shadow-xl shadow-black/15 dark:bg-[#F4F4F5] dark:shadow-white/5 sm:hidden" aria-hidden="true" />
 
                     <!-- Desktop/Tablet sculpted concave-top rounded banner (G1 tangent-continuous corners, zero sharp cuts) -->
                     <svg
-                        class="pointer-events-none absolute inset-0 hidden h-full w-full drop-shadow-[0_22px_48px_rgba(234,179,8,0.12)] sm:block"
+                        class="pointer-events-none absolute inset-0 hidden h-full w-full text-gray-950 drop-shadow-[0_22px_48px_rgba(0,0,0,0.16)] dark:text-[#F4F4F5] dark:drop-shadow-[0_22px_48px_rgba(255,255,255,0.06)] sm:block"
                         viewBox="0 0 1200 360"
                         preserveAspectRatio="none"
                         aria-hidden="true"
                     >
                         <path
                             d="M 44,6 Q 600,44 1156,6 C 1186,4 1200,18 1200,52 L 1200,312 C 1200,342 1182,360 1152,360 L 48,360 C 18,360 0,342 0,312 L 0,52 C 0,18 14,4 44,6 Z"
-                            fill="#FEF08A"
+                            fill="currentColor"
                         />
                     </svg>
 
                     <div class="relative z-10">
-                        <h2 class="cta-heading max-w-3xl text-[1.75rem] font-extrabold leading-[1.32] tracking-tight text-[#0A0A0A] sm:text-4xl sm:leading-[1.3] lg:text-[2.95rem] lg:leading-[1.28]">
+                        <h2 class="cta-heading max-w-3xl text-[1.75rem] font-extrabold leading-[1.32] tracking-tight text-white dark:text-[#0A0A0A] sm:text-4xl sm:leading-[1.3] lg:text-[2.95rem] lg:leading-[1.28]">
                             <span class="cta-line-1 block">準備好開始追番了嗎？</span>
                             <span class="cta-line-2 mt-1.5 block">登入 {{ appConfig.siteName }} 同步你的片單。</span>
                         </h2>
 
                         <div class="mt-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between lg:mt-10">
-                            <p class="cta-sub max-w-sm text-sm italic leading-relaxed text-[#0A0A0A]/75 sm:text-base">
+                            <p class="cta-sub max-w-sm text-sm italic leading-relaxed text-white/75 dark:text-[#0A0A0A]/75 sm:text-base">
                                 支援 Google 與 Discord 登入，免費開源且支援 PWA 安裝，個人非商業觀賞用途。
                             </p>
 
-                            <!-- Signature Black Pill + Circular Yellow ↗ Button (unfurls right-to-left around the orb, video 00:25.3) -->
+                            <!-- Signature Contrasting Pill + Circular ↗ Button -->
                             <div class="flex w-full justify-end md:w-auto">
                                 <button
                                     type="button"
-                                    class="cta-action-pill group inline-flex w-full max-w-md items-center justify-between gap-4 overflow-hidden whitespace-nowrap rounded-full bg-[#0A0A0A] py-2 pl-6 pr-2 text-left text-white shadow-lg transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FEF08A] md:w-auto md:min-w-[21rem]"
+                                    class="cta-action-pill group inline-flex w-full max-w-md items-center justify-between gap-4 overflow-hidden whitespace-nowrap rounded-full bg-white py-2 pl-6 pr-2 text-left text-[#0A0A0A] shadow-lg transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 dark:bg-[#0A0A0A] dark:text-white dark:focus-visible:ring-[#0A0A0A] dark:focus-visible:ring-offset-[#F4F4F5] md:w-auto md:min-w-[21rem]"
                                     @click="goAuth"
                                 >
-                                    <span class="cta-pill-label truncate text-sm font-medium text-white/90">
+                                    <span class="cta-pill-label truncate text-sm font-medium text-[#0A0A0A]/90 dark:text-white/90">
                                         {{ user ? '前往每日新番，繼續上次進度' : '使用 Google / Discord 立即登入' }}
                                     </span>
-                                    <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#FEF08A] text-[#0A0A0A] transition-transform duration-200 group-hover:rotate-12">
+                                    <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#0A0A0A] text-white transition-transform duration-200 group-hover:rotate-12 dark:bg-white dark:text-[#0A0A0A]">
                                         <span class="material-symbols-rounded text-xl" aria-hidden="true">north_east</span>
                                     </span>
                                 </button>
@@ -538,8 +526,14 @@ useHead({
 
 .storm-char-glow {
     text-shadow:
-        0 0 18px rgba(250, 204, 21, 0.55),
-        0 0 38px rgba(254, 240, 138, 0.3);
+        0 0 18px rgba(10, 10, 10, 0.28),
+        0 0 36px rgba(10, 10, 10, 0.14);
+}
+
+.dark .storm-char-glow {
+    text-shadow:
+        0 0 14px rgba(255, 255, 255, 0.75),
+        0 0 32px rgba(255, 255, 255, 0.45);
 }
 
 @media (hover: none), (pointer: coarse) {

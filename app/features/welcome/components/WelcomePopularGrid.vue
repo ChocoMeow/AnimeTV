@@ -58,7 +58,7 @@ const marqueeRows = computed(() => {
             <h2 class="popular-heading text-3xl font-extrabold tracking-tight text-gray-950 dark:text-white sm:text-5xl">
                 熱門動畫
             </h2>
-            <p class="popular-sub mt-2.5 text-sm font-medium tracking-wide text-amber-600 dark:text-[#FEF08A] sm:text-base">
+            <p class="popular-sub mt-2.5 text-sm font-medium tracking-wide text-gray-500 dark:text-gray-400 sm:text-base">
                 每日新番與精選片單
             </p>
 
@@ -72,7 +72,7 @@ const marqueeRows = computed(() => {
             >
                 <div
                     v-if="tabPill.ready"
-                    class="popular-tab-pill pointer-events-none absolute left-0 top-0 rounded-full bg-gray-950 shadow-sm dark:bg-[#FEF08A]"
+                    class="popular-tab-pill pointer-events-none absolute left-0 top-0 rounded-full bg-gray-950 shadow-sm dark:bg-white"
                     :class="{ 'is-animated': tabPill.animate }"
                     :style="tabPillStyle"
                     aria-hidden="true"
@@ -87,7 +87,7 @@ const marqueeRows = computed(() => {
                     class="relative z-10 whitespace-nowrap rounded-full px-5 py-2.5 text-xs font-semibold transition-colors duration-300 sm:px-8 sm:py-3 sm:text-sm"
                     :class="
                         tab.id === activeTab?.id
-                            ? ['text-white dark:text-[#0A0A0A]', !tabPill.ready && 'bg-gray-950 shadow-sm dark:bg-[#FEF08A]']
+                            ? ['text-white dark:text-[#0A0A0A]', !tabPill.ready && 'bg-gray-950 shadow-sm dark:bg-white']
                             : 'text-gray-600 hover:text-gray-950 dark:text-gray-300 dark:hover:text-white'
                     "
                     @click="activeTabId = tab.id"
@@ -147,8 +147,8 @@ const marqueeRows = computed(() => {
                                         {{ item.title }}
                                     </p>
                                     <div class="mt-1 flex items-center gap-2 text-xs text-white/75">
-                                        <span v-if="item.score" class="inline-flex items-center gap-0.5 font-semibold text-[#FEF08A]">
-                                            <span class="material-symbols-rounded text-xs text-[#FACC15]" aria-hidden="true">star</span>
+                                        <span v-if="item.score" class="inline-flex items-center gap-0.5 font-semibold text-white">
+                                            <span class="material-symbols-rounded text-xs text-yellow-400" aria-hidden="true">star</span>
                                             {{ item.score }}
                                         </span>
                                         <span v-if="item.premiereYear">{{ item.premiereYear }}</span>
@@ -232,7 +232,7 @@ const marqueeRows = computed(() => {
 }
 
 .popular-card:focus-visible {
-    outline: 2px solid #facc15;
+    outline: 2px solid rgba(255, 255, 255, 0.85);
     outline-offset: 3px;
 }
 

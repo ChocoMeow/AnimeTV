@@ -911,9 +911,13 @@
     display: block;
     width: 1.65rem;
     height: 1.65rem;
-    background: linear-gradient(135deg, #fef08a 0%, #eab308 100%);
+    background: linear-gradient(135deg, #3f3f46 0%, #18181b 100%);
     mask: url(/icons/icon.svg) center / contain no-repeat;
     -webkit-mask: url(/icons/icon.svg) center / contain no-repeat;
+}
+
+.dark .social-avatar-logo {
+    background: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%);
 }
 
 .social-avatar-tint-1 .social-avatar-logo {
