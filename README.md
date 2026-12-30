@@ -1,6 +1,10 @@
 # AnimeTV
 
-<img align="right" width="130" alt="AnimeTV Logo" src="public/icons/icon_512x512.png" />
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/icons/logo.webp">
+    <source media="(prefers-color-scheme: light)" srcset="public/icons/logo_dark.webp">
+    <img align="right" width="130" alt="AnimeTV Logo" src="public/icons/logo_dark.webp" />
+</picture>
 
 Welcome to **AnimeTV**, a project designed for anime enthusiasts in Taiwan and Hong Kong! This application provides an extensive collection of anime metadata and video streaming capabilities.
 

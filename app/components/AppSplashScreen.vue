@@ -15,6 +15,7 @@ const BASE_SCALE = 128 / 144
 const splashDone = useState('app-splash-done', () => false)
 const show = ref(false)
 const phase = ref('intro') // 'intro' | 'portal' | 'fade'
+const iosBottomPad = ref(0)
 
 const rootEl = useTemplateRef('rootEl')
 const canvasEl = useTemplateRef('canvasEl')
@@ -141,6 +142,11 @@ onMounted(async () => {
     if (splashDone.value) return
 
     show.value = true
+    // iOS standalone PWA (status-bar-style: default) starts the WebView below the status bar;
+    // balance with matching bottom padding so the logo sits at the physical screen center.
+    iosBottomPad.value = navigator.standalone && innerHeight > innerWidth
+        ? Math.max(0, Math.min(80, screen.height - innerHeight))
+        : 0
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     await sleep(reduced ? 240 : SPLASH_VISIBLE_MS)
     await nextTick()
@@ -170,6 +176,7 @@ onUnmounted(() => {
             v-if="show"
             ref="rootEl"
             class="fixed inset-0 z-[2147483647] flex items-center justify-center overflow-hidden"
+            :style="iosBottomPad ? { paddingBottom: `${iosBottomPad}px` } : undefined"
             :class="{ 'pointer-events-none': phase !== 'intro', 'opacity-0 transition-opacity duration-200 ease-out': phase === 'fade' }"
             role="status"
             aria-live="polite"
