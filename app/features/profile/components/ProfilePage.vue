@@ -69,6 +69,17 @@ const avgProgressRing = computed(() => {
     return { pct, circumference, offset: circumference * (1 - pct / 100) }
 })
 
+const secondaryKpis = computed(() => {
+    const s = analytics.value?.summary
+    if (!s) return []
+    return [
+        { label: '觀看集數', icon: 'subscriptions', value: s.episodeRows.toLocaleString(), sub: '集播放紀錄' },
+        { label: '追番作品', icon: 'movie', value: s.uniqueAnimeCount, unit: '部', sub: `${s.deepWatchedAnimeCount} 部曾看到結尾 (≥95%)` },
+        { label: '集均完成度', ring: true, value: avgProgressRing.value.pct, unit: '%', sub: '平均每集進度' },
+        { label: '最長連續', icon: 'local_fire_department', iconStrong: true, value: s.longestStreakDays, unit: '天', sub: `目前連續 ${s.currentStreakDays} 天` },
+    ]
+})
+
 const activeMonthlyValues = computed(() => {
     const vals = analytics.value?.monthlyWatch?.values || []
     if (monthlyMode.value !== 'cumulative') return vals
@@ -222,13 +233,18 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 <template>
     <div class="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8 md:px-6">
         <!-- Loading Skeleton -->
-        <div v-if="loading" class="space-y-6 animate-pulse">
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 sm:gap-4">
+        <div v-if="loading" class="space-y-4 animate-pulse">
+            <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                 <div v-for="n in 5" :key="n" class="h-28 rounded-2xl bg-black/[0.04] dark:bg-white/[0.05]" :class="n === 1 && 'col-span-2 sm:col-span-1'" />
             </div>
-            <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                <div class="h-72 rounded-3xl bg-black/[0.04] dark:bg-white/[0.05] lg:col-span-7" />
-                <div class="h-72 rounded-3xl bg-black/[0.04] dark:bg-white/[0.05] lg:col-span-5" />
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div class="h-80 rounded-3xl bg-black/[0.04] dark:bg-white/[0.05] lg:col-span-7" />
+                <div class="h-80 rounded-3xl bg-black/[0.04] dark:bg-white/[0.05] lg:col-span-5" />
+            </div>
+            <div class="h-72 rounded-3xl bg-black/[0.04] dark:bg-white/[0.05]" />
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div class="h-56 rounded-3xl bg-black/[0.04] dark:bg-white/[0.05]" />
+                <div class="h-56 rounded-3xl bg-black/[0.04] dark:bg-white/[0.05]" />
             </div>
         </div>
 
@@ -248,9 +264,9 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
         </div>
 
         <!-- Main Dashboard -->
-        <div v-else class="space-y-6 sm:space-y-8">
+        <div v-else class="space-y-4">
             <!-- ── 1. KEY METRICS STRIP ── -->
-            <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 sm:gap-4" aria-label="核心觀看數據">
+            <section class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5" aria-label="核心觀看數據">
                 <div class="col-span-2 flex flex-col justify-between rounded-2xl bg-gray-950 p-4 text-white shadow-sm dark:bg-white dark:text-gray-950 sm:col-span-1 sm:p-5">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-semibold text-white/70 dark:text-gray-950/65">累積觀看時間</span>
@@ -266,41 +282,14 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                     </div>
                 </div>
 
-                <div class="profile-subcard flex flex-col justify-between p-4 sm:p-5">
+                <div
+                    v-for="kpi in secondaryKpis"
+                    :key="kpi.label"
+                    class="profile-card flex flex-col justify-between rounded-2xl p-4 sm:p-5"
+                >
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-medium text-gray-500 dark:text-gray-400">觀看集數</span>
-                        <span class="material-symbols-rounded text-lg text-gray-400 dark:text-gray-500" aria-hidden="true">subscriptions</span>
-                    </div>
-                    <div class="mt-3">
-                        <p class="text-2xl font-extrabold tracking-tight tabular-nums text-gray-950 dark:text-white sm:text-3xl">
-                            {{ analytics.summary.episodeRows.toLocaleString() }}
-                        </p>
-                        <p class="mt-1 text-[0.6875rem] text-gray-400 dark:text-gray-500">集播放紀錄</p>
-                    </div>
-                </div>
-
-                <div class="profile-subcard flex flex-col justify-between p-4 sm:p-5">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-medium text-gray-500 dark:text-gray-400">追番作品</span>
-                        <span class="material-symbols-rounded text-lg text-gray-400 dark:text-gray-500" aria-hidden="true">movie</span>
-                    </div>
-                    <div class="mt-3">
-                        <p class="flex items-baseline gap-1">
-                            <span class="text-2xl font-extrabold tracking-tight tabular-nums text-gray-950 dark:text-white sm:text-3xl">
-                                {{ analytics.summary.uniqueAnimeCount }}
-                            </span>
-                            <span class="text-xs text-gray-500 dark:text-gray-400">部</span>
-                        </p>
-                        <p class="mt-1 text-[0.6875rem] text-gray-400 dark:text-gray-500">
-                            {{ analytics.summary.deepWatchedAnimeCount }} 部曾看到結尾 (≥95%)
-                        </p>
-                    </div>
-                </div>
-
-                <div class="profile-subcard flex flex-col justify-between p-4 sm:p-5">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-medium text-gray-500 dark:text-gray-400">集均完成度</span>
-                        <svg class="size-8 -rotate-90" viewBox="0 0 40 40" aria-hidden="true">
+                        <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ kpi.label }}</span>
+                        <svg v-if="kpi.ring" class="size-8 -rotate-90" viewBox="0 0 40 40" aria-hidden="true">
                             <circle cx="20" cy="20" r="16" fill="none" stroke-width="4" class="stroke-black/10 dark:stroke-white/10" />
                             <circle
                                 cx="20"
@@ -314,37 +303,26 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                                 :stroke-dashoffset="avgProgressRing.offset"
                             />
                         </svg>
+                        <span
+                            v-else
+                            class="material-symbols-rounded text-lg"
+                            :class="kpi.iconStrong ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'"
+                            aria-hidden="true"
+                        >{{ kpi.icon }}</span>
                     </div>
-                    <div class="mt-2">
-                        <p class="text-2xl font-extrabold tracking-tight tabular-nums text-gray-950 dark:text-white sm:text-3xl">
-                            {{ avgProgressRing.pct }}<span class="text-base font-bold text-gray-400">%</span>
-                        </p>
-                        <p class="mt-1 text-[0.6875rem] text-gray-400 dark:text-gray-500">平均每集進度</p>
-                    </div>
-                </div>
-
-                <div class="profile-subcard flex flex-col justify-between p-4 sm:p-5">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-medium text-gray-500 dark:text-gray-400">最長連續</span>
-                        <span class="material-symbols-rounded text-lg text-gray-900 dark:text-white" aria-hidden="true">local_fire_department</span>
-                    </div>
-                    <div class="mt-3">
+                    <div :class="kpi.ring ? 'mt-2' : 'mt-3'">
                         <p class="flex items-baseline gap-1">
-                            <span class="text-2xl font-extrabold tracking-tight tabular-nums text-gray-950 dark:text-white sm:text-3xl">
-                                {{ analytics.summary.longestStreakDays }}
-                            </span>
-                            <span class="text-xs text-gray-500 dark:text-gray-400">天</span>
+                            <span class="text-2xl font-extrabold tracking-tight tabular-nums text-gray-950 dark:text-white sm:text-3xl">{{ kpi.value }}</span>
+                            <span v-if="kpi.unit" class="text-xs text-gray-500 dark:text-gray-400" :class="kpi.ring && 'text-base font-bold text-gray-400'">{{ kpi.unit }}</span>
                         </p>
-                        <p class="mt-1 text-[0.6875rem] text-gray-400 dark:text-gray-500">
-                            目前連續 {{ analytics.summary.currentStreakDays }} 天
-                        </p>
+                        <p class="mt-1 text-[0.6875rem] text-gray-400 dark:text-gray-500">{{ kpi.sub }}</p>
                     </div>
                 </div>
             </section>
 
-            <!-- ── 3. ACTIVITY & HEATMAP ROW ── -->
-            <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                <div class="profile-card p-5 sm:p-6 lg:col-span-7">
+            <!-- ── 2. ACTIVITY & HEATMAP ROW ── -->
+            <section class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div class="profile-card flex flex-col p-5 sm:p-6 lg:col-span-7">
                     <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
                         <div>
                             <h2 class="text-lg font-bold tracking-tight text-gray-950 dark:text-white sm:text-xl">近 12 個月觀看趨勢</h2>
@@ -362,6 +340,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                         :format-label="(l) => (monthlyMode === 'cumulative' ? `累積至 ${l}` : l)"
                         :format-axis="(l) => `${Number(l.slice(5))}月`"
                         :height="168"
+                        fill
                         :highlight-peak="monthlyMode === 'monthly'"
                         aria-label="近 12 個月觀看時間長條圖"
                     >
@@ -420,7 +399,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                 </div>
             </section>
 
-            <!-- ── 4. ALL-TIME TASTE DNA ── -->
+            <!-- ── 3. ALL-TIME TASTE DNA ── -->
             <section class="profile-card space-y-7 p-5 sm:p-6">
                 <div class="flex flex-wrap items-end justify-between gap-2">
                     <div>
@@ -436,7 +415,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                     <h3 class="mb-3.5 text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">累積觀看時間最多</h3>
                     <div
                         v-if="analytics.topAnimeByTime.length"
-                        class="scrollbar-none -mx-5 flex items-start gap-3 overflow-x-auto px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-3.5 sm:overflow-visible sm:px-0 lg:grid-cols-8"
+                        class="-mx-5 flex items-start gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-3.5 sm:overflow-visible sm:px-0 lg:grid-cols-8"
                     >
                         <NuxtLink
                             v-for="(a, idx) in analytics.topAnimeByTime"
@@ -466,7 +445,7 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                 </div>
             </section>
 
-            <!-- ── 5. PERIOD EXPLORER ── -->
+            <!-- ── 4. PERIOD EXPLORER ── -->
             <section class="profile-card p-5 sm:p-6">
                 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
@@ -494,8 +473,8 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                         </template>
                     </ProfileBarChart>
 
-                    <div class="grid grid-cols-1 gap-6 border-t border-black/[0.06] pt-6 dark:border-white/[0.06] lg:grid-cols-12">
-                        <div class="lg:col-span-5">
+                    <div class="grid grid-cols-1 gap-6 border-t border-black/[0.06] pt-6 dark:border-white/[0.06] lg:grid-cols-[1.4fr_1fr_1fr]">
+                        <div>
                             <h3 class="mb-3.5 text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">區間觀看最多</h3>
                             <ul v-if="chartData.topAnimeByTime.length" class="space-y-2.5">
                                 <li v-for="(a, idx) in chartData.topAnimeByTime.slice(0, 5)" :key="`${a.anime_ref_id}-${idx}`">
@@ -524,14 +503,14 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
                             <p v-else class="text-sm text-gray-500 dark:text-gray-400">此區間尚無紀錄</p>
                         </div>
 
-                        <ProfileRankBars title="區間標籤分布" :items="periodGenreItems" empty-text="此區間尚無標籤" class="lg:col-span-3" />
-                        <ProfileRankBars title="區間製作公司" :items="periodStudioItems" empty-text="此區間尚無公司資料" class="lg:col-span-4" />
+                        <ProfileRankBars title="區間標籤分布" :items="periodGenreItems" empty-text="此區間尚無標籤" />
+                        <ProfileRankBars title="區間製作公司" :items="periodStudioItems" empty-text="此區間尚無公司資料" />
                     </div>
                 </div>
             </section>
 
-            <!-- ── 6. VIEWING RHYTHM & BEHAVIOR ── -->
-            <section class="grid grid-cols-1 gap-5 lg:grid-cols-2" aria-label="觀看習慣與行為分析">
+            <!-- ── 5. VIEWING RHYTHM & BEHAVIOR ── -->
+            <section class="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-label="觀看習慣與行為分析">
                 <div v-for="chart in behaviorCharts" :key="chart.id" class="profile-card p-5 sm:p-6">
                     <div class="mb-4 flex items-start justify-between gap-3">
                         <div>
@@ -567,18 +546,5 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 <style scoped>
 .profile-card {
     @apply rounded-3xl bg-white/80 ring-1 ring-black/[0.07] dark:bg-[#141416] dark:ring-white/[0.08];
-}
-
-.profile-subcard {
-    @apply rounded-2xl bg-white/80 ring-1 ring-black/[0.07] dark:bg-[#141416] dark:ring-white/[0.08];
-}
-
-.scrollbar-none {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-}
-
-.scrollbar-none::-webkit-scrollbar {
-    display: none;
 }
 </style>

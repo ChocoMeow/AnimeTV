@@ -6,6 +6,7 @@ const props = defineProps({
     formatLabel: { type: Function, default: (label) => label },
     formatAxis: { type: Function, default: (label) => label },
     height: { type: Number, default: 148 },
+    fill: { type: Boolean, default: false },
     highlightPeak: { type: Boolean, default: true },
     sparseAxis: { type: Boolean, default: false },
     emptyText: { type: String, default: '尚無資料' },
@@ -53,10 +54,10 @@ const barGapClass = computed(() => {
     return 'gap-1.5 sm:gap-2.5'
 })
 
-function barHeightPx(val) {
+function barHeightStyle(val) {
     const num = Math.max(0, Number(val) || 0)
-    if (num <= 0) return 3
-    return Math.max(6, Math.round((num / maxValue.value) * props.height))
+    if (num <= 0) return { height: '3px' }
+    return { height: `${Math.max(4, (num / maxValue.value) * 100)}%` }
 }
 
 function barToneClass(val, idx) {
@@ -86,7 +87,7 @@ watch(() => props.values, () => {
 </script>
 
 <template>
-    <div v-if="hasData" class="select-none" @mouseleave="activeIndex = null">
+    <div v-if="hasData" class="select-none" :class="fill && 'flex flex-1 flex-col'" @mouseleave="activeIndex = null">
         <!-- Fixed-height interactive readout slot (zero layout jump) -->
         <div class="mb-2.5 flex min-h-[1.375rem] items-center justify-between gap-2 text-xs">
             <template v-if="activeReadout">
@@ -106,17 +107,20 @@ watch(() => props.values, () => {
         </div>
 
         <!-- Bar canvas with subtle reference lines -->
-        <div class="relative">
-            <div class="pointer-events-none absolute inset-x-0 inset-y-0 flex flex-col justify-between" aria-hidden="true">
+        <div
+            class="relative"
+            :class="fill && 'flex-1'"
+            :style="fill ? { minHeight: `${height + 6}px` } : { height: `${height + 6}px` }"
+        >
+            <div class="pointer-events-none absolute inset-0 flex flex-col justify-between" aria-hidden="true">
                 <div class="border-t border-dashed border-black/[0.06] dark:border-white/[0.06]" />
                 <div class="border-t border-dashed border-black/[0.06] dark:border-white/[0.06]" />
-                <div class="border-t border-black/[0.08] dark:border-white/[0.08]" />
+                <div class="border-t border-dashed border-black/[0.08] dark:border-white/[0.08]" />
             </div>
 
             <div
-                class="relative z-10 flex items-end"
+                class="absolute inset-0 z-10 flex items-stretch"
                 :class="barGapClass"
-                :style="{ height: `${height + 6}px` }"
                 role="img"
                 :aria-label="ariaLabel"
             >
@@ -134,7 +138,7 @@ watch(() => props.values, () => {
                     <span
                         class="w-full rounded-t-md transition-all duration-200"
                         :class="barToneClass(val, i)"
-                        :style="{ height: `${barHeightPx(val)}px` }"
+                        :style="barHeightStyle(val)"
                     />
                 </button>
             </div>
