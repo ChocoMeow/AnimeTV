@@ -5,6 +5,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['select'])
+const clipId = `hero-curve-${useId()}`
 
 const viewportEl = useTemplateRef('viewportEl')
 const ringEl = useTemplateRef('ringEl')
@@ -282,6 +283,16 @@ onBeforeUnmount(() => {
         @mouseenter="isPaused = true"
         @mouseleave="isPaused = false"
     >
+        <!-- Concave-top rounded clipPath for the 3D curved cinema panels -->
+        <svg class="pointer-events-none absolute h-0 w-0" aria-hidden="true">
+            <defs>
+                <clipPath :id="clipId" clipPathUnits="objectBoundingBox">
+                    <path
+                        d="M 0.037,0.008 Q 0.500,0.066 0.963,0.008 C 0.985,0.005 1,0.028 1,0.086 L 1,0.926 C 1,0.967 0.984,1 0.963,1 L 0.037,1 C 0.016,1 0,0.967 0,0.926 L 0,0.086 C 0,0.028 0.015,0.005 0.037,0.008 Z"
+                    />
+                </clipPath>
+            </defs>
+        </svg>
         <!-- Loading skeleton -->
         <div v-if="loading && !count" class="flex items-center justify-center gap-5 overflow-hidden px-4 py-12">
             <div class="hidden h-[20rem] w-[18rem] shrink-0 animate-pulse rounded-[1.75rem] bg-black/10 dark:bg-white/5 lg:block" />
@@ -316,7 +327,10 @@ onBeforeUnmount(() => {
                     :aria-hidden="(!panel.isCenter && panel.abs > stepDeg * 1.3) || undefined"
                     @click="onPanelClick(panel)"
                 >
-                    <div class="panel-surface relative h-full w-full overflow-hidden rounded-[1.75rem] bg-gray-900 ring-1 ring-white/10">
+                    <div
+                        class="panel-surface relative h-full w-full overflow-hidden bg-gray-900"
+                        :style="{ clipPath: `url(#${clipId})` }"
+                    >
                         <AppImage
                             :src="panel.slide.banner || panel.slide.image"
                             :alt="panel.slide.title"
@@ -403,7 +417,6 @@ onBeforeUnmount(() => {
     width: 100%;
     padding-block: 3.25rem 2.75rem;
     overflow: hidden;
-    contain: layout style paint;
     perspective: var(--perspective, 950px);
     perspective-origin: 50% 78%;
     cursor: grab;

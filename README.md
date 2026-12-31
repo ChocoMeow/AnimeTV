@@ -26,7 +26,7 @@ Welcome to **AnimeTV**, a project designed for anime enthusiasts in Taiwan and H
 -   **Admin**: Role-gated metadata search and CRUD for administrators.
 
 ## Screenshot
-<img width="1920" height="960" alt="screenshot" src="https://github.com/user-attachments/assets/9d084562-24e6-4984-baa2-ff5b4c1257fe" />
+![AnimeTV Screenshot](public/screenshot.png)
 
 
 ## Getting Started

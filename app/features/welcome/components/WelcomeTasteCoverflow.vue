@@ -308,7 +308,6 @@ onBeforeUnmount(() => {
 
 .coverflow-stage {
     padding-block: 1.75rem;
-    contain: layout style paint;
 }
 
 .coverflow-track {
