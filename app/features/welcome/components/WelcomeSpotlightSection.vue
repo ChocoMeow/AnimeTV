@@ -3,18 +3,20 @@ import { useWelcomeReveal } from '~/features/welcome/composables/useWelcomeRevea
 
 const emit = defineEmits(['open-preview'])
 
-const sectionEl = useTemplateRef('sectionEl')
-const { isArmed, isRevealed, revealClass } = useWelcomeReveal(sectionEl, { threshold: 0.14 })
+const contentEl = useTemplateRef('contentEl')
+const { isArmed, isRevealed, revealClass } = useWelcomeReveal(contentEl, {
+    threshold: 0.2,
+    rootMargin: '0px 0px -12% 0px',
+})
 </script>
 
 <template>
     <section
-        ref="sectionEl"
         id="faq"
         class="spotlight-section relative mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 sm:py-24 lg:py-28"
         :class="revealClass"
     >
-        <div class="relative grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
+        <div ref="contentEl" class="relative grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
             <!-- Left column: Q&A heading + interactive preview button + clickable cozy artwork -->
             <div class="relative z-10 lg:sticky lg:top-28 lg:col-span-5">
                 <!-- Faint rounded-capsule grid behind heading -->
@@ -45,13 +47,13 @@ const { isArmed, isRevealed, revealClass } = useWelcomeReveal(sectionEl, { thres
                 </h2>
 
                 <p class="spotlight-desc mt-5 max-w-sm text-sm leading-relaxed text-gray-600 dark:text-gray-400 sm:text-base">
-                    關於定位、登入同步、離線下載、AI 隱私授權與開源條款的簡要說明。也可以直接打開介面先體驗看看。
+                    關於片源畫質、離線播放、跨裝置續播、無痕隱私與 AI 助手的實用說明。也可以直接打開介面先體驗看看。
                 </p>
 
                 <div class="mt-7 flex flex-wrap items-center gap-3">
                     <button
                         type="button"
-                        class="spotlight-cta-pill inline-flex h-12 items-center justify-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full bg-gray-950 px-7 text-sm font-semibold text-white shadow-lg shadow-black/15 transition-transform duration-200 hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-950 focus-visible:ring-offset-2 dark:bg-white dark:text-[#0A0A0A] dark:focus-visible:ring-white dark:focus-visible:ring-offset-gray-950"
+                        class="spotlight-cta-pill inline-flex h-12 items-center justify-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full bg-gray-950 px-7 text-sm font-semibold text-white shadow-lg shadow-black/15 hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-950 focus-visible:ring-offset-2 dark:bg-white dark:text-[#0A0A0A] dark:focus-visible:ring-white dark:focus-visible:ring-offset-gray-950"
                         @click="emit('open-preview')"
                     >
                         <span class="material-symbols-rounded text-lg" aria-hidden="true">desktop_windows</span>
@@ -104,6 +106,7 @@ const { isArmed, isRevealed, revealClass } = useWelcomeReveal(sectionEl, { thres
 /* ── Scroll Reveal Choreography ── */
 .spotlight-line-1,
 .spotlight-line-2 {
+    clip-path: inset(0 0% 0 0);
     transition:
         clip-path 720ms cubic-bezier(0.22, 1, 0.36, 1),
         opacity 520ms ease,

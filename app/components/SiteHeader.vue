@@ -141,7 +141,7 @@ watch(
             <div data-search-header class="relative z-30 flex items-center justify-between gap-3 overflow-visible py-3 md:grid md:w-full md:grid-cols-[auto_minmax(0,1fr)_auto] md:justify-normal">
                 <!-- Left: Logo -->
                 <div class="flex shrink-0 items-center gap-2">
-                    <NuxtLink to="/" :aria-label="appConfig.siteName" class="group flex items-center pr-2">
+                    <NuxtLink to="/" class="group flex items-center pr-2">
                         <AppLogo wordmark class="text-xl" loading="eager" fetchpriority="high" />
                     </NuxtLink>
                 </div>

@@ -225,7 +225,7 @@ useHead({
         <header class="sticky top-0 z-40 w-full bg-[#FAFAF8]/85 backdrop-blur-xl transition-colors dark:bg-gray-950/85">
             <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5 md:grid md:grid-cols-[1fr_auto_1fr]">
                 <!-- Brand -->
-                <NuxtLink :to="user ? '/' : '/welcome'" :aria-label="appConfig.siteName" class="hero-nav-brand group inline-flex items-center justify-self-start">
+                <NuxtLink :to="user ? '/' : '/welcome'" class="hero-nav-brand group inline-flex items-center justify-self-start">
                     <AppLogo wordmark class="text-lg sm:text-xl" loading="eager" fetchpriority="high" />
                 </NuxtLink>
 

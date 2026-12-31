@@ -1,8 +1,6 @@
 <script setup>
 defineProps({
     alt: { type: String, default: '' },
-    lightSrc: { type: String, default: '/icons/logo_dark.webp' },
-    darkSrc: { type: String, default: '/icons/logo.webp' },
     loading: { type: String, default: 'lazy' },
     fetchpriority: { type: String, default: undefined },
     /** Fuses the sculpted "A" logo with the rest of siteName ("nimeTV"). */
@@ -21,7 +19,7 @@ const appConfig = useAppConfig()
             :aria-hidden="wordmark || undefined"
         >
             <img
-                :src="lightSrc"
+                src="/icons/logo_dark.svg"
                 :alt="wordmark ? '' : alt"
                 :loading="loading"
                 :fetchpriority="fetchpriority"
@@ -30,7 +28,7 @@ const appConfig = useAppConfig()
                 class="block h-full w-full object-contain dark:hidden"
             >
             <img
-                :src="darkSrc"
+                src="/icons/logo.svg"
                 :alt="wordmark ? '' : alt"
                 :loading="loading"
                 :fetchpriority="fetchpriority"

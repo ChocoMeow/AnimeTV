@@ -1,15 +1,21 @@
 <script setup>
 /**
- * App open splash: Rive animated WebP logo -> pass-through vector portal dive
- * (anticipation shrink + cutout zoom synced with #__nuxt scaling 0.92 -> 1.0).
+ * App open splash: pure 60/120fps SVG intro (stroke draw -> 3D SVG fade-in ->
+ * clipped specular sweep) followed by a unified pass-through vector portal dive
+ * synced with #__nuxt scaling (0.92 -> 1.0).
  */
-const SPLASH_VISIBLE_MS = 620
+const INTRO_MS = 920
 const SHRINK_MS = 135
 const DIVE_MS = 480
-const REDUCED_EXIT_MS = 220
+const FADE_MS = 200
 
-// Matches public/icons/icon.svg (144x144 viewBox -> 128x128 inside 160x160 Rive WebP)
-const LOGO_PATH = 'M134.37 67.85 L134.89 68.17 L134.89 68.52 L132.38 69.94 L39.01 121.41 L34.86 122.89 L31.78 123.47 L9.56 123.47 L9.04 123.19 L56.62 27.65 L57.87 25.8 L60.4 23.27 L63.37 21.46 L66.39 20.55 L68.63 20.25 L93.27 20.36 L101.64 50.24 Z M74.16 44.28 L68.15 56.06 L59.15 74.62 L52.7 88.1 L52.88 88.28 L58.97 85.13 L81.74 72.46 L79.29 62.46 L74.79 45.86 Z M121.29 123.54 L118.13 123.47 L117.28 123.71 L116.44 123.47 L115.52 123.64 L109.69 123.47 L108.28 123.75 L107.16 123.47 L95.45 123.36 L89.24 100.78 L111.59 88.42 L111.92 88.89 L113.04 92.83 L119.51 116.17 L121.2 122.36 Z'
+// Matches public/icons/logo.svg & icon.svg (144x144 viewBox rendered at 128x128)
+const CONTOURS = [
+    'M9.04 123.19 L56.62 27.65 C59.1 22.8 63.4 20.25 68.63 20.25 L93.27 20.36 L101.64 50.24 L134.89 68.35 L39.01 121.41 C36.2 122.9 33.8 123.47 31.78 123.47 L9.56 123.47 Z',
+    'M74.4 44.5 L52.7 88.1 L81.74 72.46 Z',
+    'M95.45 123.4 L89.24 100.78 L111.7 88.42 L121.29 123.5 Z',
+]
+const LOGO_PATH = CONTOURS.join(' ')
 const BASE_SCALE = 128 / 144
 
 const splashDone = useState('app-splash-done', () => false)
@@ -19,7 +25,7 @@ const iosBottomPad = ref(0)
 
 const rootEl = useTemplateRef('rootEl')
 const canvasEl = useTemplateRef('canvasEl')
-const logoEl = useTemplateRef('logoEl')
+const stageEl = useTemplateRef('stageEl')
 
 let rafId = 0
 
@@ -61,7 +67,7 @@ function runPortalExit() {
         const path = new Path2D(LOGO_PATH)
         const totalMs = SHRINK_MS + DIVE_MS
         const isDark = document.documentElement.classList.contains('dark')
-        const logoNode = logoEl.value?.$el ?? logoEl.value
+        const stage = stageEl.value
         const app = document.getElementById('__nuxt')
         if (app) {
             app.style.transformOrigin = '50% 42vh'
@@ -76,9 +82,9 @@ function runPortalExit() {
         canvas.width = Math.round(vw * dpr)
         canvas.height = Math.round(vh * dpr)
 
-        const lRect = logoNode?.getBoundingClientRect()
-        const cx = lRect?.width ? lRect.left - rect.left + lRect.width / 2 : vw / 2
-        const cy = lRect?.height ? lRect.top - rect.top + lRect.height / 2 : vh / 2
+        const sRect = stage?.getBoundingClientRect()
+        const cx = sRect?.width ? sRect.left - rect.left + sRect.width / 2 : vw / 2
+        const cy = sRect?.height ? sRect.top - rect.top + sRect.height / 2 : vh / 2
 
         let start = 0
         function frame(now) {
@@ -86,9 +92,9 @@ function runPortalExit() {
             const elapsed = now - start
             const { scale, logoOpacity, backdropAlpha, rimAlpha, appScale } = sampleExit(elapsed)
 
-            if (logoNode) {
-                logoNode.style.transform = `scale(${scale})`
-                logoNode.style.opacity = String(logoOpacity)
+            if (stage) {
+                stage.style.transform = `scale(${scale})`
+                stage.style.opacity = String(logoOpacity)
             }
             if (app) app.style.transform = `scale(${appScale.toFixed(5)})`
 
@@ -142,18 +148,19 @@ onMounted(async () => {
     if (splashDone.value) return
 
     show.value = true
-    // iOS standalone PWA (status-bar-style: default) starts the WebView below the status bar;
-    // balance with matching bottom padding so the logo sits at the physical screen center.
+    // iOS standalone PWA (status-bar-style: default) starts below the status bar;
+    // balance with matching bottom padding so the logo sits at physical screen center.
     iosBottomPad.value = navigator.standalone && innerHeight > innerWidth
         ? Math.max(0, Math.min(80, screen.height - innerHeight))
         : 0
+
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    await sleep(reduced ? 240 : SPLASH_VISIBLE_MS)
+    await sleep(reduced ? 240 : INTRO_MS)
     await nextTick()
 
     if (reduced) {
         phase.value = 'fade'
-        await sleep(REDUCED_EXIT_MS)
+        await sleep(FADE_MS)
     } else {
         const done = runPortalExit()
         phase.value = 'portal'
@@ -177,21 +184,113 @@ onUnmounted(() => {
             ref="rootEl"
             class="fixed inset-0 z-[2147483647] flex items-center justify-center overflow-hidden"
             :style="iosBottomPad ? { paddingBottom: `${iosBottomPad}px` } : undefined"
-            :class="{ 'pointer-events-none': phase !== 'intro', 'opacity-0 transition-opacity duration-200 ease-out': phase === 'fade' }"
+            :class="{
+                'pointer-events-none': phase !== 'intro',
+                'opacity-0 transition-opacity duration-200 ease-out': phase === 'fade',
+            }"
             role="status"
             aria-live="polite"
             aria-busy="true"
         >
             <div v-if="phase !== 'portal'" class="absolute inset-0 bg-white dark:bg-gray-950" />
             <canvas v-show="phase === 'portal'" ref="canvasEl" class="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />
-            <AppLogo
-                ref="logoEl"
-                light-src="/icons/splash_logo_dark.webp"
-                dark-src="/icons/splash_logo.webp"
-                class="h-40 w-40 origin-center will-change-[transform,opacity]"
-                loading="eager"
-                fetchpriority="high"
-            />
+
+            <!-- 128x128 pure vector splash logo stage (matches 144x144 canvas BASE_SCALE 1:1) -->
+            <div
+                ref="stageEl"
+                class="relative h-32 w-32 shrink-0 origin-center will-change-[transform,opacity]"
+                :class="{ 'splash-rig': phase === 'intro' }"
+            >
+                <!-- 1. Glowing vector outline draw-in -->
+                <svg
+                    v-if="phase === 'intro'"
+                    viewBox="0 0 144 144"
+                    fill="none"
+                    aria-hidden="true"
+                    class="splash-outline pointer-events-none absolute inset-0 h-full w-full overflow-visible text-[#27272A] dark:text-white"
+                >
+                    <path
+                        v-for="(d, i) in CONTOURS"
+                        :key="i"
+                        :d="d"
+                        pathLength="1"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        class="splash-stroke"
+                    />
+                </svg>
+
+                <!-- 2. 3D vector logo SVG -->
+                <AppLogo
+                    class="h-full w-full"
+                    :class="{ 'splash-logo-in': phase === 'intro' }"
+                    loading="eager"
+                    fetchpriority="high"
+                />
+
+                <!-- 3. Clipped diagonal specular sheen sweep -->
+                <svg
+                    v-if="phase === 'intro'"
+                    viewBox="0 0 144 144"
+                    fill="none"
+                    aria-hidden="true"
+                    class="pointer-events-none absolute inset-0 h-full w-full"
+                >
+                    <defs>
+                        <clipPath id="splash-a-clip" clipPathUnits="userSpaceOnUse">
+                            <path :d="LOGO_PATH" clip-rule="evenodd" />
+                        </clipPath>
+                        <linearGradient id="splash-sheen" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0" stop-color="#fff" stop-opacity="0" />
+                            <stop offset="0.3" stop-color="#fff" stop-opacity="0.35" />
+                            <stop offset="0.5" stop-color="#fff" stop-opacity="0.9" />
+                            <stop offset="0.7" stop-color="#fff" stop-opacity="0.35" />
+                            <stop offset="1" stop-color="#fff" stop-opacity="0" />
+                        </linearGradient>
+                    </defs>
+                    <g clip-path="url(#splash-a-clip)">
+                        <rect x="44" y="-36" width="56" height="216" fill="url(#splash-sheen)" class="splash-shimmer" />
+                    </g>
+                </svg>
+            </div>
         </div>
     </Teleport>
 </template>
+
+<style scoped>
+.splash-rig { animation: splash-rig 720ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.splash-outline { animation: splash-outline-fade 640ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+.dark .splash-outline { filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.7)); }
+.splash-logo-in { animation: splash-logo-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.splash-stroke {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: splash-draw 430ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.splash-shimmer {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: splash-shimmer 500ms cubic-bezier(0.35, 0, 0.2, 1) 420ms both;
+}
+
+@keyframes splash-rig {
+    0% { transform: translateY(6px) scale(0.9); }
+    62% { transform: translateY(0) scale(1.03); }
+    100% { transform: translateY(0) scale(1); }
+}
+@keyframes splash-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes splash-outline-fade { 0%, 58% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes splash-logo-in { 0%, 35% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes splash-shimmer {
+    0% { transform: translateX(-120px) rotate(25deg); opacity: 0; }
+    20%, 80% { opacity: 0.95; }
+    100% { transform: translateX(120px) rotate(25deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .splash-rig, .splash-logo-in { animation: none !important; }
+    .splash-outline, .splash-shimmer { display: none; }
+}
+</style>

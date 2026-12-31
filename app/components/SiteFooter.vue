@@ -90,7 +90,7 @@ const year = new Date().getFullYear()
             <div class="grid grid-cols-1 gap-7 sm:gap-10 lg:grid-cols-12 lg:gap-8">
                 <!-- Left Brand & Social Column -->
                 <div class="footer-brand grid grid-cols-[1fr_auto] items-center gap-x-4 lg:col-span-5 lg:block">
-                    <NuxtLink :to="user ? '/' : '/welcome'" :aria-label="appConfig.siteName" class="inline-flex items-center justify-self-start">
+                    <NuxtLink :to="user ? '/' : '/welcome'" class="inline-flex items-center justify-self-start">
                         <AppLogo wordmark class="text-lg" />
                     </NuxtLink>
 

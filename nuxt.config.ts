@@ -136,9 +136,9 @@ export default defineNuxtConfig({
                     type: 'text/javascript',
                     tagPosition: 'head',
                 },
-                // Instant splash before JS/Vue (all visitors) — avoids first paint showing app shell before Vue.
+                // Instant splash cover before JS/Vue hydrates — AppSplashScreen takes over with 60fps SVG animation.
                 {
-                    innerHTML: `(function(){try{var h=document.documentElement;h.classList.add('app-splash-pending');var st=document.createElement('style');st.textContent='html.app-splash-pending body{visibility:hidden!important}#app-splash-inline{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;box-sizing:border-box;background:#fff}html.dark #app-splash-inline{background:#0a0a0a}#app-splash-inline img{width:160px;height:160px;object-fit:contain}';document.head.appendChild(st);var el=document.createElement('div');el.id='app-splash-inline';var sb=navigator.standalone&&innerHeight>innerWidth?Math.max(0,Math.min(80,screen.height-innerHeight)):0;if(sb)el.style.paddingBottom=sb+'px';var im=document.createElement('img');im.src=h.classList.contains('dark')?'/icons/splash_logo.webp':'/icons/splash_logo_dark.webp';im.alt='';im.width=160;im.height=160;im.setAttribute('fetchpriority','high');el.appendChild(im);h.appendChild(el);setTimeout(function(){try{document.documentElement.classList.remove('app-splash-pending');var e=document.getElementById('app-splash-inline');e&&e.remove()}catch(x){}},3000)}catch(e){}})();`,
+                    innerHTML: `(function(){try{var h=document.documentElement;h.classList.add('app-splash-pending');var st=document.createElement('style');st.textContent='html.app-splash-pending body{visibility:hidden!important}#app-splash-inline{position:fixed;inset:0;z-index:2147483647;background:#fff}html.dark #app-splash-inline{background:#0a0a0a}';document.head.appendChild(st);var el=document.createElement('div');el.id='app-splash-inline';h.appendChild(el);setTimeout(function(){try{document.documentElement.classList.remove('app-splash-pending');var e=document.getElementById('app-splash-inline');e&&e.remove()}catch(x){}},3000)}catch(e){}})();`,
                     type: 'text/javascript',
                     tagPosition: 'head',
                 },
@@ -155,9 +155,7 @@ export default defineNuxtConfig({
                 { name: 'mobile-web-app-capable', content: 'yes' },
             ],
             link: [
-                { rel: 'icon', type: 'image/png', sizes: '64x64', href: '/icons/icon_64x64.png' },
-                { rel: 'icon', type: 'image/png', sizes: '64x64', href: '/icons/logo_dark_64x64.png', media: '(prefers-color-scheme: light)' },
-                { rel: 'icon', type: 'image/png', sizes: '64x64', href: '/icons/logo_64x64.png', media: '(prefers-color-scheme: dark)' },
+                { rel: 'icon', type: 'image/svg+xml', href: '/icons/icon.svg' },
                 { rel: 'apple-touch-icon', href: '/icons/icon_512x512.png', sizes: '512x512', type: 'image/png' },
                 { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
                 { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
@@ -175,15 +173,9 @@ export default defineNuxtConfig({
         srcDir: 'service-worker',
         filename: 'sw.ts',
         includeAssets: [
-            'hero.webp',
             'icons/icon.svg',
-            'icons/logo.webp',
-            'icons/logo_dark.webp',
-            'icons/splash_logo.webp',
-            'icons/splash_logo_dark.webp',
-            'icons/logo_64x64.png',
-            'icons/logo_dark_64x64.png',
-            'icons/icon_64x64.png',
+            'icons/logo.svg',
+            'icons/logo_dark.svg',
             'icons/icon_512x512.png',
             'icons/icon_512x512.webp',
         ],

@@ -27,7 +27,7 @@ function toggle(i) {
             :key="item.q"
             class="faq-item"
             :class="{ 'faq-item--open': openItems.has(i) }"
-            :style="{ '--faq-delay': `${i * 65}ms` }"
+            :style="{ '--faq-delay': `${i * 85}ms` }"
         >
             <button
                 type="button"
@@ -77,7 +77,7 @@ function toggle(i) {
 
 .faq-list.is-waiting .faq-item {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(28px) scale(0.98);
 }
 
 .faq-item:hover {
