@@ -182,6 +182,8 @@ useHead({ title: `帳戶 | ${appConfig.siteName}` })
                 <span class="material-symbols-rounded shrink-0 text-xl text-gray-400 dark:text-gray-500" aria-hidden="true">chevron_right</span>
             </NuxtLink>
 
+            <RecapPromoBanner variant="mobile" />
+
             <!-- History & Favorites Poster Shelves -->
             <section v-for="shelf in shelves" :key="shelf.id">
                 <div class="mb-3 flex items-center justify-between gap-3">

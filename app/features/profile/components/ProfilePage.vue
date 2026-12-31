@@ -265,6 +265,8 @@ useHead({ title: `個人資料 | ${appConfig.siteName}` })
 
         <!-- Main Dashboard -->
         <div v-else class="space-y-4">
+            <RecapPromoBanner variant="profile" />
+
             <!-- ── 1. KEY METRICS STRIP ── -->
             <section class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5" aria-label="核心觀看數據">
                 <div class="col-span-2 flex flex-col justify-between rounded-2xl bg-gray-950 p-4 text-white shadow-sm dark:bg-white dark:text-gray-950 sm:col-span-1 sm:p-5">

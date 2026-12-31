@@ -30,6 +30,7 @@ const {
 
 <template>
     <div class="mx-auto max-w-7xl space-y-8 px-3 pb-8 pt-5 sm:space-y-14 sm:px-4 sm:pb-10 sm:pt-8 md:px-6">
+        <RecapPromoBanner variant="home" />
         <!-- Discovery -->
         <section v-if="loading || featured" aria-label="焦點推薦">
             <div class="discover-layout" :class="{ 'rise-in': !loading }">
