@@ -377,46 +377,269 @@ function premiereToDayCode(premiereDate) {
     return map[d.getDay()] ?? null
 }
 
-function mapWelcomeRow(row) {
+const ANILIST_GRAPHQL_URL = "https://graphql.anilist.co"
+const ANILIST_BATCH_QUERY = `
+query ($ids: [Int]) {
+  Page(page: 1, perPage: 50) {
+    media(id_in: $ids, type: ANIME, isAdult: false) {
+      id
+      bannerImage
+      coverImage { extraLarge large }
+      duration
+      episodes
+      format
+      averageScore
+      studios(isMain: true) { nodes { name } }
+    }
+  }
+}
+`
+
+const WELCOME_ACTION_TAGS = new Set(["動作", "冒險", "奇幻", "異世界", "科幻", "超能力", "魔法", "機甲", "懸疑", "黑暗"])
+const WELCOME_DAILY_TAGS = new Set(["校園", "戀愛", "喜劇", "青春", "溫馨", "悠閒", "感人", "勵志", "音樂", "料理", "親情", "職場"])
+
+async function queryAnilistMedia(query, variables) {
+    try {
+        const res = await fetch(ANILIST_GRAPHQL_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify(variables ? { query, variables } : { query }),
+            signal: AbortSignal.timeout(5000),
+        })
+        if (!res.ok) return []
+        return (await res.json())?.data?.Page?.media ?? []
+    } catch {
+        return []
+    }
+}
+
+async function fetchAnilistBatch(ids) {
+    const cleanIds = [...new Set(ids.map(Number).filter((n) => Number.isFinite(n) && n > 0))].slice(0, 50)
+    if (!cleanIds.length) return new Map()
+    const mediaList = await queryAnilistMedia(ANILIST_BATCH_QUERY, { ids: cleanIds })
+    return new Map(mediaList.map((m) => [m.id, m]))
+}
+
+function mapWelcomeRow(row, anilistMap) {
+    const al = row.anilist_id ? anilistMap?.get(Number(row.anilist_id)) : null
+    const dbScore = Number(row.score)
+    const score = Number.isFinite(dbScore) && dbScore > 0
+        ? dbScore.toFixed(1)
+        : (al?.averageScore ? (al.averageScore / 20).toFixed(1) : null)
+    const cover = al?.coverImage?.extraLarge || al?.coverImage?.large || row.thumbnail
+
     return {
         refId: String(row.source_id),
         title: row.title,
-        image: row.thumbnail,
+        englishTitle: row.english_title || null,
+        image: cover,
         thumbnail: row.thumbnail,
+        banner: al?.bannerImage || null,
         year: formatYearMonth(row.premiere_date),
+        premiereYear: row.premiere_date ? String(row.premiere_date).slice(0, 4) : null,
+        premiereDate: row.premiere_date || null,
         views: row.views ?? null,
+        score,
+        tags: Array.isArray(row.tags) ? row.tags.filter(Boolean).slice(0, 4) : [],
+        studio: row.production_company || al?.studios?.nodes?.[0]?.name || null,
+        duration: al?.duration ?? null,
+        episodes: al?.episodes ?? null,
+        format: al?.format || null,
+        anilistId: row.anilist_id ?? null,
+    }
+}
+
+function pickUnique(primary, fallback, limit) {
+    const out = []
+    const seen = new Set()
+    for (const item of [...primary, ...fallback]) {
+        if (!item?.refId || seen.has(item.refId)) continue
+        seen.add(item.refId)
+        out.push(item)
+        if (out.length >= limit) break
+    }
+    return out
+}
+
+const ANILIST_TRENDING_QUERY = `
+query {
+  Page(page: 1, perPage: 20) {
+    media(type: ANIME, sort: TRENDING_DESC, isAdult: false) {
+      id
+      title { native romaji english }
+      bannerImage
+      coverImage { extraLarge large }
+      duration
+      episodes
+      format
+      averageScore
+      seasonYear
+      genres
+      studios(isMain: true) { nodes { name } }
+    }
+  }
+}
+`
+
+const ANILIST_GENRE_ZH = {
+    Action: "動作",
+    Adventure: "冒險",
+    Comedy: "喜劇",
+    Drama: "劇情",
+    Fantasy: "奇幻",
+    Music: "音樂",
+    Mystery: "懸疑",
+    Romance: "戀愛",
+    "Sci-Fi": "科幻",
+    "Slice of Life": "日常",
+    Sports: "運動",
+    Supernatural: "超能力",
+    Thriller: "推理",
+}
+
+export async function fetchAnilistWelcomeFallback() {
+    const mediaList = await queryAnilistMedia(ANILIST_TRENDING_QUERY)
+    if (!mediaList.length) return null
+
+    const mapped = mediaList.map((m) => ({
+        refId: null,
+        title: m.title?.native || m.title?.romaji || m.title?.english || "Anime",
+        englishTitle: m.title?.english || m.title?.romaji || null,
+        image: m.coverImage?.extraLarge || m.coverImage?.large || null,
+        thumbnail: m.coverImage?.large || m.coverImage?.extraLarge || null,
+        banner: m.bannerImage || null,
+        year: m.seasonYear ? String(m.seasonYear) : null,
+        premiereYear: m.seasonYear ? String(m.seasonYear) : null,
+        premiereDate: null,
+        views: null,
+        score: m.averageScore ? (m.averageScore / 20).toFixed(1) : null,
+        tags: (m.genres || []).map((g) => ANILIST_GENRE_ZH[g] || g).slice(0, 4),
+        studio: m.studios?.nodes?.[0]?.name || null,
+        duration: m.duration ?? null,
+        episodes: m.episodes ?? null,
+        format: m.format || null,
+        anilistId: m.id,
+    }))
+
+    const withBanner = mapped.filter((m) => Boolean(m.banner))
+    const action = mapped.filter((m) => m.tags.some((t) => WELCOME_ACTION_TAGS.has(t)))
+    const daily = mapped.filter((m) => m.tags.some((t) => WELCOME_DAILY_TAGS.has(t) || t === "日常"))
+
+    return {
+        spotlight: mapped.slice(0, WELCOME_SPOTLIGHT_LIMIT),
+        byDay: {},
+        browse: mapped.slice(0, WELCOME_BROWSE_LIMIT),
+        posters: mapped.map((m) => m.thumbnail).filter(Boolean),
+        heroSlides: (withBanner.length >= 3 ? withBanner : mapped).slice(0, 7),
+        tastePicks: mapped.slice(0, 7),
+        popularTabs: [
+            { id: "popular", label: "人氣排行", items: mapped.slice(0, 10) },
+            { id: "recent", label: "近期新番", items: [...mapped].reverse().slice(0, 10) },
+            { id: "action", label: "奇幻動作", items: (action.length >= 6 ? action : mapped).slice(0, 10) },
+            { id: "daily", label: "校園日常", items: (daily.length >= 6 ? daily : mapped).slice(0, 10) },
+        ],
     }
 }
 
 export async function getWelcomePreview(client) {
-    const { data, error } = await client
-        .from("anime_meta")
-        .select("source_id, title, thumbnail, premiere_date, views")
-        .not("thumbnail", "is", null)
-        .not("video_id", "is", null)
-        .order("views", { ascending: false, nullsFirst: false })
-        .order("premiere_date", { ascending: false, nullsFirst: false })
-        .limit(WELCOME_ROW_LIMIT)
+    const columns = "source_id, title, english_title, anilist_id, thumbnail, premiere_date, views, score, tags, production_company"
 
-    if (error) throw error
+    const [popularRes, recentRes] = await Promise.all([
+        client
+            .from("anime_meta")
+            .select(columns)
+            .not("thumbnail", "is", null)
+            .not("video_id", "is", null)
+            .order("views", { ascending: false, nullsFirst: false })
+            .order("premiere_date", { ascending: false, nullsFirst: false })
+            .limit(WELCOME_ROW_LIMIT),
+        client
+            .from("anime_meta")
+            .select(columns)
+            .not("thumbnail", "is", null)
+            .not("video_id", "is", null)
+            .not("premiere_date", "is", null)
+            .order("premiere_date", { ascending: false, nullsFirst: false })
+            .order("views", { ascending: false, nullsFirst: false })
+            .limit(36),
+    ])
 
-    const rows = data ?? []
-    const mapped = rows.map(mapWelcomeRow)
+    if (popularRes.error) throw popularRes.error
 
-    const spotlight = mapped.slice(0, WELCOME_SPOTLIGHT_LIMIT)
-    const browse = mapped.slice(0, WELCOME_BROWSE_LIMIT)
-    const posters = rows
+    const rowMap = new Map()
+    for (const row of [...(popularRes.data ?? []), ...(recentRes.data ?? [])]) {
+        if (!isUsableGamerListing({ refId: row.source_id, title: row.title })) continue
+        if (!rowMap.has(row.source_id)) rowMap.set(row.source_id, row)
+    }
+
+    const popularRows = (popularRes.data ?? []).filter((r) => rowMap.has(r.source_id))
+    const recentRows = (recentRes.data ?? []).filter((r) => rowMap.has(r.source_id))
+    const allRows = [...rowMap.values()]
+
+    if (allRows.length < 3) {
+        const fallback = await fetchAnilistWelcomeFallback()
+        if (fallback) return fallback
+    }
+
+    // Prioritize AniList enrichment for top popular + recent entries (single batched request)
+    const anilistIds = [...popularRows.slice(0, 35), ...recentRows.slice(0, 20)]
+        .map((r) => r.anilist_id)
+        .filter(Boolean)
+    const anilistMap = await fetchAnilistBatch(anilistIds)
+
+    const mappedPopular = popularRows.map((r) => mapWelcomeRow(r, anilistMap))
+    const mappedRecent = recentRows.map((r) => mapWelcomeRow(r, anilistMap))
+    const mappedAll = allRows.map((r) => mapWelcomeRow(r, anilistMap))
+
+    const spotlight = mappedPopular.slice(0, WELCOME_SPOTLIGHT_LIMIT)
+    const browse = mappedPopular.slice(0, WELCOME_BROWSE_LIMIT)
+    const posters = popularRows
         .map((row) => row.thumbnail)
         .filter((url) => typeof url === "string" && /^https?:\/\//.test(url))
         .slice(0, WELCOME_POSTER_LIMIT)
 
     const byDay = {}
-    for (const row of rows) {
-        const dayCode = premiereToDayCode(row.premiere_date)
+    for (let i = 0; i < popularRows.length; i++) {
+        const dayCode = premiereToDayCode(popularRows[i].premiere_date)
         if (!dayCode) continue
-        const item = mapWelcomeRow(row)
-        ;(byDay[dayCode] ??= []).push(item)
+        ;(byDay[dayCode] ??= []).push(mappedPopular[i])
     }
 
-    return { spotlight, byDay, browse, posters }
+    // Hero carousel: prefer titles with AniList widescreen banners for cinema framing
+    const withBanner = mappedPopular.filter((item) => Boolean(item.banner))
+    const recentWithBanner = mappedRecent.filter((item) => Boolean(item.banner))
+    const heroSlides = pickUnique([...recentWithBanner.slice(0, 3), ...withBanner], mappedPopular, 7)
+
+    // "Your taste" 3D coverflow: high-rated portrait covers (distinct mix from hero if possible)
+    const topRated = [...mappedAll]
+        .filter((item) => item.image)
+        .sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0) || (b.views || 0) - (a.views || 0))
+    const heroSet = new Set(heroSlides.slice(0, 2).map((i) => i.refId))
+    const tastePicks = pickUnique(
+        topRated.filter((i) => !heroSet.has(i.refId)),
+        topRated,
+        7,
+    )
+
+    // "Popular shows" 2-row staggered grid tabs
+    const actionFantasy = mappedAll.filter((i) => i.tags.some((t) => WELCOME_ACTION_TAGS.has(t)))
+    const dailyRomance = mappedAll.filter((i) => i.tags.some((t) => WELCOME_DAILY_TAGS.has(t)))
+    const sortBannerFirst = (list) => [...list].sort((a, b) => Number(Boolean(b.banner)) - Number(Boolean(a.banner)))
+
+    const popularTabs = [
+        { id: "popular", label: "人氣排行", items: pickUnique(sortBannerFirst(mappedPopular), mappedAll, 10) },
+        { id: "recent", label: "近期新番", items: pickUnique(mappedRecent, mappedPopular, 10) },
+        { id: "action", label: "奇幻動作", items: pickUnique(sortBannerFirst(actionFantasy), mappedPopular, 10) },
+        { id: "daily", label: "校園日常", items: pickUnique(sortBannerFirst(dailyRomance), mappedPopular, 10) },
+    ]
+
+    return {
+        spotlight,
+        byDay,
+        browse,
+        posters,
+        heroSlides,
+        tastePicks,
+        popularTabs,
+    }
 }

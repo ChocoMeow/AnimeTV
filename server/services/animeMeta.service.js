@@ -19,25 +19,34 @@ const isStale = (meta) => {
     return !isNaN(ms) && Date.now() - ms > ONE_MONTH_MS
 }
 
-const fetchMeta = async (client, sourceId, userId) => {
-    const { data } = await client
+/** Always read anime_meta via service role. */
+const fetchMeta = async (serviceClient, sourceId) => {
+    const { data } = await serviceClient
         .from('anime_meta')
-        .select('*, favorites!left(id, user_id)')
+        .select('*')
         .eq('source_id', sourceId)
-        .eq('favorites.user_id', userId)
-        .single()
-    if (!data) return null
-    const isFavorite = Array.isArray(data.favorites) && data.favorites.length > 0
-    delete data.favorites
-    return { ...data, isFavorite }
+        .maybeSingle()
+    return data || null
 }
 
-const upsertAnimeMeta = async (serviceClient, payload) => {
+/** User client is only for the caller's favorite flag. */
+const fetchIsFavorite = async (client, sourceId, userId) => {
+    if (!userId) return false
+    const { data } = await client
+        .from('favorites')
+        .select('id')
+        .eq('anime_ref_id', sourceId)
+        .eq('user_id', userId)
+        .maybeSingle()
+    return !!data
+}
+
+const upsertAnimeMeta = async (serviceClient, payload, { ignoreDuplicates = false } = {}) => {
     const { data, error } = await serviceClient
         .from('anime_meta')
-        .upsert(payload, { onConflict: 'source_id', ignoreDuplicates: false })
+        .upsert(payload, { onConflict: 'source_id', ignoreDuplicates })
         .select('*')
-        .single()
+        .maybeSingle()
     if (error) {
         log.error({ err: error }, 'Error upserting anime_meta')
         throw error
@@ -68,10 +77,10 @@ const refreshAnimeStats = async (serviceClient, sourceId, scraped, existingRelat
 }
 
 // Related from DB; missing ids scraped in background (Bahamut only, max 3 at a time).
-const fetchRelatedAnime = async (client, serviceClient, ids, event) => {
+const fetchRelatedAnime = async (serviceClient, ids, event) => {
     if (!ids?.length) return []
 
-    const { data } = await client.from('anime_meta').select('*').in('source_id', ids)
+    const { data } = await serviceClient.from('anime_meta').select('*').in('source_id', ids)
     const found = data || []
     const foundIds = new Set(found.map((a) => String(a.source_id)))
     const missing = ids.filter((id) => !foundIds.has(String(id)))
@@ -83,7 +92,12 @@ const fetchRelatedAnime = async (client, serviceClient, ids, event) => {
                 await Promise.allSettled(missing.slice(i, i + 3).map(async (refId) => {
                     try {
                         const scraped = await scrapeAnimeDetailByRefId(refId, { autofill: false })
-                        if (scraped) await upsertAnimeMeta(serviceClient, buildAnimeMetaPayload(scraped))
+                        // ignoreDuplicates: never overwrite an existing row with null video/anilist fields
+                        if (scraped) {
+                            await upsertAnimeMeta(serviceClient, buildAnimeMetaPayload(scraped), {
+                                ignoreDuplicates: true,
+                            })
+                        }
                     } catch (err) {
                         if (!err.code?.includes('23505') && !err.message?.includes('duplicate')) {
                             reqLog.error({ err, refId }, 'Background scrape failed for related anime')
@@ -129,9 +143,11 @@ const buildAnimeResponse = (meta, relatedAnime, isFavorite) => ({
 export async function getAnimeDetail(event, { client, serviceClient, refId, userId, withRelated }) {
     const reqLog = getRequestLogger(event)
 
-    // 1. Fetch cached meta — only blocks here on a true first-ever miss
-    let meta = await fetchMeta(client, refId, userId)
-    let isFavorite = meta?.isFavorite ?? false
+    // Meta via service role; favorite via user client (auth only).
+    let [meta, isFavorite] = await Promise.all([
+        fetchMeta(serviceClient, refId),
+        fetchIsFavorite(client, refId, userId),
+    ])
 
     if (!meta) {
         // Scrape returns null for missing SNs and 年齡限制版 — never invent a row.
@@ -146,8 +162,9 @@ export async function getAnimeDetail(event, { client, serviceClient, refId, user
         )
     }
 
-    // 2. Fetch related anime from DB (fast indexed query), scrape any missing entries after response
-    const relatedAnime = withRelated ? await fetchRelatedAnime(client, serviceClient, meta.related_anime_source_ids, event) : []
+    const relatedAnime = withRelated
+        ? await fetchRelatedAnime(serviceClient, meta.related_anime_source_ids, event)
+        : []
 
     return buildAnimeResponse(meta, relatedAnime, isFavorite)
 }

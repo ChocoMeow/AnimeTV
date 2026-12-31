@@ -2,6 +2,13 @@
  * Anime detail page: data loading, episode selection, playback, favorites, history, offline.
  * Must stay sync — any `await` here drops Vue/Nuxt instance for later composables.
  */
+import {
+    fetchAnilistDetail,
+    resolveAnilistFormat,
+    resolveAnilistStatus,
+} from '../utils/anilistMedia'
+import { formatNextAiring, formatTimeSpan } from '#shared/utils/format'
+
 export function useAnimeDetailPage() {
     // ─── Composables ──────────────────────────────────────────────────────────
     const { userSettings, getShortcuts, formatShortcutKey } = useUserSettings()
@@ -75,6 +82,8 @@ export function useAnimeDetailPage() {
 
     // ─── State ────────────────────────────────────────────────────────────────
     const anime = ref(null)
+    const anilistDetail = ref(null)
+    let anilistFetchId = 0
     const selectedEpisode = ref(null)
     const videoUrl = ref(null)
     const videoIsHls = ref(false)
@@ -179,12 +188,41 @@ export function useAnimeDetailPage() {
 
     const additionalDetails = computed(() => {
         if (!anime.value) return []
-        return [
+        const local = [
             { key: "premiereDate",      label: "首播日期", icon: "event",          iconBg: "bg-pink-100 dark:bg-pink-900/30", iconColor: "text-pink-600 dark:text-pink-400" },
             { key: "productionCompany", label: "製作公司", icon: "business",       iconBg: "bg-gray-100 dark:bg-gray-800",    iconColor: "text-gray-600 dark:text-gray-400" },
             { key: "director",          label: "導演監督", icon: "person",         iconBg: "bg-gray-100 dark:bg-gray-800",    iconColor: "text-gray-600 dark:text-gray-400" },
             { key: "distributor",       label: "發行商",   icon: "local_shipping", iconBg: "bg-blue-100 dark:bg-blue-900/30", iconColor: "text-blue-600 dark:text-blue-400" },
         ].filter(d => anime.value[d.key]).map(d => ({ ...d, value: anime.value[d.key] }))
+
+        const al = anilistDetail.value
+        if (!al) return local
+
+        const formatLabel = {
+            TV: '電視', TV_SHORT: '短篇', MOVIE: '電影', SPECIAL: '特別篇',
+            OVA: 'OVA', ONA: 'ONA', MUSIC: '音樂',
+        }[al.format] || resolveAnilistFormat(al.format)?.label
+        const mins = Number(al.duration)
+        const spec = [mins > 0 ? formatTimeSpan(mins * 60) : null, formatLabel].filter(Boolean).join(' · ')
+        const statusMeta = resolveAnilistStatus(al.status)
+        const nextAiring = formatNextAiring(al.nextAiring)
+        const statusValue = statusMeta
+            ? (nextAiring ? `${statusMeta.label}（${nextAiring}）` : statusMeta.label)
+            : nextAiring
+
+        return [
+            ...local,
+            spec && {
+                key: 'spec', label: '規格', icon: 'live_tv',
+                iconBg: 'bg-gray-100 dark:bg-gray-800', iconColor: 'text-gray-600 dark:text-gray-400',
+                value: spec,
+            },
+            statusValue && {
+                key: 'status', label: '狀態', icon: 'cell_tower',
+                iconBg: 'bg-emerald-100 dark:bg-emerald-900/30', iconColor: 'text-emerald-600 dark:text-emerald-400',
+                value: statusValue,
+            },
+        ].filter(Boolean)
     })
 
     const animeToolbarActions = computed(() => {
@@ -736,6 +774,8 @@ export function useAnimeDetailPage() {
         selectedEpisode.value = null
         episodeLoading.value = false
         episodeFetchId++
+        anilistFetchId++
+        anilistDetail.value = null
         isOfflineView.value = false
         lastWatchedData.value = null
         showContinuePrompt.value = false
@@ -743,6 +783,15 @@ export function useAnimeDetailPage() {
         revokeOfflinePlayback()
         revokeOfflineThumbnails()
         revokeOfflineCover()
+    }
+
+    async function loadAnilistDetail(anilistId) {
+        const fetchId = ++anilistFetchId
+        anilistDetail.value = null
+        if (!anilistId || isClientOffline()) return
+        const detail = await fetchAnilistDetail(anilistId)
+        if (fetchId !== anilistFetchId) return
+        anilistDetail.value = detail
     }
 
     async function fetchDetail() {
@@ -773,6 +822,7 @@ export function useAnimeDetailPage() {
             anime.value = { ...res, episodes: {} }
             isFavorite.value = res.isFavorite
             pageTitle.value = `${res.title} | ${appConfig.siteName}`
+            loadAnilistDetail(res.anilistId)
             loadWatchHistory()
             refreshOfflineEpisodeList().catch((err) => console.error('Offline episode list refresh failed:', err))
             if (!res.videoId) return
@@ -836,6 +886,7 @@ export function useAnimeDetailPage() {
 
         // Core state
         anime,
+        anilistDetail,
         selectedEpisode,
         videoUrl,
         videoIsHls,

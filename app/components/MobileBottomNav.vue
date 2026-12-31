@@ -1,7 +1,7 @@
 <script setup>
 const { searchModalOpen, openSearchModal } = useMobileSearchState()
 const { bulkSelectActive } = useBulkSelectBar()
-const { isMobile } = useMobile()
+const { isMobilePwa } = useMobile()
 const { isIncognito } = useIncognitoMode()
 
 const route = useRoute()
@@ -12,31 +12,7 @@ const showMobilePwaNav = useState('app-show-mobile-pwa-nav', () => false)
 
 const showNav = computed(() => showMobilePwaNav.value && !searchModalOpen.value && !bulkSelectActive.value)
 
-function isStandaloneDisplay() {
-    if (typeof window === 'undefined') return false
-    return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: minimal-ui)').matches || Boolean(window.navigator?.standalone)
-}
-
-function updateShowMobilePwaNav() {
-    showMobilePwaNav.value = isMobile.value && isStandaloneDisplay()
-}
-
-let mqStandalone, mqMinimal
-
-onMounted(() => {
-    updateShowMobilePwaNav()
-    mqStandalone = window.matchMedia('(display-mode: standalone)')
-    mqMinimal = window.matchMedia('(display-mode: minimal-ui)')
-    mqStandalone.addEventListener('change', updateShowMobilePwaNav)
-    mqMinimal.addEventListener('change', updateShowMobilePwaNav)
-    window.addEventListener('resize', updateShowMobilePwaNav)
-})
-
-onUnmounted(() => {
-    mqStandalone?.removeEventListener('change', updateShowMobilePwaNav)
-    mqMinimal?.removeEventListener('change', updateShowMobilePwaNav)
-    window.removeEventListener('resize', updateShowMobilePwaNav)
-})
+watch(isMobilePwa, (on) => { showMobilePwaNav.value = on }, { immediate: true })
 
 // ─── Navigation items ────────────────────────────────────────────────────────
 

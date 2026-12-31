@@ -6,6 +6,7 @@ const {
     isMac,
     formatRating,
     anime,
+    anilistDetail,
     selectedEpisode,
     videoUrl,
     videoIsHls,
@@ -65,6 +66,56 @@ const {
     handleOfflineRemoveEpisode,
     refreshOfflineEpisodeList,
 } = useAnimeDetailPage()
+
+const detailsOpen = ref(false)
+const detailPanel = ref(null)
+const anilistInfo = ref(null)
+let panelTimer = 0
+
+function clearPanelStyle() {
+    const el = detailPanel.value
+    if (!el) return
+    el.style.height = ''
+    el.style.overflow = ''
+    el.style.transition = ''
+}
+
+async function toggleDetails() {
+    if (window.matchMedia('(min-width: 1024px)').matches) return
+    const el = detailPanel.value
+    if (!el || el.style.height) return
+
+    const start = el.offsetHeight
+    const opening = !detailsOpen.value
+    detailsOpen.value = opening
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (opening) nextTick(() => anilistInfo.value?.rebind?.())
+        return
+    }
+
+    el.style.transition = 'none'
+    el.style.height = `${start}px`
+    el.style.overflow = 'hidden'
+    await nextTick()
+
+    el.style.height = 'auto'
+    const end = el.offsetHeight
+    el.style.height = `${start}px`
+    el.offsetHeight
+    requestAnimationFrame(() => {
+        el.style.transition = 'height 0.56s cubic-bezier(0.32, 0.72, 0, 1)'
+        el.style.height = `${end}px`
+    })
+
+    clearTimeout(panelTimer)
+    panelTimer = window.setTimeout(() => {
+        clearPanelStyle()
+        if (opening) anilistInfo.value?.rebind?.()
+    }, 600)
+}
+
+onUnmounted(() => clearTimeout(panelTimer))
 </script>
 
 <template>
@@ -87,8 +138,8 @@ const {
     <div v-else class="bg-white dark:bg-gray-950 overflow-x-hidden">
         <div class="space-y-8 max-w-[96rem] mx-auto px-3 sm:px-4 py-4 sm:py-8 min-w-0">
             <div :class="isTheaterMode
-                ? 'flex flex-col gap-4 min-w-0 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start'
-                : 'flex flex-col lg:flex-row gap-4 min-w-0'">
+                ? 'flex flex-col gap-0 min-w-0 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-4'
+                : 'flex flex-col lg:flex-row gap-0 lg:gap-4 min-w-0'">
 
                 <div :class="isTheaterMode ? 'space-y-4 lg:space-y-0 min-w-0 lg:contents' : 'flex-1 min-w-0 lg:w-[75%] space-y-4'">
                     <!-- Video Player -->
@@ -218,35 +269,72 @@ const {
                         </div>
                     </div>
 
-                    <!-- Description -->
-                    <div class="text-gray-700 dark:text-gray-200 leading-relaxed">{{ anime.description || "暫無簡介" }}</div>
+                    <div ref="detailPanel" class="detail-shell" :class="{ 'is-open': detailsOpen }">
+                        <button
+                            type="button"
+                            class="detail-preview w-full text-left lg:hidden"
+                            :aria-expanded="detailsOpen"
+                            aria-controls="anime-detail-panel"
+                            aria-label="展開作品資訊"
+                            @click="toggleDetails"
+                        >
+                            <span class="detail-preview-text text-gray-700 dark:text-gray-200">{{ anime.description || "暫無簡介" }}</span>
+                            <span class="detail-preview-arrow material-symbols-rounded text-gray-900 dark:text-white" aria-hidden="true">expand_more</span>
+                        </button>
 
-                    <!-- Tags -->
-                    <div v-if="anime.tags?.length" class="flex flex-wrap items-center gap-2">
-                        <NuxtLink v-for="tag in anime.tags" :key="tag"
-                            :to="`/show-all-anime?tags=${encodeURIComponent(tag)}`"
-                            class="icon-label gap-1.5 px-3 py-1.5 bg-black/5 dark:bg-white/10 rounded-full ring-1 ring-black/5 dark:ring-white/10 text-sm font-medium text-gray-900 dark:text-white hover:bg-black/10 dark:hover:bg-white/20 hover:ring-black/10 dark:hover:ring-white/20 transition-all focus:outline-none">
-                            <span class="material-symbols-rounded text-xs">tag</span>
-                            {{ tag }}
-                        </NuxtLink>
-                    </div>
+                        <div id="anime-detail-panel" class="detail-full space-y-4">
+                            <div class="text-gray-700 dark:text-gray-200 leading-relaxed">{{ anime.description || "暫無簡介" }}</div>
 
-                    <!-- Additional Details -->
-                    <div v-if="additionalDetails.length" class="pt-4 border-t border-black/10 dark:border-white/10">
-                        <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-4">詳細資訊</h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div v-for="detail in additionalDetails" :key="detail.label"
-                                class="bg-black/[0.02] dark:bg-white/5 rounded-xl ring-1 ring-black/5 dark:ring-white/10 p-4">
-                                <div class="flex items-start gap-3">
-                                    <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" :class="detail.iconBg">
-                                        <span class="material-symbols-rounded text-xl" :class="detail.iconColor">{{ detail.icon }}</span>
-                                    </div>
-                                    <div class="flex-1 min-w-0">
-                                        <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ detail.label }}</p>
-                                        <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ detail.value }}</p>
+                            <div
+                                v-if="anime.tags?.length"
+                                class="detail-extra flex flex-wrap items-center gap-2"
+                                :class="{ 'is-visible': detailsOpen }"
+                            >
+                                <NuxtLink v-for="tag in anime.tags" :key="tag"
+                                    :to="`/show-all-anime?tags=${encodeURIComponent(tag)}`"
+                                    class="icon-label gap-1.5 px-3 py-1.5 bg-black/5 dark:bg-white/10 rounded-full ring-1 ring-black/5 dark:ring-white/10 text-sm font-medium text-gray-900 dark:text-white hover:bg-black/10 dark:hover:bg-white/20 hover:ring-black/10 dark:hover:ring-white/20 transition-all focus:outline-none">
+                                    <span class="material-symbols-rounded text-xs">tag</span>
+                                    {{ tag }}
+                                </NuxtLink>
+                            </div>
+
+                            <div
+                                v-if="additionalDetails.length"
+                                class="detail-extra pt-4 border-t border-black/10 dark:border-white/10"
+                                :class="{ 'is-visible': detailsOpen }"
+                            >
+                                <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-4">詳細資訊</h3>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div v-for="detail in additionalDetails" :key="detail.key || detail.label"
+                                        class="bg-black/[0.02] dark:bg-white/5 rounded-xl ring-1 ring-black/5 dark:ring-white/10 p-4">
+                                        <div class="flex items-start gap-3">
+                                            <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" :class="detail.iconBg">
+                                                <span class="material-symbols-rounded text-xl" :class="detail.iconColor">{{ detail.icon }}</span>
+                                            </div>
+                                            <div class="flex-1 min-w-0">
+                                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ detail.label }}</p>
+                                                <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ detail.value }}</p>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
+
+                            <AnimeAnilistInfo
+                                v-if="!isOfflineView && anilistDetail"
+                                ref="anilistInfo"
+                                class="detail-extra"
+                                :class="{ 'is-visible': detailsOpen }"
+                                :anilist="anilistDetail"
+                                :director="anime.director || ''"
+                            />
+
+                            <button
+                                type="button"
+                                class="detail-extra text-sm font-semibold text-gray-900 dark:text-white lg:hidden"
+                                :class="{ 'is-visible': detailsOpen }"
+                                @click="toggleDetails"
+                            >顯示較少</button>
                         </div>
                     </div>
                     </section>
@@ -354,6 +442,67 @@ const {
 <style scoped>
 .slide-down-enter-active, .slide-down-leave-active { transition: all 0.4s ease-out; }
 .slide-down-enter-from, .slide-down-leave-to { opacity: 0; transform: translateY(-1.25em); }
+
+.detail-shell {
+    position: relative;
+}
+.detail-preview {
+    display: none;
+    position: relative;
+}
+.detail-preview-text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    line-height: 1.625;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgb(0 0 0 / 0.5) 86%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgb(0 0 0 / 0.5) 86%, transparent 100%);
+}
+.detail-preview-arrow {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    font-size: 1.5rem;
+    line-height: 1;
+    font-variation-settings: 'FILL' 0, 'wght' 700, 'GRAD' 0, 'opsz' 24;
+}
+.detail-extra {
+    opacity: 0;
+    transition: opacity 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.detail-extra.is-visible {
+    opacity: 1;
+}
+
+@media (max-width: 1023px) {
+    .detail-preview {
+        display: block;
+    }
+    .detail-full {
+        display: none;
+    }
+    .detail-shell.is-open .detail-preview {
+        display: none;
+    }
+    .detail-shell.is-open .detail-full {
+        display: block;
+    }
+}
+
+@media (min-width: 1024px) {
+    .detail-extra {
+        opacity: 1;
+        transition: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .detail-extra {
+        transition: none;
+    }
+}
 
 *:focus-visible { @apply outline-none ring-2 ring-gray-900 dark:ring-white ring-offset-2 dark:ring-offset-gray-950; }
 </style>

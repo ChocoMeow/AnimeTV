@@ -22,16 +22,24 @@ export default defineNuxtRouteMiddleware(async (to) => {
     }
 
     const user = useSupabaseUser()
+    const session = useSupabaseSession()
     const { mark, clear, wasSignedIn } = useOfflineAuthCache()
 
-    // Trust offline-signed-in flag while Supabase hydrates — do not await getSession (blocks splash).
-    const loggedIn = Boolean(user.value) || (import.meta.client && wasSignedIn())
-    if (user.value && import.meta.client) mark()
-    if (import.meta.client && !user.value && wasSignedIn() && !offline) {
-        useSupabaseClient().auth.getSession().then(({ data }) => {
-            if (!data.session) clear()
-        })
+    // Session/cookie can outlive a failed claims check; do not treat that as logout.
+    let loggedIn = Boolean(user.value || session.value || hasAuthCookie())
+        || (import.meta.client && wasSignedIn())
+
+    // Ensure the browser's singleton client finishes any pending refresh before API calls.
+    if (loggedIn && import.meta.client && !offline) {
+        const { data } = await useSupabaseClient().auth.getSession().catch(() => ({ data: { session: null } }))
+        if (data?.session && !session.value) session.value = data.session
+        if (!user.value && !session.value && !hasAuthCookie()) {
+            clear()
+            loggedIn = false
+        }
     }
+
+    if ((user.value || session.value) && import.meta.client) mark()
 
     if (!loggedIn) {
         // Prerender real HTML shells for the SW precache (avoid meta-refresh stubs).
@@ -63,10 +71,25 @@ export default defineNuxtRouteMiddleware(async (to) => {
         }
     }
 
+    // Run sequentially so startup requests never race on an expiring refresh token.
     if (!settingsLoaded.value && navigator.onLine) {
-        Promise.all([fetchSettings(), fetchAdminRole()]).then(maybeInitPresence)
+        fetchSettings()
+            .then(() => fetchAdminRole())
+            .then(maybeInitPresence)
         return
     }
 
     maybeInitPresence()
 })
+
+function hasAuthCookie() {
+    const prefix = useRuntimeConfig().public.supabase?.cookiePrefix
+    if (!prefix) return false
+    const header = import.meta.server
+        ? (useRequestHeaders(['cookie']).cookie || '')
+        : document.cookie
+    return header.split(';').some((part) => {
+        const name = part.trim().split('=')[0]
+        return name === prefix || (name.startsWith(`${prefix}.`) && /^(0|[1-9]\d*)$/.test(name.slice(prefix.length + 1)))
+    })
+}

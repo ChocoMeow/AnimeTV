@@ -2,7 +2,7 @@ import { serverSupabaseUser, serverSupabaseClient } from '#supabase/server'
 import { createLoggedError, getRequestLogger } from '~~/server/utils/logger'
 
 export async function authUser(event) {
-    const user = await serverSupabaseUser(event)
+    const user = await serverSupabaseUser(event).catch(() => null)
 
     if (!user) {
         throw createError({

@@ -39,6 +39,7 @@ export const useUserSettings = () => {
 
     // Fetch user settings from database (single-flight — concurrent callers share one request)
     const fetchSettings = async () => {
+        if (import.meta.server) return userSettings.value
         if (settingsLoaded.value) return userSettings.value
         if (fetchSettingsPromise) return fetchSettingsPromise
 
@@ -134,6 +135,7 @@ export const useUserSettings = () => {
 
     // Subscribe to real-time updates
     const subscribeToSettings = () => {
+        if (import.meta.server) return
         if (user?.value?.sub) {
             userSubscription = client
                 .channel(`table_db_changes`)

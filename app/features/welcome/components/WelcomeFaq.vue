@@ -1,8 +1,14 @@
 <script setup>
 import { welcomeFaqs } from '~/features/welcome/data/faqs'
 
+const props = defineProps({
+    armed: { type: Boolean, default: false },
+    revealed: { type: Boolean, default: true },
+})
+
 const appConfig = useAppConfig()
 const faqs = computed(() => welcomeFaqs(appConfig.siteName))
+const isWaitingReveal = computed(() => props.armed && !props.revealed)
 
 const openItems = ref(new Set([0]))
 
@@ -15,12 +21,13 @@ function toggle(i) {
 </script>
 
 <template>
-    <div class="faq-list">
+    <div class="faq-list" :class="{ 'is-waiting': isWaitingReveal, 'is-revealed': revealed }">
         <article
             v-for="(item, i) in faqs"
             :key="item.q"
             class="faq-item"
             :class="{ 'faq-item--open': openItems.has(i) }"
+            :style="{ '--faq-delay': `${i * 85}ms` }"
         >
             <button
                 type="button"
@@ -44,35 +51,51 @@ function toggle(i) {
 .faq-list {
     display: flex;
     flex-direction: column;
-    gap: 0.625rem;
+    gap: 0.75rem;
     width: 100%;
 }
 
 .faq-item {
     width: 100%;
-    border-radius: 0.875rem;
-    border: 0.0938em solid rgba(13, 13, 13, 0.1);
-    background: rgba(255, 255, 255, 0.65);
-    backdrop-filter: blur(0.375em);
+    border-radius: 1.25rem;
+    border: 1px solid rgba(13, 13, 13, 0.08);
+    background: #ffffff;
+    box-shadow: 0 2px 12px -6px rgba(13, 13, 13, 0.06);
     overflow: hidden;
     transition:
-        border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        border-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--faq-delay, 0ms),
+        opacity 520ms ease var(--faq-delay, 0ms);
 }
 
 .dark .faq-item {
-    border-color: rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.08);
+    background: #141416;
+    box-shadow: none;
+}
+
+.faq-list.is-waiting .faq-item {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+}
+
+.faq-item:hover {
+    border-color: rgba(13, 13, 13, 0.16);
+}
+
+.dark .faq-item:hover {
+    border-color: rgba(255, 255, 255, 0.16);
 }
 
 .faq-item--open {
-    border-color: rgba(13, 13, 13, 0.18);
-    box-shadow: 0 0.5em 1.5em -0.75em rgba(13, 13, 13, 0.12);
+    border-color: rgba(13, 13, 13, 0.24);
+    box-shadow: 0 14px 32px -18px rgba(13, 13, 13, 0.14);
 }
 
 .dark .faq-item--open {
-    border-color: rgba(255, 255, 255, 0.16);
-    box-shadow: 0 0.5em 1.5em -0.75em rgba(0, 0, 0, 0.35);
+    border-color: rgba(255, 255, 255, 0.24);
+    box-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.55);
 }
 
 .faq-question {
@@ -81,12 +104,12 @@ function toggle(i) {
     justify-content: space-between;
     gap: 1rem;
     width: 100%;
-    padding: 1rem 1.15rem;
+    padding: 1.05rem 1.25rem;
     font-size: 0.9375rem;
     font-weight: 600;
     line-height: 1.45;
     text-align: left;
-    color: #0d0d0d;
+    color: #0a0a0a;
     background: transparent;
     border: none;
     cursor: pointer;
@@ -99,11 +122,11 @@ function toggle(i) {
 
 .faq-question:focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 0.125em rgba(13, 13, 13, 0.35);
+    box-shadow: inset 0 0 0 2px rgba(13, 13, 13, 0.45);
 }
 
 .dark .faq-question:focus-visible {
-    box-shadow: inset 0 0 0 0.125em rgba(245, 245, 240, 0.35);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45);
 }
 
 .faq-question-text {
@@ -112,23 +135,30 @@ function toggle(i) {
 }
 
 .faq-icon {
-    font-size: 1.25rem;
-    color: #6b6b6b;
-    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    font-size: 1.35rem;
+    color: #71717a;
+    transition:
+        transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
+        color 280ms ease;
 }
 
 .dark .faq-icon {
-    color: #9a9a92;
+    color: #a1a1aa;
 }
 
 .faq-item--open .faq-icon {
+    color: #0a0a0a;
     transform: rotate(180deg);
+}
+
+.dark .faq-item--open .faq-icon {
+    color: #ffffff;
 }
 
 .faq-body {
     display: grid;
     grid-template-rows: 0fr;
-    transition: grid-template-rows 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: grid-template-rows 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .faq-body--open {
@@ -142,15 +172,15 @@ function toggle(i) {
 
 .faq-answer {
     margin: 0;
-    padding: 0 1.15rem 1.1rem;
+    padding: 0 1.25rem 1.2rem;
     font-size: 0.875rem;
-    line-height: 1.65;
-    color: #4a4a4a;
+    line-height: 1.7;
+    color: #52525b;
     opacity: 0;
     transform: translateY(-0.35rem);
     transition:
-        opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        opacity 300ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .faq-body--open .faq-answer {
@@ -159,7 +189,7 @@ function toggle(i) {
 }
 
 .dark .faq-answer {
-    color: #b0b0a8;
+    color: #a1a1aa;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -168,6 +198,11 @@ function toggle(i) {
     .faq-body,
     .faq-answer {
         transition: none !important;
+    }
+
+    .faq-list.is-waiting .faq-item {
+        opacity: 1;
+        transform: none;
     }
 
     .faq-body:not(.faq-body--open) .faq-answer {

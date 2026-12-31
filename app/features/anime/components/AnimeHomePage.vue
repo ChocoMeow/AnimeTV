@@ -23,12 +23,14 @@ const {
     handleMouseLeave,
     handleTooltipEnter,
     handleTooltipLeave,
+    pressBind,
     setFavoriteStatus,
 } = useAnimeHomePage()
 </script>
 
 <template>
     <div class="mx-auto max-w-7xl space-y-8 px-3 pb-8 pt-5 sm:space-y-14 sm:px-4 sm:pb-10 sm:pt-8 md:px-6">
+        <RecapPromoBanner variant="home" />
         <!-- Discovery -->
         <section v-if="loading || featured" aria-label="焦點推薦">
             <div class="discover-layout" :class="{ 'rise-in': !loading }">
@@ -70,6 +72,7 @@ const {
                                     :key="item.refId"
                                     :to="`/anime/${item.refId}`"
                                     class="spot-card"
+                                    v-bind="pressBind(item)"
                                     @mouseenter="handleMouseEnter(item, $event)"
                                     @mouseleave="handleMouseLeave"
                                 >
@@ -141,6 +144,7 @@ const {
                                 :key="item.refId"
                                 class="daily-card group"
                                 :to="`/anime/${item.refId}`"
+                                v-bind="pressBind(item)"
                                 @mouseenter="handleMouseEnter(item, $event)"
                                 @mouseleave="handleMouseLeave"
                             >
@@ -326,6 +330,11 @@ const {
     @apply relative flex w-[78%] max-w-[20rem] shrink-0 snap-start flex-col overflow-hidden rounded-[1.15rem]
     bg-gray-950 shadow-md shadow-black/10 ring-1 ring-black/10
     dark:ring-white/10;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
 }
 
 .spot-media {
@@ -417,6 +426,11 @@ const {
     @apply relative block aspect-video overflow-hidden rounded-xl
     bg-gray-200 shadow-md shadow-black/10 ring-1 ring-black/5
     dark:bg-white/5 dark:shadow-black/40 dark:ring-white/10;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
 }
 
 .daily-card-skel {

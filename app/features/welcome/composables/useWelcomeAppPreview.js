@@ -1,5 +1,6 @@
 /** Demo shell state for the welcome marketing preview. */
-export function useWelcomeAppPreview() {
+export function useWelcomeAppPreview(options = {}) {
+    const interactive = Boolean(options.interactive)
     const appConfig = useAppConfig()
 
     const views = [
@@ -110,10 +111,27 @@ export function useWelcomeAppPreview() {
         '6': { progress_percentage: 12, playback_time: 172, video_duration: 1440 },
     }))
 
+    const selectedPlayerRefId = ref(null)
+    const demoFavorite = ref(false)
+    const demoDownloaded = ref(false)
+
     const demoRelatedItems = computed(() => {
         const pool = browse.value.length ? browse.value : spotlight.value
-        return pool.slice(0, 2).map((item) => enrichPreviewStats(item))
+        const list = relatedTab.value === 'recommended' ? [...pool].reverse() : pool
+        return list
+            .filter((item) => item?.refId !== selectedPlayerRefId.value)
+            .slice(0, 4)
+            .map((item) => enrichPreviewStats(item))
     })
+
+    function selectDemoPlayerAnime(item) {
+        if (!item?.refId) return
+        selectedPlayerRefId.value = item.refId
+        selectedEpisode.value = '1'
+        playerProgress.value = 18
+        isPlaying.value = true
+        isEnded.value = false
+    }
 
     function seedFromRefId(refId) {
         const str = String(refId)
@@ -127,7 +145,10 @@ export function useWelcomeAppPreview() {
     function enrichPreviewStats(item) {
         if (!item?.refId) return item
         const seed = seedFromRefId(item.refId)
-        const score = ((35 + (seed % 16)) / 10).toFixed(1)
+        const existingScore = Number(item.score)
+        const score = Number.isFinite(existingScore) && existingScore > 0
+            ? existingScore.toFixed(1)
+            : ((38 + (seed % 12)) / 10).toFixed(1)
         const baseViews = Number(item.views) || 0
         const views = baseViews > 0 ? baseViews : 12000 + (seed % 480000)
         const likes = Math.round(views * (0.06 + (seed % 40) / 1000))
@@ -141,17 +162,27 @@ export function useWelcomeAppPreview() {
     }
 
     const demoPlayer = computed(() => {
-        const item = spotlight.value[0] || browse.value[0]
+        const pool = [...spotlight.value, ...browse.value]
+        const item = (selectedPlayerRefId.value && pool.find((a) => a.refId === selectedPlayerRefId.value))
+            || spotlight.value[0]
+            || browse.value[0]
         if (!item) return null
         const stats = enrichPreviewStats(item)
         return {
+            refId: stats.refId,
             title: stats.title,
+            englishTitle: stats.englishTitle || null,
             image: stats.image,
+            banner: stats.banner || null,
             episode: selectedEpisode.value,
             year: stats.year,
             score: stats.score,
             views: stats.views,
             likes: stats.likes,
+            tags: stats.tags?.length ? stats.tags : ['動作', '奇幻', '冒險'],
+            studio: stats.studio || '精選動畫製作',
+            duration: stats.duration || 24,
+            episodes: stats.episodes || 12,
         }
     })
 
@@ -277,35 +308,121 @@ export function useWelcomeAppPreview() {
         showControls.value = true
     }
 
+    const historyFilter = ref('all')
+    const historySearch = ref('')
+    const historyEditMode = ref(false)
+    const historySelectedIds = ref(new Set())
+
+    const historyFilterOptions = [
+        { value: 'all', label: '全部' },
+        { value: 'today', label: '今天' },
+        { value: 'week', label: '本週' },
+        { value: 'month', label: '本月' },
+    ]
+
     const demoHistoryItems = computed(() => {
-        const pool = [...spotlight.value, ...browse.value].filter((item) => item?.refId)
+        const pool = []
+        const seen = new Set()
+        for (const item of [...spotlight.value, ...browse.value]) {
+            if (!item?.refId || seen.has(item.refId)) continue
+            seen.add(item.refId)
+            pool.push(item)
+        }
         if (!pool.length) return []
         const meta = [
-            { episode: 8, progress: 72, watched: '14:22', group: '今天' },
-            { episode: 3, progress: 41, watched: '09:05', group: '今天' },
-            { episode: 12, progress: 18, watched: '21:18', group: '昨天' },
+            { episode: 8, progress: 72, group: '今天' },
+            { episode: 3, progress: 41, group: '今天' },
+            { episode: 11, progress: 88, group: '今天' },
+            { episode: 5, progress: 24, group: '今天' },
+            { episode: 12, progress: 18, group: '昨天' },
+            { episode: 6, progress: 65, group: '昨天' },
+            { episode: 2, progress: 53, group: '昨天' },
+            { episode: 9, progress: 91, group: '昨天' },
         ]
-        return pool.slice(0, 3).map((item, i) => ({
+        return pool.slice(0, meta.length).map((item, i) => ({
             ...item,
             ...meta[i],
+            episodes: `第 ${meta[i].episode} 集`,
+            progress_percentage: meta[i].progress,
         }))
     })
+
+    const filteredDemoHistory = computed(() => {
+        const q = historySearch.value.trim().toLowerCase()
+        return demoHistoryItems.value.filter((item) => {
+            if (historyFilter.value === 'today' && item.group !== '今天') return false
+            if (q && !String(item.title || '').toLowerCase().includes(q)) return false
+            return true
+        })
+    })
+
+    const groupedDemoHistory = computed(() => {
+        const groups = {}
+        for (const item of filteredDemoHistory.value) {
+            ;(groups[item.group] ||= []).push(item)
+        }
+        return groups
+    })
+
+    function toggleHistoryEdit() {
+        historyEditMode.value = !historyEditMode.value
+        if (!historyEditMode.value) historySelectedIds.value = new Set()
+    }
+
+    function toggleHistorySelect(refId) {
+        if (!historyEditMode.value) return
+        const next = new Set(historySelectedIds.value)
+        if (next.has(refId)) next.delete(refId)
+        else next.add(refId)
+        historySelectedIds.value = next
+    }
+
+    const socialTab = ref('all')
+    const demoRequests = ref([
+        { id: 'req-1', name: '動漫推坑王', mutual: 3, tint: 't5' },
+    ])
+    const acceptedDemoFriends = ref([])
 
     const demoFriends = computed(() => {
         const anime = spotlight.value
         if (!anime.length) return []
         return [
-            { id: 1, name: '夜貓子小林', status: 'watching', anime: anime[0], episode: 5 },
-            { id: 2, name: '週末追番人', status: 'watching', anime: anime[1] || anime[0], episode: 2 },
-            { id: 3, name: '動畫收藏家', status: 'online' },
-            { id: 4, name: '新番雷達', status: 'idle' },
+            { id: 1, name: '夜貓子小林', status: 'watching', anime: anime[0], episode: 5, tint: 't1' },
+            { id: 2, name: '週末追番人', status: 'watching', anime: anime[1] || anime[0], episode: 2, tint: 't2' },
+            { id: 3, name: '動畫收藏家', status: 'online', note: '線上 · 可一起追番', tint: 't3' },
+            { id: 4, name: '新番雷達', status: 'idle', note: '閒置中 · 15 分鐘前活躍', tint: 't4' },
+            { id: 5, name: '深夜補番員', status: 'offline', note: '上次上線 2 小時前', tint: 't5' },
+            ...acceptedDemoFriends.value,
         ]
     })
 
+    const filteredDemoFriends = computed(() => {
+        if (socialTab.value === 'watching') return demoFriends.value.filter((f) => f.status === 'watching')
+        if (socialTab.value === 'online') return demoFriends.value.filter((f) => f.status === 'watching' || f.status === 'online')
+        return demoFriends.value
+    })
+
+    const demoWatchingFriends = computed(() => filteredDemoFriends.value.filter((f) => f.status === 'watching' && f.anime))
+    const demoOtherFriends = computed(() => filteredDemoFriends.value.filter((f) => f.status !== 'watching' || !f.anime))
+
     const socialStats = computed(() => ({
+        total: demoFriends.value.length,
         online: demoFriends.value.filter((f) => f.status === 'online' || f.status === 'watching').length,
         watching: demoFriends.value.filter((f) => f.status === 'watching').length,
+        requests: demoRequests.value.length,
     }))
+
+    function acceptDemoRequest(req) {
+        demoRequests.value = demoRequests.value.filter((r) => r.id !== req.id)
+        acceptedDemoFriends.value = [
+            ...acceptedDemoFriends.value,
+            { id: Date.now(), name: req.name, status: 'online', note: '剛剛成為好友 · 線上', tint: req.tint || 't3' },
+        ]
+    }
+
+    function rejectDemoRequest(reqId) {
+        demoRequests.value = demoRequests.value.filter((r) => r.id !== reqId)
+    }
 
     let dayTimer = null
     let spotlightTimer = null
@@ -322,6 +439,7 @@ export function useWelcomeAppPreview() {
 
     function startViewTimer() {
         if (viewTimer) clearInterval(viewTimer)
+        if (interactive) return
         if (import.meta.client && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
         viewTimer = setInterval(cycleToNextView, VIEW_CYCLE_MS)
     }
@@ -329,6 +447,10 @@ export function useWelcomeAppPreview() {
     function selectView(id) {
         activeView.value = id
         startViewTimer()
+    }
+
+    function selectDay(code) {
+        selectedDay.value = code
     }
 
     async function loadPreviewData() {
@@ -349,12 +471,14 @@ export function useWelcomeAppPreview() {
     }
 
     function startTimers() {
-        dayTimer = setInterval(() => {
-            if (activeView.value !== 'home') return
-            const keys = weekRail.value.map((d) => d.code)
-            const idx = keys.indexOf(selectedDay.value)
-            selectedDay.value = keys[(idx + 1) % keys.length]
-        }, 4000)
+        if (!interactive) {
+            dayTimer = setInterval(() => {
+                if (activeView.value !== 'home') return
+                const keys = weekRail.value.map((d) => d.code)
+                const idx = keys.indexOf(selectedDay.value)
+                selectedDay.value = keys[(idx + 1) % keys.length]
+            }, 4000)
+        }
 
         spotlightTimer = setInterval(() => {
             if (spotlight.value.length > 1) {
@@ -391,18 +515,12 @@ export function useWelcomeAppPreview() {
         previewDomain,
         activeView,
         loading,
-        byDay,
-        browse,
-        spotlight,
-        todayCode,
         selectedDay,
-        spotlightIndex,
         weekRail,
         displayedItems,
         activeSpotlight,
         sideSpotlight,
         padIndex,
-        playerProgress,
         playerBuffered,
         isPlaying,
         isEnded,
@@ -433,10 +551,12 @@ export function useWelcomeAppPreview() {
         demoWatchProgress,
         demoRelatedItems,
         demoPlayer,
+        demoFavorite,
+        demoDownloaded,
+        selectDemoPlayerAnime,
         progress,
         positionLabel,
         qualityLabel,
-        formatClock,
         togglePlay,
         toggleMute,
         skipOp,
@@ -453,8 +573,24 @@ export function useWelcomeAppPreview() {
         setQuality,
         onPlayerStageMove,
         demoHistoryItems,
+        historyFilter,
+        historySearch,
+        historyEditMode,
+        historySelectedIds,
+        historyFilterOptions,
+        filteredDemoHistory,
+        groupedDemoHistory,
+        toggleHistoryEdit,
+        toggleHistorySelect,
         demoFriends,
+        socialTab,
+        demoRequests,
+        demoWatchingFriends,
+        demoOtherFriends,
         socialStats,
+        acceptDemoRequest,
+        rejectDemoRequest,
         selectView,
+        selectDay,
     }
 }

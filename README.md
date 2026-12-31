@@ -1,6 +1,10 @@
 # AnimeTV
 
-<img align="right" width=130 alt="AnimeTV Logo" src="https://github.com/user-attachments/assets/58b62749-f7d5-405b-93e9-6249e3d25d3f" />
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/icons/logo.svg">
+    <source media="(prefers-color-scheme: light)" srcset="public/icons/logo_dark.svg">
+    <img align="right" width="130" alt="AnimeTV Logo" src="public/icons/logo_dark.svg" />
+</picture>
 
 Welcome to **AnimeTV**, a project designed for anime enthusiasts in Taiwan and Hong Kong! This application provides an extensive collection of anime metadata and video streaming capabilities.
 
@@ -22,7 +26,7 @@ Welcome to **AnimeTV**, a project designed for anime enthusiasts in Taiwan and H
 -   **Admin**: Role-gated metadata search and CRUD for administrators.
 
 ## Screenshot
-<img width="1920" height="960" alt="screenshot" src="https://github.com/user-attachments/assets/9d084562-24e6-4984-baa2-ff5b4c1257fe" />
+![AnimeTV Screenshot](public/screenshot.png)
 
 
 ## Getting Started

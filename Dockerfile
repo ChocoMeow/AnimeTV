@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG BUN_VERSION=1.4
+ARG BUN_VERSION=1.5
 
 # Build Nuxt/Nitro on the host arch only. `.output` is plain JS and runs on amd64 + arm64;
 # building under QEMU for linux/arm64 routinely stalls for 30+ min on "Bundling server".

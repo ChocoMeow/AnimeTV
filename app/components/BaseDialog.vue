@@ -8,6 +8,8 @@ const props = defineProps({
     scrollable: { type: Boolean, default: false },
     padding: { type: Boolean, default: true },
     showHeader: { type: Boolean, default: true },
+    /** Narrow only: flush sheet (no title bar; media can bleed under grabber) */
+    flush: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -41,11 +43,12 @@ onBeforeUnmount(() => {
     <BaseBottomDrawer
         v-if="isNarrow"
         :model-value="modelValue"
-        :title="showHeader ? title : ''"
+        :title="flush || !showHeader ? '' : title"
         :persistent="persistent"
+        :flush="flush"
         @update:model-value="emit('update:modelValue', $event)"
     >
-        <template v-if="showHeader && (title || effectiveShowClose || $slots.header)" #header>
+        <template v-if="!flush && showHeader && (title || effectiveShowClose || $slots.header)" #header>
             <div class="flex items-center justify-between w-full gap-3">
                 <slot name="header">
                     <h3 v-if="title" class="text-xl font-bold text-gray-900 dark:text-white">
@@ -64,7 +67,7 @@ onBeforeUnmount(() => {
             </div>
         </template>
 
-        <div :class="padding ? '' : '-mx-4 -my-4'">
+        <div :class="flush ? '' : (padding ? '' : '-mx-4 -my-4')">
             <slot />
         </div>
 
@@ -78,12 +81,12 @@ onBeforeUnmount(() => {
         <Transition name="dialog" appear>
             <div
                 v-if="modelValue"
-                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
+                class="surface-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
                 :class="{ 'overflow-y-auto': scrollable }"
                 @click.self="persistent ? undefined : close()"
             >
                 <div
-                    class="bg-white dark:bg-gray-950 rounded-2xl shadow-2xl w-full ring-1 ring-black/5 dark:ring-white/10"
+                    class="surface-dialog w-full overflow-hidden"
                     :class="[maxWidth, scrollable ? 'my-8' : '', padding ? 'p-6' : 'p-0']"
                     @click.stop
                 >

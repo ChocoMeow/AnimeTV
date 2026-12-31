@@ -136,9 +136,9 @@ export default defineNuxtConfig({
                     type: 'text/javascript',
                     tagPosition: 'head',
                 },
-                // Instant splash before JS/Vue (all visitors) — avoids first paint showing app shell before Vue.
+                // Instant splash cover before JS/Vue hydrates — AppSplashScreen takes over with 60fps SVG animation.
                 {
-                    innerHTML: `(function(){try{var h=document.documentElement;h.classList.add('app-splash-pending');var st=document.createElement('style');st.textContent='html.app-splash-pending body{visibility:hidden!important}#app-splash-inline{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#fff}html.dark #app-splash-inline{background:#0a0a0a}#app-splash-inline img{width:144px;height:144px;border-radius:1rem;object-fit:contain}';document.head.appendChild(st);var el=document.createElement('div');el.id='app-splash-inline';var im=document.createElement('img');im.src='/icons/animated_icon_400x400.webp';im.alt='';im.width=144;im.height=144;im.setAttribute('fetchpriority','high');el.appendChild(im);h.appendChild(el);setTimeout(function(){try{document.documentElement.classList.remove('app-splash-pending');var e=document.getElementById('app-splash-inline');e&&e.remove()}catch(x){}},10000)}catch(e){}})();`,
+                    innerHTML: `(function(){try{var h=document.documentElement;h.classList.add('app-splash-pending');var st=document.createElement('style');st.textContent='html.app-splash-pending body{visibility:hidden!important}#app-splash-inline{position:fixed;inset:0;z-index:2147483647;background:#fff}html.dark #app-splash-inline{background:#0a0a0a}';document.head.appendChild(st);var el=document.createElement('div');el.id='app-splash-inline';h.appendChild(el);setTimeout(function(){try{document.documentElement.classList.remove('app-splash-pending');var e=document.getElementById('app-splash-inline');e&&e.remove()}catch(x){}},3000)}catch(e){}})();`,
                     type: 'text/javascript',
                     tagPosition: 'head',
                 },
@@ -173,9 +173,9 @@ export default defineNuxtConfig({
         srcDir: 'service-worker',
         filename: 'sw.ts',
         includeAssets: [
-            'hero.webp',
             'icons/icon.svg',
-            'icons/animated_icon_400x400.webp',
+            'icons/logo.svg',
+            'icons/logo_dark.svg',
             'icons/icon_512x512.png',
             'icons/icon_512x512.webp',
         ],

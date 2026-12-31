@@ -67,11 +67,11 @@ onBeforeUnmount(() => {
         <Transition name="dialog">
             <div
                 v-if="show"
-                class="fixed inset-0 bg-black/60 flex items-center justify-center z-[70] px-4"
+                class="surface-overlay fixed inset-0 z-[70] flex items-center justify-center px-4"
                 @click.self="close"
             >
                 <div
-                    class="bg-white dark:bg-gray-950 rounded-2xl shadow-2xl w-full px-6 pt-6 ring-1 ring-black/5 dark:ring-white/10"
+                    class="surface-dialog w-full px-6 pt-6"
                     :class="[maxWidth, $slots.actions ? '' : 'pb-safe']"
                     @click.stop
                 >

@@ -347,6 +347,10 @@ export function useAdminPage() {
                 const field = fieldMap.get(key)
                 if (!field || field.readOnly) continue
                 if (key === 'source_id' && editableRecord.value.source_id && !isCreating.value) continue
+                // Only fill empty fields (null/''/[]/0) — never replace existing values.
+                const cur = editableRecord.value[key]
+                const empty = cur == null || cur === '' || (Array.isArray(cur) && !cur.length) || cur === 0 || cur === '0' || cur === '0.0'
+                if (!empty || value == null || value === '') continue
                 editableRecord.value[key] = formatValueForInput(value, field.type)
             }
             syncSeasonFromPremiereDate()

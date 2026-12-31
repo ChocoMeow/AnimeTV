@@ -34,17 +34,20 @@ export function useAnimeHomePage() {
         handleMouseLeave,
         handleTooltipEnter,
         handleTooltipLeave,
+        pressBind,
         setFavoriteStatus,
         cleanup,
     } = useAnimeTooltip()
     useHead({ title: `每日新番 | ${appConfig.siteName}` })
 
-    const { data: home, pending: loading } = useFetch("/api/anime", {
+    const { data: home, pending, status } = useFetch("/api/anime", {
         key: "home-anime",
-        lazy: import.meta.client,
+        server: false,
+        lazy: true,
         default: () => ({ byDay: {}, themes: {}, spotlight: [] }),
         transform: shapeHomeAnime,
     })
+    const loading = computed(() => status.value === "idle" || pending.value)
 
     const byDay = computed(() => home.value.byDay)
     const themes = computed(() => home.value.themes)
@@ -286,6 +289,7 @@ export function useAnimeHomePage() {
         handleMouseLeave,
         handleTooltipEnter,
         handleTooltipLeave,
+        pressBind,
         setFavoriteStatus,
     }
 }

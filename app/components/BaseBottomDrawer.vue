@@ -11,8 +11,12 @@ const props = defineProps({
     persistent: { type: Boolean, default: false },
     maxHeight: { type: String, default: 'max-h-[90vh]' },
     showDragHandle: { type: Boolean, default: true },
+    /** No title bar; content (e.g. media) bleeds under the grabber */
+    flush: { type: Boolean, default: false },
     zClass: { type: String, default: 'z-50' },
 })
+
+const showHeader = computed(() => !props.flush && (!!props.title || !!useSlots().header))
 
 const emit = defineEmits(['update:modelValue'])
 
@@ -100,6 +104,7 @@ function onContentMove(e) {
         const dx = t.clientX - startX
         const dy = t.clientY - startY
         if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) return (tracking = false)
+        // Only pull-down dismiss when content is scrolled to the top
         if (dy < 8 || (contentRef.value?.scrollTop ?? 0) > 1) {
             if (dy >= 8) tracking = false
             return
@@ -135,22 +140,26 @@ function syncTeleport() {
     teleportTo.value = document.fullscreenElement || 'body'
 }
 
+const touchMoveOpts = { passive: false }
+
+function bindDrag(on) {
+    const fn = on ? 'addEventListener' : 'removeEventListener'
+    document[fn]('mousemove', onDocMove)
+    document[fn]('mouseup', onDocEnd)
+    document[fn]('touchmove', onDocMove, touchMoveOpts)
+    document[fn]('touchend', onDocEnd)
+}
+
 watch(
     () => props.modelValue,
     (open) => {
         if (open) {
             syncTeleport()
             lockScroll(true)
-            document.addEventListener('mousemove', onDocMove)
-            document.addEventListener('mouseup', onDocEnd)
-            document.addEventListener('touchmove', onDocMove, { passive: false })
-            document.addEventListener('touchend', onDocEnd)
+            bindDrag(true)
             nextTick(reset)
         } else {
-            document.removeEventListener('mousemove', onDocMove)
-            document.removeEventListener('mouseup', onDocEnd)
-            document.removeEventListener('touchmove', onDocMove)
-            document.removeEventListener('touchend', onDocEnd)
+            bindDrag(false)
             lockScroll(false)
             dragging = fromContent = tracking = false
             nextTick(reset)
@@ -167,10 +176,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
     document.removeEventListener('keydown', onKey)
     document.removeEventListener('fullscreenchange', syncTeleport)
-    document.removeEventListener('mousemove', onDocMove)
-    document.removeEventListener('mouseup', onDocEnd)
-    document.removeEventListener('touchmove', onDocMove)
-    document.removeEventListener('touchend', onDocEnd)
+    bindDrag(false)
     lockScroll(false)
 })
 </script>
@@ -181,26 +187,30 @@ onBeforeUnmount(() => {
             <div
                 v-if="modelValue"
                 data-no-ptr
-                class="fixed inset-0 flex items-end justify-center bg-black/60"
+                class="surface-overlay fixed inset-0 flex items-end justify-center"
                 :class="zClass"
                 @click.self="close()"
             >
                 <div
                     ref="drawerRef"
-                    class="drawer-sheet flex w-full flex-col rounded-t-3xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-gray-950 dark:ring-white/10 md:mx-auto md:max-w-[31.25em]"
-                    :class="maxHeight"
+                    class="drawer-sheet surface-sheet relative flex w-full flex-col md:mx-auto md:max-w-[31.25em]"
+                    :class="[maxHeight, flush && 'overflow-hidden']"
                     @click.stop
                 >
                     <div
                         v-if="showDragHandle"
-                        class="flex shrink-0 cursor-grab touch-none select-none justify-center pb-2 pt-3 active:cursor-grabbing"
+                        class="z-30 flex cursor-grab touch-none select-none justify-center active:cursor-grabbing"
+                        :class="flush
+                            ? 'absolute inset-x-0 top-0 pb-2 pt-3'
+                            : 'shrink-0 pb-2 pt-3'"
                         @mousedown="onHandleStart"
                         @touchstart="onHandleStart"
                     >
-                        <div class="h-1.5 w-12 rounded-full bg-black/15 dark:bg-white/20" />
+                        <div class="sheet-grabber" />
                     </div>
 
                     <div
+                        v-if="showHeader"
                         class="flex shrink-0 cursor-grab touch-none select-none items-center justify-between px-4 pb-4 pt-2 active:cursor-grabbing"
                         @mousedown="onHandleStart"
                         @touchstart="onHandleStart"
@@ -214,8 +224,11 @@ onBeforeUnmount(() => {
 
                     <div
                         ref="contentRef"
-                        class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4"
-                        :class="$slots.footer ? 'pb-4' : 'pb-[calc(1rem+env(safe-area-inset-bottom,0em))]'"
+                        class="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                        :class="[
+                            flush ? 'px-0 pt-0' : 'px-4 pt-4',
+                            $slots.footer ? 'pb-4' : 'pb-[calc(1rem+env(safe-area-inset-bottom,0em))]',
+                        ]"
                         @touchstart.passive="onContentStart"
                         @touchmove="onContentMove"
                         @touchend="onContentEnd"
@@ -240,6 +253,9 @@ onBeforeUnmount(() => {
 .drawer-sheet {
     will-change: transform;
     backface-visibility: hidden;
+    /* Cover 1px transform seam at viewport bottom */
+    margin-bottom: -3px;
+    padding-bottom: 3px;
 }
 
 .drawer-enter-active,

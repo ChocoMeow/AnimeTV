@@ -51,6 +51,7 @@ export const useFriends = (userId) => {
 
     // Fetch friends with status using RPC function
     const fetchFriends = async () => {
+        if (import.meta.server) return
         if (!userIdRef.value) {
             friends.value = []
             return
@@ -135,6 +136,7 @@ export const useFriends = (userId) => {
 
     // Fetch pending friend requests using RPC function
     const fetchPendingRequests = async () => {
+        if (import.meta.server) return
         if (!userIdRef.value) {
             pendingRequests.value = []
             return
@@ -331,7 +333,7 @@ export const useFriends = (userId) => {
     // narrows server-side on its own, so we're not asking the client to
     // silently re-filter every friendship row in the whole table.
     const subscribeToFriendUpdates = () => {
-        if (!userIdRef.value) return
+        if (import.meta.server || !userIdRef.value) return
 
         if (globalState.friendsChannel) {
             supabase.removeChannel(globalState.friendsChannel)
@@ -349,7 +351,7 @@ export const useFriends = (userId) => {
     // Subscribe to user status changes, scoped server-side to just your friends
     // via the `in` filter (Realtime caps this at 100 values).
     const subscribeToStatusUpdates = () => {
-        if (!userIdRef.value) return
+        if (import.meta.server || !userIdRef.value) return
 
         const friendIds = friends.value.map((f) => f.id).sort()
         const idsKey = friendIds.join(",")
@@ -412,73 +414,79 @@ export const useFriends = (userId) => {
         globalState.statusFriendIds = null
     }
 
+    const syncFriendsAndSubscriptions = async () => {
+        unsubscribe()
+        await Promise.all([fetchFriends(), fetchPendingRequests()])
+        subscribeToFriendUpdates()
+        subscribeToStatusUpdates()
+    }
+
     // Supabase may restore the socket after tab sleep but not re-join channels —
     // remove + subscribe again, then refetch so FriendList catches missed status.
     const recoverRealtime = async () => {
-        if (!globalState.initialized || !userIdRef.value || globalState.recovering) return
+        if (import.meta.server || !globalState.initialized || !userIdRef.value || globalState.recovering) return
         globalState.recovering = true
         try {
-            unsubscribe()
-            await Promise.all([fetchFriends(), fetchPendingRequests()])
-            subscribeToFriendUpdates()
-            subscribeToStatusUpdates()
+            const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }))
+            if (!data?.session) return
+            await syncFriendsAndSubscriptions()
         } catch (err) {
             console.error('Error recovering friends realtime:', err)
         } finally {
             globalState.recovering = false
         }
     }
-    globalState.recover = recoverRealtime
 
-    if (import.meta.client && !globalState.resumeBound) {
-        globalState.resumeBound = true
-        let resumeTimer = null
-        const scheduleRecover = () => {
-            clearTimeout(resumeTimer)
-            resumeTimer = setTimeout(() => globalState.recover?.(), 300)
+    // Client-only lifecycle: SSR must never open Realtime channels or populate module-level globalState.
+    if (import.meta.client) {
+        globalState.recover = recoverRealtime
+
+        if (!globalState.resumeBound) {
+            globalState.resumeBound = true
+            let resumeTimer = null
+            const scheduleRecover = () => {
+                clearTimeout(resumeTimer)
+                resumeTimer = setTimeout(() => globalState.recover?.(), 300)
+            }
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') scheduleRecover()
+            })
+            window.addEventListener('online', scheduleRecover)
         }
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') scheduleRecover()
-        })
-        window.addEventListener('online', scheduleRecover)
-    }
 
-    // Watch for userId changes - only initialize once per user
-    watch(
-        userIdRef,
-        async (newUserId, oldUserId) => {
-            if (newUserId && newUserId !== oldUserId) {
-                if (!globalState.initialized || globalState.currentUserId.value !== newUserId) {
-                    globalState.currentUserId.value = newUserId
-                    globalState.initialized = true
+        // Watch for userId changes - only initialize once per user
+        watch(
+            userIdRef,
+            async (newUserId, oldUserId) => {
+                if (newUserId && newUserId !== oldUserId) {
+                    if (!globalState.initialized || globalState.currentUserId.value !== newUserId) {
+                        globalState.currentUserId.value = newUserId
+                        globalState.initialized = true
+                        await syncFriendsAndSubscriptions()
+                    }
+                } else if (!newUserId && oldUserId) {
+                    // Ignore immediate null from callers whose id is still loading
                     unsubscribe()
-                    await Promise.all([fetchFriends(), fetchPendingRequests()])
-                    subscribeToFriendUpdates()
+                    friends.value = []
+                    pendingRequests.value = []
+                    globalState.initialized = false
+                    globalState.currentUserId.value = null
+                    globalState.recover = null
+                }
+            },
+            { immediate: true }
+        )
+
+        // Watch friends list changes to resubscribe with updated filter
+        watch(
+            () => friends.value.map((f) => f.id).join(","),
+            (newFriendIds, oldFriendIds) => {
+                if (globalState.initialized && newFriendIds !== oldFriendIds && userIdRef.value) {
                     subscribeToStatusUpdates()
                 }
-            } else if (!newUserId && oldUserId) {
-                // Ignore immediate null from callers whose id is still loading
-                unsubscribe()
-                friends.value = []
-                pendingRequests.value = []
-                globalState.initialized = false
-                globalState.currentUserId.value = null
-                globalState.recover = null
             }
-        },
-        { immediate: true }
-    )
-
-    // Watch friends list changes to resubscribe with updated filter
-    watch(
-        () => friends.value.map((f) => f.id).join(","),
-        (newFriendIds, oldFriendIds) => {
-            // Only resubscribe if friends list actually changed and we're initialized
-            if (globalState.initialized && newFriendIds !== oldFriendIds && userIdRef.value) {
-                subscribeToStatusUpdates()
-            }
-        }
-    )
+        )
+    }
 
     return {
         friends: readonly(friends),
