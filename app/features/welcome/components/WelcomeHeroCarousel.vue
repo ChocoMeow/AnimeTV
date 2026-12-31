@@ -5,14 +5,14 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['select'])
-const clipId = `hero-curve-${useId()}`
 
 const viewportEl = useTemplateRef('viewportEl')
+const ringEl = useTemplateRef('ringEl')
 const viewportWidth = ref(1280)
 
 const count = computed(() => props.slides.length)
 
-// Repeat the full slide sequence when count < 10 so the 360° cylinder has a gentle curve with zero seam duplicates
+// Repeat the full slide sequence when count < 10 so the 360° cylinder has a gentle curve
 const ringPanels = computed(() => {
     const list = props.slides
     if (!list.length) return []
@@ -22,12 +22,7 @@ const ringPanels = computed(() => {
     for (let r = 0; r < repeats; r++) {
         for (let i = 0; i < list.length; i++) {
             const slot = r * list.length + i
-            out.push({
-                slide: list[i],
-                realIndex: i,
-                slot,
-                key: `r${r}-i${i}-${list[i].refId || i}`,
-            })
+            out.push({ slide: list[i], realIndex: i, slot, key: `r${r}-i${i}-${list[i].refId || i}` })
         }
     }
     return out
@@ -36,7 +31,6 @@ const ringPanels = computed(() => {
 const ringCount = computed(() => ringPanels.value.length)
 const stepDeg = computed(() => (ringCount.value > 1 ? 360 / ringCount.value : 0))
 
-// Responsive card geometry + exact cylinder apothem R = (W + gap) / (2 * tan(π / N))
 const geometry = computed(() => {
     const vw = Math.max(320, viewportWidth.value)
     const isDesktop = vw >= 1024
@@ -58,25 +52,30 @@ const geometry = computed(() => {
     return { cardW, cardH, gap, radius, perspective }
 })
 
-// Continuous rotation angle in degrees (increases as we advance forward to the right)
 const ringAngle = ref(0)
 const isDragging = ref(false)
 const isPaused = ref(false)
-const dragStartX = ref(0)
-const dragStartAngle = ref(0)
+const isInView = ref(true)
+
+// Imperative drag state — updates ringEl.style.transform in rAF without CSS var / Vue re-render cascades
+let dragAxis = null // null | 'x' | 'y'
+let dragStartX = 0
+let dragStartY = 0
+let dragStartAngle = 0
+let liveAngle = 0
+let lastPointerX = 0
+let lastPointerTime = 0
+let velocityPxPerMs = 0
+let dragRaf = 0
 let didDrag = false
 
-// Which panel slot is currently front-center (slot sits at -slot * stepDeg, so center is +ringAngle / stepDeg)
 const activeSlot = computed(() => {
     if (ringCount.value <= 1) return 0
     const raw = Math.round(ringAngle.value / stepDeg.value)
     return ((raw % ringCount.value) + ringCount.value) % ringCount.value
 })
 
-const activeRealIndex = computed(() => {
-    if (!count.value) return 0
-    return ringPanels.value[activeSlot.value]?.realIndex ?? 0
-})
+const activeRealIndex = computed(() => (count.value ? ringPanels.value[activeSlot.value]?.realIndex ?? 0 : 0))
 
 function normalizeAngle180(deg) {
     let a = deg % 360
@@ -102,7 +101,7 @@ const renderedPanels = computed(() => {
             hidden,
             eager: abs <= step * 1.5,
             panelStyle: {
-                transform: `rotateY(${-panel.slot * step}deg) translateZ(calc(var(--radius) * -1))`,
+                transform: `rotateY(${-panel.slot * step}deg) translateZ(${-geometry.value.radius}px)`,
                 opacity,
             },
         }
@@ -138,53 +137,86 @@ function onPanelClick(panel) {
 function onPointerDown(event) {
     if (ringCount.value <= 1) return
     if (event.button !== 0 && event.pointerType === 'mouse') return
-    isDragging.value = true
+    dragAxis = null
     didDrag = false
-    dragStartX.value = event.clientX
-    dragStartAngle.value = ringAngle.value
-    event.currentTarget?.setPointerCapture?.(event.pointerId)
+    dragStartX = event.clientX
+    dragStartY = event.clientY
+    dragStartAngle = ringAngle.value
+    liveAngle = ringAngle.value
+    lastPointerX = event.clientX
+    lastPointerTime = performance.now()
+    velocityPxPerMs = 0
 }
 
 function onPointerMove(event) {
-    if (!isDragging.value) return
-    const dx = event.clientX - dragStartX.value
-    if (Math.abs(dx) > 6) didDrag = true
-    // Dragging left (dx < 0) advances right panels toward center (ringAngle increases); dragging right moves left panels in
+    if (dragStartX === 0 && dragStartY === 0 && !isDragging.value) return
+    const dx = event.clientX - dragStartX
+    const dy = event.clientY - dragStartY
+
+    if (!dragAxis) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
+        if (Math.abs(dy) > Math.abs(dx)) {
+            dragAxis = 'y'
+            return
+        }
+        dragAxis = 'x'
+        isDragging.value = true
+        didDrag = true
+        event.currentTarget?.setPointerCapture?.(event.pointerId)
+    }
+    if (dragAxis !== 'x') return
+
+    const now = performance.now()
+    const dt = Math.max(1, now - lastPointerTime)
+    velocityPxPerMs = 0.7 * velocityPxPerMs + 0.3 * ((event.clientX - lastPointerX) / dt)
+    lastPointerX = event.clientX
+    lastPointerTime = now
+
     const degPerPx = stepDeg.value / (geometry.value.cardW + geometry.value.gap)
-    ringAngle.value = dragStartAngle.value - dx * degPerPx
+    liveAngle = dragStartAngle - dx * degPerPx
+
+    if (!dragRaf) {
+        dragRaf = requestAnimationFrame(() => {
+            dragRaf = 0
+            if (ringEl.value && isDragging.value) {
+                ringEl.value.style.transform = `translateZ(${geometry.value.radius}px) rotateY(${liveAngle}deg)`
+            }
+        })
+    }
 }
 
 function onPointerEnd(event) {
-    if (!isDragging.value) return
+    const wasHorizontal = dragAxis === 'x'
+    dragAxis = null
+    dragStartX = 0
+    dragStartY = 0
+
+    if (!wasHorizontal) return
+    if (dragRaf) {
+        cancelAnimationFrame(dragRaf)
+        dragRaf = 0
+    }
     isDragging.value = false
     event.currentTarget?.releasePointerCapture?.(event.pointerId)
-    // Snap cleanly to the nearest slot along the cylinder
-    ringAngle.value = Math.round(ringAngle.value / stepDeg.value) * stepDeg.value
+
+    // Apply subtle flick momentum so quick swipes feel crisp on Safari touch & trackpad
+    const degPerPx = stepDeg.value / (geometry.value.cardW + geometry.value.gap)
+    const projected = liveAngle - velocityPxPerMs * 140 * degPerPx
+    const snapped = Math.round(projected / stepDeg.value) * stepDeg.value
+    if (ringEl.value) ringEl.value.style.transform = ''
+    ringAngle.value = snapped
+
     setTimeout(() => {
         didDrag = false
     }, 60)
 }
 
-function formatDurationOrEpisodes(slide) {
-    if (!slide) return null
-    if (slide.duration) return `${slide.duration} 分鐘`
-    if (slide.episodes) return `共 ${slide.episodes} 集`
-    return '繁中更新'
-}
-
 function specIconLabel(slide) {
     if (!slide) return []
+    const epValue = slide.duration ? `${slide.duration} 分鐘` : slide.episodes ? `共 ${slide.episodes} 集` : '繁中更新'
     return [
-        {
-            icon: 'schedule',
-            label: slide.duration ? '片長' : '集數',
-            value: formatDurationOrEpisodes(slide),
-        },
-        {
-            icon: 'calendar_month',
-            label: '開播',
-            value: slide.premiereYear || slide.year || '近期',
-        },
+        { icon: 'schedule', label: slide.duration ? '片長' : '集數', value: epValue },
+        { icon: 'calendar_month', label: '開播', value: slide.premiereYear || slide.year || '近期' },
         {
             icon: slide.score ? 'star' : 'sell',
             label: slide.score ? '評分' : '分類',
@@ -196,12 +228,15 @@ function specIconLabel(slide) {
 const stageStyle = computed(() => ({
     '--card-w': `${geometry.value.cardW}px`,
     '--card-h': `${geometry.value.cardH}px`,
-    '--radius': `${geometry.value.radius}px`,
     '--perspective': `${geometry.value.perspective}px`,
-    '--ring-angle': `${ringAngle.value}deg`,
+}))
+
+const ringStyle = computed(() => ({
+    transform: `translateZ(${geometry.value.radius}px) rotateY(${ringAngle.value}deg)`,
 }))
 
 let resizeObserver = null
+let visObserver = null
 let autoTimer = null
 
 onMounted(() => {
@@ -215,11 +250,18 @@ onMounted(() => {
             })
             resizeObserver.observe(viewportEl.value)
         }
+        if ('IntersectionObserver' in window) {
+            visObserver = new IntersectionObserver(
+                (entries) => { isInView.value = entries.some((e) => e.isIntersecting) },
+                { threshold: 0 },
+            )
+            visObserver.observe(viewportEl.value)
+        }
     }
 
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         autoTimer = setInterval(() => {
-            if (!isPaused.value && !isDragging.value && ringCount.value > 1) {
+            if (isInView.value && !isPaused.value && !isDragging.value && ringCount.value > 1) {
                 stepBy(1)
             }
         }, 5500)
@@ -227,7 +269,9 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-    if (resizeObserver) resizeObserver.disconnect()
+    if (dragRaf) cancelAnimationFrame(dragRaf)
+    resizeObserver?.disconnect()
+    visObserver?.disconnect()
     if (autoTimer) clearInterval(autoTimer)
 })
 </script>
@@ -238,17 +282,6 @@ onBeforeUnmount(() => {
         @mouseenter="isPaused = true"
         @mouseleave="isPaused = false"
     >
-        <!-- Reusable G1 tangent-continuous concave-top rounded clipPath applied permanently to all panels (zero snap) -->
-        <svg class="pointer-events-none absolute h-0 w-0" aria-hidden="true">
-            <defs>
-                <clipPath :id="clipId" clipPathUnits="objectBoundingBox">
-                    <path
-                        d="M 0.037,0.008 Q 0.500,0.066 0.963,0.008 C 0.985,0.005 1,0.028 1,0.086 L 1,0.926 C 1,0.967 0.984,1 0.963,1 L 0.037,1 C 0.016,1 0,0.967 0,0.926 L 0,0.086 C 0,0.028 0.015,0.005 0.037,0.008 Z"
-                    />
-                </clipPath>
-            </defs>
-        </svg>
-
         <!-- Loading skeleton -->
         <div v-if="loading && !count" class="flex items-center justify-center gap-5 overflow-hidden px-4 py-12">
             <div class="hidden h-[20rem] w-[18rem] shrink-0 animate-pulse rounded-[1.75rem] bg-black/10 dark:bg-white/5 lg:block" />
@@ -256,7 +289,7 @@ onBeforeUnmount(() => {
             <div class="hidden h-[20rem] w-[18rem] shrink-0 animate-pulse rounded-[1.75rem] bg-black/10 dark:bg-white/5 lg:block" />
         </div>
 
-        <!-- True Inside-the-Cylinder 3D Curved Cinema Ring -->
+        <!-- Inside-the-Cylinder 3D Curved Cinema Ring -->
         <div
             v-else-if="ringPanels.length"
             ref="viewportEl"
@@ -268,7 +301,12 @@ onBeforeUnmount(() => {
             @pointerup="onPointerEnd"
             @pointercancel="onPointerEnd"
         >
-            <div class="cylinder-ring" :class="{ 'is-animated': !isDragging }">
+            <div
+                ref="ringEl"
+                class="cylinder-ring"
+                :class="{ 'is-animated': !isDragging }"
+                :style="ringStyle"
+            >
                 <article
                     v-for="panel in renderedPanels"
                     :key="panel.key"
@@ -278,10 +316,7 @@ onBeforeUnmount(() => {
                     :aria-hidden="(!panel.isCenter && panel.abs > stepDeg * 1.3) || undefined"
                     @click="onPanelClick(panel)"
                 >
-                    <div
-                        class="panel-surface relative h-full w-full overflow-hidden bg-gray-900"
-                        :style="{ clipPath: `url(#${clipId})` }"
-                    >
+                    <div class="panel-surface relative h-full w-full overflow-hidden rounded-[1.75rem] bg-gray-900 ring-1 ring-white/10">
                         <AppImage
                             :src="panel.slide.banner || panel.slide.image"
                             :alt="panel.slide.title"
@@ -297,6 +332,7 @@ onBeforeUnmount(() => {
                         />
 
                         <div
+                            v-if="!panel.hidden"
                             class="panel-meta-full absolute inset-x-0 bottom-0 z-10 flex flex-col gap-4 p-5 sm:p-7 md:flex-row md:items-end md:justify-between lg:p-8"
                             :class="{ 'is-visible': panel.isCenter }"
                         >
@@ -313,7 +349,7 @@ onBeforeUnmount(() => {
                                 <template v-for="(spec, sIdx) in specIconLabel(panel.slide)" :key="spec.label">
                                     <div v-if="sIdx > 0" class="hidden h-7 w-px bg-white/20 sm:block" aria-hidden="true" />
                                     <div class="flex items-center gap-2.5 text-white">
-                                        <span class="flex size-8 items-center justify-center rounded-full bg-white/15 backdrop-blur-md ring-1 ring-white/20 sm:size-9">
+                                        <span class="flex size-8 items-center justify-center rounded-full bg-black/45 ring-1 ring-white/20 sm:size-9">
                                             <span class="material-symbols-rounded text-base text-white sm:text-lg" aria-hidden="true">{{ spec.icon }}</span>
                                         </span>
                                         <div class="leading-tight">
@@ -326,6 +362,7 @@ onBeforeUnmount(() => {
                         </div>
 
                         <div
+                            v-if="!panel.hidden"
                             class="panel-meta-side absolute inset-x-0 bottom-0 z-10 p-5 text-left sm:p-7"
                             :class="{ 'is-visible': !panel.isCenter }"
                         >
@@ -364,9 +401,9 @@ onBeforeUnmount(() => {
     align-items: center;
     justify-content: center;
     width: 100%;
-    /* Generous vertical padding for 3D-flared outer wings, overflow hidden keeps cards strictly inside stage */
     padding-block: 3.25rem 2.75rem;
     overflow: hidden;
+    contain: layout style paint;
     perspective: var(--perspective, 950px);
     perspective-origin: 50% 78%;
     cursor: grab;
@@ -390,12 +427,10 @@ onBeforeUnmount(() => {
     height: var(--card-h);
     transform-style: preserve-3d;
     will-change: transform;
-    /* Shift cylinder center forward by +R so the front-most panel sits cleanly at z = 0 (crisp 1:1 scale) */
-    transform: translateZ(var(--radius)) rotateY(var(--ring-angle, 0deg));
 }
 
 .cylinder-ring.is-animated {
-    transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cylinder-panel {
@@ -404,7 +439,7 @@ onBeforeUnmount(() => {
     cursor: pointer;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
-    transition: opacity 420ms ease;
+    transition: opacity 380ms ease;
 }
 
 .cylinder-panel.is-rear {
@@ -436,8 +471,8 @@ onBeforeUnmount(() => {
     opacity: 0;
     pointer-events: none;
     transition:
-        opacity 320ms ease,
-        transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+        opacity 300ms ease,
+        transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .panel-meta-full {

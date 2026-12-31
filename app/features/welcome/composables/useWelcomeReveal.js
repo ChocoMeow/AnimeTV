@@ -7,20 +7,19 @@
 export function useWelcomeReveal(targetRef, options = {}) {
     const threshold = options.threshold ?? 0.14
     const rootMargin = options.rootMargin ?? '0px 0px -8% 0px'
+    const trackVisibility = options.trackVisibility ?? false
 
     const isArmed = ref(false)
     const isRevealed = ref(false)
+    const isVisible = ref(true)
     let observer = null
 
     onMounted(() => {
         if (!import.meta.client) return
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            isRevealed.value = true
-            return
-        }
-
         const el = targetRef.value
-        if (!el || !('IntersectionObserver' in window)) {
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+        if (reduced || !el || !('IntersectionObserver' in window)) {
             isRevealed.value = true
             return
         }
@@ -29,22 +28,29 @@ export function useWelcomeReveal(targetRef, options = {}) {
 
         // If already scrolled past or well inside the viewport on load, reveal on next frame
         const rect = el.getBoundingClientRect()
-        if (rect.top < window.innerHeight * 0.92 && rect.bottom > 0) {
+        const inView = rect.top < window.innerHeight * 0.92 && rect.bottom > 0
+        if (inView) {
             requestAnimationFrame(() => {
                 isRevealed.value = true
             })
-            return
+            if (!trackVisibility) return
+        } else if (trackVisibility) {
+            isVisible.value = false
         }
 
         observer = new IntersectionObserver(
             (entries) => {
-                if (entries.some((entry) => entry.isIntersecting)) {
+                const hit = entries.some((entry) => entry.isIntersecting)
+                if (trackVisibility) isVisible.value = hit
+                if (hit && !isRevealed.value) {
                     isRevealed.value = true
-                    observer?.disconnect()
-                    observer = null
+                    if (!trackVisibility) {
+                        observer?.disconnect()
+                        observer = null
+                    }
                 }
             },
-            { threshold, rootMargin },
+            { threshold: trackVisibility ? [0, threshold] : threshold, rootMargin },
         )
         observer.observe(el)
     })
@@ -61,5 +67,5 @@ export function useWelcomeReveal(targetRef, options = {}) {
         'reveal-in': isRevealed.value,
     }))
 
-    return { isArmed, isRevealed, revealClass }
+    return { isArmed, isRevealed, isVisible, revealClass }
 }

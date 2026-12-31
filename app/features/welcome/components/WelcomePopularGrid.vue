@@ -11,7 +11,7 @@ const emit = defineEmits(['select'])
 
 const sectionEl = useTemplateRef('sectionEl')
 const tabListEl = useTemplateRef('tabListEl')
-const { revealClass } = useWelcomeReveal(sectionEl, { threshold: 0.14 })
+const { isVisible, revealClass } = useWelcomeReveal(sectionEl, { threshold: 0.14, trackVisibility: true })
 
 const activeTabId = ref('')
 const activeTabIndex = computed(() => Math.max(0, props.tabs.findIndex((t) => t.id === activeTabId.value)))
@@ -109,7 +109,7 @@ const marqueeRows = computed(() => {
 
         <!-- 2-Row Opposite-Direction Continuous Marquee -->
         <Transition v-else name="grid-fade" mode="out-in">
-            <div :key="activeTab?.id" class="popular-marquee-stage mt-10 space-y-4 sm:mt-14 sm:space-y-6">
+            <div :key="activeTab?.id" class="popular-marquee-stage mt-10 space-y-4 sm:mt-14 sm:space-y-6" :class="{ 'is-offscreen': !isVisible }">
                 <div
                     v-for="row in marqueeRows"
                     :key="row.id"
@@ -169,7 +169,12 @@ const marqueeRows = computed(() => {
     --row-gap: 1rem;
     position: relative;
     overflow: hidden;
+    contain: layout style paint;
     padding-block: 0.5rem;
+}
+
+.popular-marquee-stage.is-offscreen .popular-marquee-track {
+    animation-play-state: paused;
 }
 
 @media (min-width: 64em) {
@@ -272,6 +277,7 @@ const marqueeRows = computed(() => {
 
 /* ── Scroll Reveal & Sliding Pill ── */
 .popular-heading {
+    clip-path: inset(0 0% 0 0);
     transition:
         clip-path 680ms cubic-bezier(0.22, 1, 0.36, 1),
         opacity 480ms ease;

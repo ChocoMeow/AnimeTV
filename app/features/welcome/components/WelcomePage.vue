@@ -39,18 +39,19 @@ const navItems = [
     { id: 'popular', label: '熱門動畫' },
 ]
 
-const stormDrops = '追番動畫觀看紀錄收藏離線下載好友播放新番搜尋劇場模式'.split('').map((ch, i) => ({
+const stormDrops = '追番動畫紀錄收藏下載好友播放新番搜尋劇場同步離線排程片單'.split('').slice(0, 14).map((ch, i) => ({
     key: `${ch}-${i}`,
     ch,
     style: {
-        left: `${(i * 17 + 3) % 94}%`,
-        animationDelay: `-${((i * 1.25) % 16).toFixed(2)}s`,
-        animationDuration: `${14 + (i % 5) * 2}s`,
-        fontSize: `${2.5 + (i % 4) * 0.6}rem`,
+        left: `${(i * 19 + 4) % 92}%`,
+        animationDelay: `-${((i * 1.65) % 16).toFixed(2)}s`,
+        animationDuration: `${15 + (i % 4) * 2.5}s`,
+        fontSize: `${2.5 + (i % 4) * 0.55}rem`,
     },
 }))
 
 const stormGlowEl = useTemplateRef('stormGlowEl')
+const hoverGlowEnabled = ref(false)
 const cursorGlowActive = ref(false)
 
 const activeNav = ref('hero')
@@ -66,8 +67,8 @@ const differentEl = useTemplateRef('differentEl')
 const tasteEl = useTemplateRef('tasteEl')
 const ctaEl = useTemplateRef('ctaEl')
 
-const differentReveal = useWelcomeReveal(differentEl, { threshold: 0.12 })
-const tasteReveal = useWelcomeReveal(tasteEl, { threshold: 0.14 })
+const differentReveal = useWelcomeReveal(differentEl, { threshold: 0.12, trackVisibility: true })
+const tasteReveal = useWelcomeReveal(tasteEl, { threshold: 0.14, trackVisibility: true })
 const ctaReveal = useWelcomeReveal(ctaEl, { threshold: 0.18 })
 
 function scrollToSection(id) {
@@ -134,6 +135,7 @@ onMounted(() => {
         !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     if (canHoverGlow) {
+        hoverGlowEnabled.value = true
         onGlowPointerMove = (e) => {
             pendingX = e.clientX
             pendingY = e.clientY
@@ -208,6 +210,7 @@ useHead({
         </div>
 
         <div
+            v-if="hoverGlowEnabled"
             ref="stormGlowEl"
             class="storm-field-glow pointer-events-none fixed inset-0 z-0 overflow-hidden"
             :class="{ 'is-active': cursorGlowActive }"
@@ -221,8 +224,8 @@ useHead({
             >{{ drop.ch }}</span>
         </div>
 
-        <!-- Section 1 Top Bar: Brand left · Floating Pill Nav center · Theme Orb + Login Pill right (Screenshot 1) -->
-        <header class="sticky top-0 z-40 w-full bg-[#FAFAF8]/85 backdrop-blur-xl transition-colors dark:bg-gray-950/85">
+        <!-- Section 1 Top Bar: Brand left · Floating Pill Nav center · Login Pill right -->
+        <header class="sticky top-0 z-40 w-full bg-[#FAFAF8]/90 backdrop-blur-md transition-colors dark:bg-gray-950/90">
             <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5 md:grid md:grid-cols-[1fr_auto_1fr]">
                 <!-- Brand -->
                 <NuxtLink :to="user ? '/' : '/welcome'" class="hero-nav-brand group inline-flex items-center justify-self-start">
@@ -373,6 +376,7 @@ useHead({
                     <WelcomeFeatureShowcase
                         :armed="differentReveal.isArmed.value"
                         :revealed="differentReveal.isRevealed.value"
+                        :active="differentReveal.isVisible.value"
                     />
                 </div>
             </section>
@@ -399,6 +403,7 @@ useHead({
                         :loading="pending"
                         :armed="tasteReveal.isArmed.value"
                         :revealed="tasteReveal.isRevealed.value"
+                        :active="tasteReveal.isVisible.value"
                         @select="openAnime"
                     />
                 </div>
@@ -426,7 +431,7 @@ useHead({
 
                     <!-- Desktop/Tablet sculpted concave-top rounded banner (G1 tangent-continuous corners, zero sharp cuts) -->
                     <svg
-                        class="pointer-events-none absolute inset-0 hidden h-full w-full text-gray-950 drop-shadow-[0_22px_48px_rgba(0,0,0,0.16)] dark:text-[#F4F4F5] dark:drop-shadow-[0_22px_48px_rgba(255,255,255,0.06)] sm:block"
+                        class="pointer-events-none absolute inset-0 hidden h-full w-full text-gray-950 dark:text-[#F4F4F5] sm:block"
                         viewBox="0 0 1200 360"
                         preserveAspectRatio="none"
                         aria-hidden="true"
@@ -494,13 +499,17 @@ useHead({
 
 <style scoped>
 /* ── Ambient Word-Rain Backdrop + Cursor Spotlight Glow ── */
+.storm-field,
+.storm-field-glow {
+    contain: strict;
+}
+
 .storm-char {
     position: absolute;
     top: -10%;
     font-family: 'ZCOOL KuHei', 'PingFang TC', 'Noto Sans TC', sans-serif;
     font-weight: 400;
     animation: char-fall linear infinite;
-    will-change: transform;
 }
 
 .storm-field-glow {
@@ -690,6 +699,7 @@ useHead({
 
 /* ── Shared Section Scroll Reveals (Sections 2 & 3) ── */
 .reveal-wipe {
+    clip-path: inset(0 0% 0 0);
     transition:
         clip-path 740ms cubic-bezier(0.22, 1, 0.36, 1),
         opacity 520ms ease,
@@ -722,6 +732,7 @@ useHead({
 
 .cta-line-1,
 .cta-line-2 {
+    clip-path: inset(0 0% 0 0);
     transition:
         clip-path 760ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
         opacity 520ms ease 140ms;

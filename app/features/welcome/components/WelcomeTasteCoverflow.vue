@@ -4,17 +4,27 @@ const props = defineProps({
     loading: { type: Boolean, default: false },
     revealed: { type: Boolean, default: true },
     armed: { type: Boolean, default: false },
+    active: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['select'])
 
 const isWaitingReveal = computed(() => props.armed && !props.revealed)
+const trackEl = useTemplateRef('trackEl')
 
 const activeIndex = ref(0)
 const isPaused = ref(false)
-const dragStartX = ref(null)
-const dragOffsetX = ref(0)
 const isDragging = ref(false)
+
+// Imperative drag state: axis-locked + rAF-batched so vertical Safari scroll and horizontal swipes never stutter
+let dragAxis = null // null | 'x' | 'y'
+let dragStartX = 0
+let dragStartY = 0
+let dragOffset = 0
+let lastX = 0
+let lastTime = 0
+let velocityPxPerMs = 0
+let dragRaf = 0
 let didDrag = false
 
 const count = computed(() => props.items.length)
@@ -99,50 +109,90 @@ function handleCardClick(card) {
 }
 
 function onPointerDown(event) {
+    if (count.value <= 1) return
     if (event.button !== 0 && event.pointerType === 'mouse') return
-    dragStartX.value = event.clientX
-    dragOffsetX.value = 0
-    isDragging.value = true
+    dragAxis = null
+    dragStartX = event.clientX
+    dragStartY = event.clientY
+    dragOffset = 0
+    lastX = event.clientX
+    lastTime = performance.now()
+    velocityPxPerMs = 0
     didDrag = false
 }
 
 function onPointerMove(event) {
-    if (!isDragging.value || dragStartX.value === null) return
-    const dx = event.clientX - dragStartX.value
-    // Dampen drag slightly so 3D fan feels tactile
-    dragOffsetX.value = Math.max(-120, Math.min(120, dx * 0.65))
-    if (Math.abs(dx) > 8) didDrag = true
+    if (dragStartX === 0 && dragStartY === 0 && !isDragging.value) return
+    const dx = event.clientX - dragStartX
+    const dy = event.clientY - dragStartY
+
+    if (!dragAxis) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
+        if (Math.abs(dy) > Math.abs(dx)) {
+            dragAxis = 'y'
+            return
+        }
+        dragAxis = 'x'
+        isDragging.value = true
+        didDrag = true
+        event.currentTarget?.setPointerCapture?.(event.pointerId)
+    }
+    if (dragAxis !== 'x') return
+
+    const now = performance.now()
+    const dt = Math.max(1, now - lastTime)
+    velocityPxPerMs = 0.7 * velocityPxPerMs + 0.3 * ((event.clientX - lastX) / dt)
+    lastX = event.clientX
+    lastTime = now
+
+    dragOffset = Math.max(-130, Math.min(130, dx * 0.65))
+    if (!dragRaf) {
+        dragRaf = requestAnimationFrame(() => {
+            dragRaf = 0
+            if (trackEl.value && isDragging.value) {
+                trackEl.value.style.transform = `translate3d(${dragOffset}px, 0, 0)`
+            }
+        })
+    }
 }
 
-function finishDrag() {
-    if (!isDragging.value) return
-    const dx = dragOffsetX.value
-    isDragging.value = false
-    dragStartX.value = null
-    dragOffsetX.value = 0
+function finishDrag(event) {
+    const wasHorizontal = dragAxis === 'x'
+    dragAxis = null
+    dragStartX = 0
+    dragStartY = 0
+    if (!wasHorizontal) return
 
-    if (Math.abs(dx) > 34) {
-        step(dx < 0 ? 1 : -1)
+    if (dragRaf) {
+        cancelAnimationFrame(dragRaf)
+        dragRaf = 0
+    }
+    const dx = dragOffset
+    const vx = velocityPxPerMs
+    dragOffset = 0
+    isDragging.value = false
+    event?.currentTarget?.releasePointerCapture?.(event.pointerId)
+    if (trackEl.value) trackEl.value.style.transform = ''
+
+    if (Math.abs(dx) > 34 || Math.abs(vx) > 0.35) {
+        step((dx !== 0 ? dx : vx) < 0 ? 1 : -1)
     }
     setTimeout(() => {
         didDrag = false
     }, 50)
 }
 
-const trackStyle = computed(() => ({
-    '--drag-x': `${dragOffsetX.value}px`,
-}))
-
 let autoTimer = null
 onMounted(() => {
     if (!import.meta.client) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     autoTimer = setInterval(() => {
-        if (!isPaused.value && !isDragging.value && count.value > 1) step(1)
+        if (props.active && !isPaused.value && !isDragging.value && count.value > 1) step(1)
     }, 6000)
 })
 
 onBeforeUnmount(() => {
+    if (dragRaf) cancelAnimationFrame(dragRaf)
     if (autoTimer) clearInterval(autoTimer)
 })
 </script>
@@ -167,12 +217,12 @@ onBeforeUnmount(() => {
         <!-- 5-Card 3D Perspective Sliding Coverflow Fan (blooms outward from center on reveal) -->
         <div v-else-if="cards.length" class="coverflow-stage relative mx-auto w-full overflow-x-clip">
             <div
+                ref="trackEl"
                 class="coverflow-track"
                 :class="{
                     'is-dragging': isDragging,
                     'is-collapsed': isWaitingReveal,
                 }"
-                :style="trackStyle"
             >
                 <button
                     v-for="card in cards"
@@ -213,7 +263,7 @@ onBeforeUnmount(() => {
                             </div>
                             <span
                                 v-if="card.item.score"
-                                class="inline-flex shrink-0 items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-xs font-bold tabular-nums text-white backdrop-blur-md ring-1 ring-white/15 sm:text-sm"
+                                class="inline-flex shrink-0 items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-bold tabular-nums text-white ring-1 ring-white/15 sm:text-sm"
                             >
                                 <span class="material-symbols-rounded text-sm text-yellow-400" aria-hidden="true">star</span>
                                 {{ card.item.score }}
@@ -258,6 +308,7 @@ onBeforeUnmount(() => {
 
 .coverflow-stage {
     padding-block: 1.75rem;
+    contain: layout style paint;
 }
 
 .coverflow-track {
@@ -267,6 +318,7 @@ onBeforeUnmount(() => {
     justify-content: center;
     height: clamp(21rem, 48vw, 29rem);
     perspective: 1300px;
+    will-change: transform;
 }
 
 .coverflow-card {
@@ -330,71 +382,73 @@ onBeforeUnmount(() => {
     transform: translateY(0);
 }
 
-/* 5-card symmetric 3D fan with live drag offset */
+/* 5-card symmetric 3D fan (drag offset applied to parent trackEl — zero CSS var cascade on cards) */
 .slot-0 {
     z-index: 30;
-    transform: translateX(var(--drag-x, 0px)) translateZ(0) rotateY(0deg) scale(1);
+    transform: translateZ(0) rotateY(0deg) scale(1);
     opacity: 1;
 }
 
 .slot-m1 {
     z-index: 20;
-    transform: translateX(calc(-86% + var(--drag-x, 0px))) translateZ(-90px) rotateY(22deg) scale(0.92);
+    transform: translateX(-86%) translateZ(-90px) rotateY(22deg) scale(0.92);
     opacity: 0.92;
 }
 
 .slot-1 {
     z-index: 20;
-    transform: translateX(calc(86% + var(--drag-x, 0px))) translateZ(-90px) rotateY(-22deg) scale(0.92);
+    transform: translateX(86%) translateZ(-90px) rotateY(-22deg) scale(0.92);
     opacity: 0.92;
 }
 
 .slot-m2 {
     z-index: 10;
-    transform: translateX(calc(-164% + var(--drag-x, 0px))) translateZ(-190px) rotateY(32deg) scale(0.84);
+    transform: translateX(-164%) translateZ(-190px) rotateY(32deg) scale(0.84);
     opacity: 0.72;
 }
 
 .slot-2 {
     z-index: 10;
-    transform: translateX(calc(164% + var(--drag-x, 0px))) translateZ(-190px) rotateY(-32deg) scale(0.84);
+    transform: translateX(164%) translateZ(-190px) rotateY(-32deg) scale(0.84);
     opacity: 0.72;
 }
 
 .slot-hidden-left {
     z-index: 0;
-    transform: translateX(calc(-230% + var(--drag-x, 0px))) translateZ(-280px) rotateY(38deg) scale(0.74);
+    transform: translateX(-230%) translateZ(-280px) rotateY(38deg) scale(0.74);
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
 }
 
 .slot-hidden-right {
     z-index: 0;
-    transform: translateX(calc(230% + var(--drag-x, 0px))) translateZ(-280px) rotateY(-38deg) scale(0.74);
+    transform: translateX(230%) translateZ(-280px) rotateY(-38deg) scale(0.74);
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
 }
 
 @media (min-width: 48em) {
     .slot-m1 {
-        transform: translateX(calc(-102% + var(--drag-x, 0px))) translateZ(-80px) rotateY(20deg) scale(0.93);
+        transform: translateX(-102%) translateZ(-80px) rotateY(20deg) scale(0.93);
     }
     .slot-1 {
-        transform: translateX(calc(102% + var(--drag-x, 0px))) translateZ(-80px) rotateY(-20deg) scale(0.93);
+        transform: translateX(102%) translateZ(-80px) rotateY(-20deg) scale(0.93);
     }
     .slot-m2 {
-        transform: translateX(calc(-194% + var(--drag-x, 0px))) translateZ(-170px) rotateY(30deg) scale(0.86);
+        transform: translateX(-194%) translateZ(-170px) rotateY(30deg) scale(0.86);
         opacity: 0.85;
     }
     .slot-2 {
-        transform: translateX(calc(194% + var(--drag-x, 0px))) translateZ(-170px) rotateY(-30deg) scale(0.86);
+        transform: translateX(194%) translateZ(-170px) rotateY(-30deg) scale(0.86);
         opacity: 0.85;
     }
     .slot-hidden-left {
-        transform: translateX(calc(-270% + var(--drag-x, 0px))) translateZ(-260px) rotateY(38deg) scale(0.76);
+        transform: translateX(-270%) translateZ(-260px) rotateY(38deg) scale(0.76);
     }
     .slot-hidden-right {
-        transform: translateX(calc(270% + var(--drag-x, 0px))) translateZ(-260px) rotateY(-38deg) scale(0.76);
+        transform: translateX(270%) translateZ(-260px) rotateY(-38deg) scale(0.76);
     }
 }
 

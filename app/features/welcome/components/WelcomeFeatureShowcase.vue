@@ -4,13 +4,14 @@ import { WELCOME_FEATURES as features } from '~/features/welcome/data/features'
 const props = defineProps({
     armed: { type: Boolean, default: false },
     revealed: { type: Boolean, default: true },
+    active: { type: Boolean, default: true },
 })
 
 const isWaitingReveal = computed(() => props.armed && !props.revealed)
 </script>
 
 <template>
-    <div class="feature-showcase" :class="{ 'is-waiting': isWaitingReveal, 'is-revealed': revealed }">
+    <div class="feature-showcase" :class="{ 'is-waiting': isWaitingReveal, 'is-revealed': revealed, 'is-offscreen': !active }">
         <article
             v-for="feat in features"
             :key="feat.id"
