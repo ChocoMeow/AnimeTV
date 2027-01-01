@@ -1,5 +1,5 @@
 <script setup>
-import { resolveSafeTimeZone } from '#shared/utils/recap'
+import { RECAP_WINDOW_LABEL, resolveSafeTimeZone } from '#shared/utils/recap'
 import { unlockRecapAudio } from '../utils/recapSoundtrack'
 import RecapStoryPlayer from './RecapStoryPlayer.vue'
 
@@ -56,17 +56,17 @@ useHead(() => ({
             </div>
         </div>
 
-        <!-- Locked (outside Dec 16–31) or Empty Year -->
+        <!-- Locked (outside Dec 16–Jan 15) or Empty Year -->
         <div v-else-if="!recap.available || recap.empty" class="flex min-h-[100dvh] items-center justify-center px-6">
             <div class="w-full max-w-md rounded-2xl bg-[#F4EFE6] p-7 text-[#111] shadow-2xl">
                 <div class="flex items-center justify-between border-b border-black/15 pb-3 text-[0.6875rem] font-bold tracking-[0.16em] uppercase text-[#635C56] tabular-nums">
                     <span>ANIMETV · {{ recap.year || recap.window?.year }}</span>
-                    <span>{{ recap.available ? 'NO RECORDS' : '12.16 — 12.31' }}</span>
+                    <span>{{ recap.available ? 'NO RECORDS' : RECAP_WINDOW_LABEL }}</span>
                 </div>
 
                 <template v-if="!recap.available">
                     <h1 class="mt-5 text-2xl font-black tracking-tight">{{ recap.window?.year }} 年度回顧尚未開放</h1>
-                    <p class="mt-2 text-sm leading-relaxed text-[#524C46]">年度回顧僅於每年最後半個月（12 月 16 日至 12 月 31 日）開放查看。</p>
+                    <p class="mt-2 text-sm leading-relaxed text-[#524C46]">年度回顧於每年 12 月 16 日至隔年 1 月 15 日開放查看。</p>
                     <div v-if="recap.window?.daysUntilOpen > 0" class="mt-6 flex items-baseline justify-between border-y border-black/12 py-4 tabular-nums">
                         <span class="text-xs font-semibold text-[#635C56]">距離開放</span>
                         <span class="text-3xl font-black">{{ recap.window.daysUntilOpen }} <span class="text-sm font-bold">天</span></span>
@@ -81,8 +81,8 @@ useHead(() => ({
                 </template>
 
                 <template v-else>
-                    <h1 class="mt-5 text-2xl font-black tracking-tight">{{ recap.user?.displayName }}，今年還沒有觀看紀錄</h1>
-                    <p class="mt-2 text-sm leading-relaxed text-[#524C46]">{{ recap.year }} 年尚未累積到播放紀錄，開始追番後明年的年度回顧就會幫你完整記錄。</p>
+                    <h1 class="mt-5 text-2xl font-black tracking-tight">{{ recap.user?.displayName }}，{{ recap.year }} 年還沒有觀看紀錄</h1>
+                    <p class="mt-2 text-sm leading-relaxed text-[#524C46]">{{ recap.year }} 年尚未累積到播放紀錄，開始追番後下次年度回顧就會幫你完整記錄。</p>
                     <p v-if="recap.overview?.favoritesTotalCount > 0" class="mt-3 text-xs font-semibold text-[#635C56]">目前收藏清單中有 {{ recap.overview.favoritesTotalCount }} 部待看作品。</p>
                     <div class="mt-6 flex justify-end gap-2">
                         <button type="button" class="inline-flex h-10 items-center rounded-full border border-black/15 px-4 text-sm font-semibold transition hover:bg-black/5" @click="exitRecap">返回</button>

@@ -2,7 +2,7 @@ import { getRecapWindowStatus, resolveSafeTimeZone } from '#shared/utils/recap'
 
 const DISMISS_PREFIX = 'animetv:recap-banner-dismissed:'
 
-/** Client-safe reactive check for the Year Recap availability window (Dec 16–31). */
+/** Client-safe reactive check for the Year Recap availability window (Dec 16–Jan 15). */
 export function useRecapAvailability() {
     const ready = useState('recap-window-ready', () => false)
     const status = useState('recap-window-status', () => ({

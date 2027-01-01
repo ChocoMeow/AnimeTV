@@ -1,11 +1,13 @@
 /**
- * Shared Year Recap helpers: Dec 16–31 availability window, print color themes,
+ * Shared Year Recap helpers: Dec 16–Jan 15 availability window, print color themes,
  * and watch-time formatting (usable on server & client).
  */
 
 export const RECAP_START_MONTH = 12
 export const RECAP_START_DAY = 16
-export const RECAP_END_DAY = 31
+export const RECAP_END_MONTH = 1
+export const RECAP_END_DAY = 15
+export const RECAP_WINDOW_LABEL = `${String(RECAP_START_MONTH).padStart(2, '0')}.${String(RECAP_START_DAY).padStart(2, '0')} — ${String(RECAP_END_MONTH).padStart(2, '0')}.${String(RECAP_END_DAY).padStart(2, '0')}`
 
 export function resolveSafeTimeZone(rawTz) {
     for (const tz of [rawTz, Intl.DateTimeFormat().resolvedOptions().timeZone]) {
@@ -18,7 +20,7 @@ export function resolveSafeTimeZone(rawTz) {
     return 'UTC'
 }
 
-/** Year Recap is available only during December 16–31 in the viewer's timezone. */
+/** Year Recap is available from December 16 through January 15 (for the year ending Dec 31) in the viewer's timezone. */
 export function getRecapWindowStatus(now = new Date(), rawTimeZone) {
     const timeZone = resolveSafeTimeZone(rawTimeZone)
     const parts = Object.fromEntries(
@@ -27,15 +29,21 @@ export function getRecapWindowStatus(now = new Date(), rawTimeZone) {
             .filter((p) => p.type !== 'literal')
             .map((p) => [p.type, Number.parseInt(p.value, 10)]),
     )
-    const year = parts.year || now.getUTCFullYear()
+    const calYear = parts.year || now.getUTCFullYear()
     const month = parts.month || now.getUTCMonth() + 1
     const day = parts.day || now.getUTCDate()
 
-    const available = month === RECAP_START_MONTH && day >= RECAP_START_DAY && day <= RECAP_END_DAY
-    const daysRemaining = available ? RECAP_END_DAY - day + 1 : 0
-    const daysUntilOpen = available
-        ? 0
-        : Math.max(1, Math.round((Date.UTC(year, RECAP_START_MONTH - 1, RECAP_START_DAY) - Date.UTC(year, month - 1, day)) / 86_400_000))
+    const inDecWindow = month === RECAP_START_MONTH && day >= RECAP_START_DAY
+    const inJanWindow = month === RECAP_END_MONTH && day <= RECAP_END_DAY
+    const available = inDecWindow || inJanWindow
+    const year = inJanWindow ? calYear - 1 : calYear
+
+    const todayUtc = Date.UTC(calYear, month - 1, day)
+    const closeUtc = Date.UTC(year + 1, RECAP_END_MONTH - 1, RECAP_END_DAY)
+    const openUtc = Date.UTC(calYear, RECAP_START_MONTH - 1, RECAP_START_DAY)
+
+    const daysRemaining = available ? Math.max(1, Math.round((closeUtc - todayUtc) / 86_400_000) + 1) : 0
+    const daysUntilOpen = available ? 0 : Math.max(1, Math.round((openUtc - todayUtc) / 86_400_000))
 
     return {
         available,

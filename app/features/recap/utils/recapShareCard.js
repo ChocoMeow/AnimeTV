@@ -1,4 +1,4 @@
-import { formatRecapWatchTime } from '#shared/utils/recap'
+import { RECAP_WINDOW_LABEL, formatRecapWatchTime } from '#shared/utils/recap'
 
 const FONT = "'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', ui-sans-serif, system-ui, sans-serif"
 
@@ -172,7 +172,7 @@ export async function renderRecapPosterBlob(recap, { finish = 'paper', format = 
         ctx.fillRect(bxCur, barY, w * 3, isStory ? 52 : 42)
         bxCur += w * 3 + 5
     }
-    textRight('12.16 — 12.31  ·  ANIMETV', barY + (isStory ? 34 : 28), c.muted, `700 22px ${FONT}`)
+    textRight(`${RECAP_WINDOW_LABEL}  ·  ANIMETV`, barY + (isStory ? 34 : 28), c.muted, `700 22px ${FONT}`)
 
     return new Promise((resolve, reject) =>
         canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Failed to export poster'))), 'image/png', 0.96),

@@ -49,7 +49,7 @@ const countdownText = computed(() => (daysRemaining.value <= 1 ? '最後一天' 
                             </span>
                         </div>
                         <p class="mt-0.5 truncate text-xs text-white/70 sm:text-sm">
-                            戴上耳機，看看今年最常陪你的作品 ♪
+                            戴上耳機，看看 {{ recapYear }} 年最常陪你的作品 ♪
                         </p>
                     </div>
 
