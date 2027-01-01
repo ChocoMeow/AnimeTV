@@ -3,6 +3,7 @@ const MD = 768 // Tailwind `md`
 const isNarrow = ref(false) // width < md — layout, drawer ↔ dialog
 const isMobile = ref(false) // narrow OR touch — PWA chrome, pull-to-refresh
 const isStandalone = ref(false) // installed / display-mode standalone|minimal-ui
+const canHover = ref(false) // fine pointer with real hover
 let listening = false
 
 function readStandalone() {
@@ -20,6 +21,7 @@ function sync() {
     isNarrow.value = narrow
     isMobile.value = narrow || 'ontouchstart' in window
     isStandalone.value = readStandalone()
+    canHover.value = window.matchMedia('(hover: hover) and (pointer: fine)').matches
 }
 
 /** Mobile + installed PWA (same gate as bottom nav). */
@@ -29,16 +31,16 @@ export function useMobile() {
     if (import.meta.client && !listening) {
         sync()
         window.addEventListener('resize', sync)
-        const mqStandalone = window.matchMedia('(display-mode: standalone)')
-        const mqMinimal = window.matchMedia('(display-mode: minimal-ui)')
-        mqStandalone.addEventListener('change', sync)
-        mqMinimal.addEventListener('change', sync)
+        for (const q of ['(display-mode: standalone)', '(display-mode: minimal-ui)', '(hover: hover) and (pointer: fine)']) {
+            window.matchMedia(q).addEventListener('change', sync)
+        }
         listening = true
     }
     return {
         isNarrow: readonly(isNarrow),
         isMobile: readonly(isMobile),
         isStandalone: readonly(isStandalone),
+        canHover: readonly(canHover),
         isMobilePwa,
     }
 }

@@ -6,12 +6,12 @@ const {
     sideSpotlight,
     weekRail,
     dailyFeed,
+    dayRailList,
     dayPill,
     featurePhoto,
     padIndex,
     handleTiltMove,
     resetTilt,
-    dayIsActive,
     focusDay,
     skipDailySection,
     hoveredAnime,
@@ -104,17 +104,18 @@ const {
             </div>
             <div class="daily-layout">
                 <nav class="day-rail" aria-label="星期">
-                    <div class="day-rail-list">
+                    <div ref="dayRailList" class="day-rail-list">
                         <div ref="dayPill" class="day-rail-pill" aria-hidden="true" />
                         <button
-                            v-for="day in weekRail"
+                            v-for="(day, index) in weekRail"
                             :key="day.code"
                             type="button"
                             class="day-rail-btn"
-                            :class="{ 'is-active': dayIsActive(day.code) }"
-                            :aria-pressed="dayIsActive(day.code)"
+                            :class="{ 'is-active': index === 0 }"
+                            :aria-pressed="index === 0"
                             :aria-label="day.zh"
                             :disabled="loading"
+                            data-day-btn
                             @click="focusDay(day.code)"
                         >
                             <span>{{ day.label }}</span>
@@ -382,6 +383,7 @@ const {
 
 .day-rail-list {
     @apply relative flex w-[var(--day-step)] flex-col items-stretch gap-[var(--day-gap)];
+    contain: layout style;
 }
 
 .day-rail-pill {

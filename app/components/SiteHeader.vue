@@ -79,12 +79,9 @@ function onScroll() {
     }
     const y = window.scrollY
     const delta = y - lastScrollY
-    const viewportHeight = window.visualViewport?.height || window.innerHeight
-    const docHeight = document.documentElement.scrollHeight
-    const nearBottom = y + viewportHeight >= docHeight - 2
-
     if (Math.abs(delta) < 4) return
 
+    const nearBottom = y > 12 && y + (window.visualViewport?.height || window.innerHeight) >= document.documentElement.scrollHeight - 2
     if (y <= 12 || nearBottom) {
         headerHiddenMobile.value = false
         lastScrollY = y

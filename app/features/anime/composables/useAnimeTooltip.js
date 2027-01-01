@@ -27,7 +27,7 @@ async function enrichWithAnilist(details) {
 }
 
 export function useAnimeTooltip() {
-    const { isNarrow, isMobilePwa } = useMobile()
+    const { isNarrow, isMobilePwa, canHover } = useMobile()
 
     const hoveredAnime = ref(null)
     const animeDetails = ref(null)
@@ -86,12 +86,25 @@ export function useAnimeTooltip() {
     }
 
     function updatePositionFromAnchor() {
-        if (!anchorElement.value?.getBoundingClientRect || !hoveredAnime.value) return
+        if (!anchorElement.value?.getBoundingClientRect || !hoveredAnime.value || isMobilePwa.value) return
         tooltipPosition.value = calculatePositionFromRect(
             anchorElement.value.getBoundingClientRect(),
             lastPreferredPlacement,
             true,
         )
+    }
+
+    let positionListenersBound = false
+    function bindPositionListeners(on) {
+        if (typeof window === 'undefined' || positionListenersBound === on) return
+        positionListenersBound = on
+        if (on) {
+            window.addEventListener('scroll', updatePositionFromAnchor, { capture: true, passive: true })
+            window.addEventListener('resize', updatePositionFromAnchor, { passive: true })
+        } else {
+            window.removeEventListener('scroll', updatePositionFromAnchor, true)
+            window.removeEventListener('resize', updatePositionFromAnchor)
+        }
     }
 
     function clearTimers() {
@@ -102,8 +115,8 @@ export function useAnimeTooltip() {
     }
 
     async function handleMouseEnter(item, eventOrEl, options = {}) {
-        // PWA mobile: long-press drawer only. Desktop: hover float only.
-        if (options.fromLongPress ? !isMobilePwa.value : isNarrow.value) return
+        // PWA mobile: long-press drawer only. Desktop: hover float only (block synthetic touch mouseenter).
+        if (options.fromLongPress ? !isMobilePwa.value : (isNarrow.value || (eventOrEl?.type === 'mouseenter' && !canHover.value))) return
 
         const anchorEl = resolveAnchorEl(eventOrEl)
         if (!anchorEl?.getBoundingClientRect) return
@@ -119,11 +132,14 @@ export function useAnimeTooltip() {
         const previousRefId = hoveredAnime.value
         hoveredAnime.value = refId
         anchorElement.value = anchorEl
-        tooltipPosition.value = calculatePositionFromRect(
-            anchorEl.getBoundingClientRect(),
-            preferredPlacement,
-            forcePreferred,
-        )
+        if (!isMobilePwa.value) {
+            tooltipPosition.value = calculatePositionFromRect(
+                anchorEl.getBoundingClientRect(),
+                preferredPlacement,
+                forcePreferred,
+            )
+            bindPositionListeners(true)
+        }
         tooltipError.value = null
 
         const cached = animeCache.value.get(refId)
@@ -180,6 +196,7 @@ export function useAnimeTooltip() {
         anchorElement.value = null
         tooltipHovered.value = false
         lastPreferredPlacement = null
+        bindPositionListeners(false)
     }
 
     function handleMouseLeave() {
@@ -217,18 +234,11 @@ export function useAnimeTooltip() {
 
     function cleanup() {
         clearTimers()
+        bindPositionListeners(false)
         fetchGeneration += 1
     }
 
-    onMounted(() => {
-        window.addEventListener('scroll', updatePositionFromAnchor, true)
-        window.addEventListener('resize', updatePositionFromAnchor)
-    })
-    onUnmounted(() => {
-        window.removeEventListener('scroll', updatePositionFromAnchor, true)
-        window.removeEventListener('resize', updatePositionFromAnchor)
-        cleanup()
-    })
+    onUnmounted(cleanup)
 
     return {
         hoveredAnime,

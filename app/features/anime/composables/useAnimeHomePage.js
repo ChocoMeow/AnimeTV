@@ -4,6 +4,7 @@
  */
 export function useAnimeHomePage() {
     const appConfig = useAppConfig()
+    const { canHover } = useMobile()
 
     function shapeHomeAnime(response = {}) {
         const byDay = response?.byDay ?? {}
@@ -57,13 +58,18 @@ export function useAnimeHomePage() {
     const todayCode = new Date().getDay() || 7 // Sunday = 7; Monday = 1.
 
     const dailyFeed = ref(null)
+    const dayRailList = ref(null)
     const dayPill = ref(null)
     const featurePhoto = ref(null)
-    const pillFrom = ref(0)
-    const pillTo = ref(0)
+
+    let pillFrom = 0
+    let pillTo = 0
+    let dayNodes = []
+    let reducedMotion = false
 
     let isFocusingDay = false
     let focusCode = ""
+    let focusTimer = 0
     let pillFrame = 0
     let pillFollow = 0
     let pillShown = 0
@@ -84,9 +90,17 @@ export function useAnimeHomePage() {
     })
 
     const padIndex = (index) => String(index).padStart(2, "0")
-    const prefersReducedMotion = () => import.meta.client && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+    function applyActiveDays(from, to) {
+        dayRailList.value?.querySelectorAll("[data-day-btn]").forEach((btn, i) => {
+            const active = i >= from && i <= to
+            btn.classList.toggle("is-active", active)
+            btn.setAttribute("aria-pressed", String(active))
+        })
+    }
 
     function handleTiltMove(event) {
+        if (!canHover.value) return
         const photo = featurePhoto.value
         if (!photo) return
 
@@ -121,41 +135,37 @@ export function useAnimeHomePage() {
 
         if (pill) {
             const easing = "0.32s cubic-bezier(0.22, 1, 0.36, 1)"
-            pill.style.transition = animate && !prefersReducedMotion() ? `transform ${easing}, height ${easing}` : "none"
-            pill.style.transform = `translateY(calc(${current + settle} * (var(--day-step) + var(--day-gap))))`
+            pill.style.transition = animate && !reducedMotion ? `transform ${easing}, height ${easing}` : "none"
+            pill.style.transform = `translate3d(0, calc(${current + settle} * (var(--day-step) + var(--day-gap))), 0)`
             pill.style.height = `calc(var(--day-step) + ${stretch} * (var(--day-step) + var(--day-gap)))`
         }
 
-        // Switch the active text color only after the pill moves behind it.
+        // Toggle active buttons directly to avoid re-rendering the entire home page while scrolling.
         const reach = 0.4
         const from = settle <= reach ? current : Math.min(max, current + 1)
         const to = settle + stretch >= 1 - reach ? Math.min(max, current + 1) : current
 
-        if (from !== pillFrom.value || to !== pillTo.value) {
-            pillFrom.value = from
-            pillTo.value = to
+        if (from !== pillFrom || to !== pillTo) {
+            pillFrom = from
+            pillTo = to
+            applyActiveDays(from, to)
         }
     }
 
-    function dayIsActive(code) {
-        const index = weekRail.value.findIndex((day) => day.code === code)
-        return index >= pillFrom.value && index <= pillTo.value
-    }
-
     function scrollIndex() {
-        const days = dailyFeed.value?.querySelectorAll("[data-day]")
-        if (!days?.length) return null
+        if (!dayNodes.length) dayNodes = Array.from(dailyFeed.value?.querySelectorAll("[data-day]") ?? [])
+        if (!dayNodes.length) return null
 
         const line = 96
-        for (let index = 0; index < days.length; index++) {
-            const rect = days[index].getBoundingClientRect()
+        for (let index = 0; index < dayNodes.length; index++) {
+            const rect = dayNodes[index].getBoundingClientRect()
             if (line <= rect.top) return index
             if (line < rect.bottom) {
                 return index + Math.min(1, (line - rect.top) / (rect.height || 1))
             }
         }
 
-        return days.length - 1
+        return dayNodes.length - 1
     }
 
     function followPill(now) {
@@ -163,7 +173,7 @@ export function useAnimeHomePage() {
 
         const delta = pillLast ? Math.min(32, now - pillLast) : 16
         pillLast = now
-        const amount = prefersReducedMotion() ? 1 : 1 - Math.exp(-delta / 110)
+        const amount = reducedMotion ? 1 : 1 - Math.exp(-delta / 110)
         pillShown += (pillTarget - pillShown) * amount
 
         if (Math.abs(pillTarget - pillShown) < 0.0008) {
@@ -189,6 +199,7 @@ export function useAnimeHomePage() {
         if (index === null) return
 
         pillTarget = index
+        if (Math.abs(pillTarget - pillShown) < 0.0008) return
         if (!pillFollow) pillFollow = requestAnimationFrame(followPill)
     }
 
@@ -201,17 +212,17 @@ export function useAnimeHomePage() {
         if (!isFocusingDay) return
 
         isFocusingDay = false
-        window.removeEventListener("scrollend", onFocusScrollEnd)
+        clearTimeout(focusTimer)
+        window.removeEventListener("scrollend", finishFocus)
         trackPill()
-    }
-
-    function onFocusScrollEnd() {
-        if (dayAtAnchor(focusCode)) finishFocus()
     }
 
     function onPageScroll() {
         if (isFocusingDay) {
-            if (dayAtAnchor(focusCode)) finishFocus()
+            if (dayAtAnchor(focusCode)) return finishFocus()
+            // Fallback for Safari < 26.2 (e.g. iOS 16) where `scrollend` is unsupported
+            clearTimeout(focusTimer)
+            focusTimer = setTimeout(finishFocus, 150)
             return
         }
         if (pillFrame) return
@@ -233,14 +244,15 @@ export function useAnimeHomePage() {
         cancelAnimationFrame(pillFrame)
         pillFrame = 0
         stopFollow()
+        clearTimeout(focusTimer)
         pillShown = pillTarget = index
         placePill(index, true)
 
         const day = document.getElementById(`daily-day-${code}`)
         if (!day) return finishFocus()
 
-        window.removeEventListener("scrollend", onFocusScrollEnd)
-        window.addEventListener("scrollend", onFocusScrollEnd)
+        window.addEventListener("scrollend", finishFocus, { once: true })
+        focusTimer = setTimeout(finishFocus, 700)
         day.scrollIntoView({ behavior: "smooth", block: "start" })
     }
 
@@ -248,17 +260,23 @@ export function useAnimeHomePage() {
         document.getElementById("home-themes")?.scrollIntoView({ behavior: "smooth", block: "start" })
     }
 
-    watch(dailyFeed, (feed) => {
-        if (feed) nextTick(trackPill)
+    watch([dailyFeed, weekRail], () => {
+        nextTick(() => {
+            dayNodes = Array.from(dailyFeed.value?.querySelectorAll("[data-day]") ?? [])
+            applyActiveDays(pillFrom, pillTo)
+            trackPill()
+        })
     })
 
     onMounted(() => {
+        reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
         window.addEventListener("scroll", onPageScroll, { passive: true })
     })
 
     onUnmounted(() => {
         window.removeEventListener("scroll", onPageScroll)
-        window.removeEventListener("scrollend", onFocusScrollEnd)
+        window.removeEventListener("scrollend", finishFocus)
+        clearTimeout(focusTimer)
         cancelAnimationFrame(pillFrame)
         cancelAnimationFrame(pillFollow)
         cancelAnimationFrame(tiltFrame)
@@ -272,12 +290,12 @@ export function useAnimeHomePage() {
         sideSpotlight,
         weekRail,
         dailyFeed,
+        dayRailList,
         dayPill,
         featurePhoto,
         padIndex,
         handleTiltMove,
         resetTilt,
-        dayIsActive,
         focusDay,
         skipDailySection,
         hoveredAnime,

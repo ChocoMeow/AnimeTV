@@ -24,8 +24,20 @@ let startX = 0
 let startY = 0
 let tracking = false
 let pulling = false
+let touchMoveBound = false
 let mqStandalone
 let mqMinimal
+
+function bindTouchMove(on) {
+    if (typeof window === 'undefined' || touchMoveBound === on) return
+    touchMoveBound = on
+    window[on ? 'addEventListener' : 'removeEventListener']('touchmove', onTouchMove, on ? { passive: false } : undefined)
+}
+
+function stopTracking() {
+    tracking = false
+    bindTouchMove(false)
+}
 
 const visible = computed(() => enabled.value && (state.value !== 'idle' || pull.value > 0 || snapping.value))
 const progress = computed(() => Math.min(1, pull.value / THRESHOLD))
@@ -47,7 +59,10 @@ function updateEnabled() {
     const next = isMobile.value && isStandaloneDisplay() && activeCount.value === 0
     enabled.value = next
     document.documentElement.classList.toggle('ptr-enabled', next)
-    if (!next && state.value !== 'idle') resetPull()
+    if (!next) {
+        bindTouchMove(false)
+        if (state.value !== 'idle') resetPull()
+    }
 }
 
 function getScrollY() {
@@ -93,9 +108,8 @@ function shouldIgnore(target) {
 function onTouchStart(event) {
     if (!enabled.value || event.touches.length !== 1) return
     if (shouldIgnore(event.target) || getScrollY() > 1 || hasNestedScrollNotAtTop(event.target)) {
-        tracking = false
         pulling = false
-        return
+        return stopTracking()
     }
     const touch = event.touches[0]
     startX = touch.clientX
@@ -103,6 +117,7 @@ function onTouchStart(event) {
     tracking = true
     pulling = false
     snapping.value = false
+    bindTouchMove(true)
 }
 
 function onTouchMove(event) {
@@ -117,15 +132,9 @@ function onTouchMove(event) {
     const dy = touch.clientY - startY
 
     if (!pulling) {
-        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
-            tracking = false
-            return
-        }
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) return stopTracking()
         if (dy < 8) return
-        if (shouldIgnore(event.target) || getScrollY() > 1 || hasNestedScrollNotAtTop(event.target)) {
-            tracking = false
-            return
-        }
+        if (shouldIgnore(event.target) || getScrollY() > 1 || hasNestedScrollNotAtTop(event.target)) return stopTracking()
         pulling = true
         state.value = 'pulling'
     }
@@ -146,14 +155,15 @@ function resetPull() {
     snapping.value = true
     pull.value = 0
     state.value = 'idle'
-    tracking = false
     pulling = false
+    stopTracking()
     snapTimer = window.setTimeout(() => {
         snapping.value = false
     }, 220)
 }
 
 function onTouchEnd() {
+    bindTouchMove(false)
     if (!tracking) return
     tracking = false
 
@@ -181,6 +191,7 @@ function onTouchEnd() {
 }
 
 function onTouchCancel() {
+    bindTouchMove(false)
     if (state.value === 'refreshing') return
     if (tracking || pulling) resetPull()
 }
@@ -194,7 +205,6 @@ onMounted(() => {
     mqMinimal.addEventListener('change', updateEnabled)
     window.addEventListener('resize', updateEnabled)
     window.addEventListener('touchstart', onTouchStart, { passive: true })
-    window.addEventListener('touchmove', onTouchMove, { passive: false })
     window.addEventListener('touchend', onTouchEnd, { passive: true })
     window.addEventListener('touchcancel', onTouchCancel, { passive: true })
 })
@@ -206,7 +216,7 @@ onUnmounted(() => {
     mqMinimal?.removeEventListener('change', updateEnabled)
     window.removeEventListener('resize', updateEnabled)
     window.removeEventListener('touchstart', onTouchStart)
-    window.removeEventListener('touchmove', onTouchMove)
+    bindTouchMove(false)
     window.removeEventListener('touchend', onTouchEnd)
     window.removeEventListener('touchcancel', onTouchCancel)
     document.documentElement.classList.remove('ptr-enabled')

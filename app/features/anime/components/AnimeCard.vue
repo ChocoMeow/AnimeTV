@@ -100,7 +100,7 @@ const press = computed(() => pressBind(props.anime))
 <style scoped>
 .anime-card-item {
     @apply block bg-black/[0.02] dark:bg-white/5 rounded-xl overflow-hidden
-           cursor-pointer transition-all duration-300
+           cursor-pointer transition-shadow duration-300
            ring-1 ring-black/5 dark:ring-white/10
            hover:ring-black/10 dark:hover:ring-white/20
            hover:shadow-xl hover:shadow-black/10 dark:hover:shadow-black/60;
