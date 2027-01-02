@@ -27,7 +27,7 @@ function tocLinkClass(id, mobile = false) {
 }
 
 function syncActiveSection() {
-    const offset = window.innerWidth >= 1024 ? 120 : window.innerWidth >= 640 ? 156 : 144
+    const offset = window.innerWidth >= 1024 ? 120 : window.innerWidth >= 640 ? 172 : 160
     let current = props.sections[0]?.id || ''
     for (const section of props.sections) {
         const el = document.getElementById(section.id)
@@ -118,7 +118,7 @@ onBeforeUnmount(() => {
             </div>
         </nav>
 
-        <div class="mx-auto grid max-w-6xl gap-8 px-4 pb-16 sm:px-6 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-12 lg:pb-24">
+        <div class="mx-auto grid max-w-6xl gap-8 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-12 lg:pb-24 lg:pt-0">
             <aside class="hidden lg:sticky lg:top-28 lg:block lg:self-start">
                 <nav aria-label="本頁目錄">
                     <p class="text-xs font-bold uppercase tracking-[0.18em] text-gray-400 dark:text-gray-500">本頁目錄</p>
@@ -187,7 +187,7 @@ onBeforeUnmount(() => {
 }
 
 .legal-article :deep(section) {
-    scroll-margin-top: 9rem;
+    scroll-margin-top: 10rem;
     border-top: 1px solid rgb(0 0 0 / 0.08);
     padding: 1.75rem 0;
 }
@@ -272,7 +272,7 @@ onBeforeUnmount(() => {
 
 @media (min-width: 640px) {
     .legal-article :deep(section) {
-        scroll-margin-top: 9.75rem;
+        scroll-margin-top: 10.75rem;
     }
 
     .legal-article :deep(h2) {
