@@ -6,9 +6,13 @@ import { formatViews, formatYearMonth } from '#shared/utils/format'
 
 const WIDTH = 1200
 const HEIGHT = 630
+const IDLE_UNLOAD_MS = 60 * 1000
 
-let assetsPromise
 let wasmReady
+let assetsPromise
+let idleTimer
+let activeRenders = 0
+let renderChain = Promise.resolve()
 
 function asset(key) {
     return useStorage('assets:server').getItemRaw(key)
@@ -18,16 +22,33 @@ function asset(key) {
         })
 }
 
-async function loadAssets() {
+function ensureWasm() {
+    if (!wasmReady) {
+        wasmReady = asset('og/resvg.wasm')
+            .then((wasm) => initWasm(wasm))
+            .catch((err) => { wasmReady = null; throw err })
+    }
+    return wasmReady
+}
+
+function loadAssets() {
+    clearTimeout(idleTimer)
     if (!assetsPromise) {
         assetsPromise = Promise.all([
             asset('fonts/NotoSansTC-Regular.otf'),
             asset('fonts/NotoSansTC-Bold.otf'),
             readFile(join(process.cwd(), 'public/icons/logo.svg')),
-            asset('og/resvg.wasm'),
-        ]).then(([regular, bold, logo, wasm]) => ({ regular, bold, logo, wasm }))
+        ])
+            .then(([regular, bold, logo]) => ({ regular, bold, logoUri: dataUri(logo, 'image/svg+xml') }))
+            .catch((err) => { assetsPromise = null; throw err })
     }
     return assetsPromise
+}
+
+function enqueueRender(task) {
+    const next = renderChain.then(task, task)
+    renderChain = next.catch(() => {})
+    return next
 }
 
 function clip(value, max) {
@@ -45,7 +66,7 @@ async function fetchPoster(url) {
         const response = await fetch(url, { signal: AbortSignal.timeout(4000) })
         if (!response.ok) return null
         const buffer = Buffer.from(await response.arrayBuffer())
-        if (!buffer.length) return null
+        if (!buffer.length || buffer.length > 5 * 1024 * 1024) return null
         const mime = response.headers.get('content-type')?.split(';')[0] || 'image/jpeg'
         return dataUri(buffer, mime.startsWith('image/') ? mime : 'image/jpeg')
     } catch {
@@ -147,22 +168,36 @@ function cardTree({ seo, logoUri, posterUri }) {
 }
 
 export async function renderAnimeOgImage(seo) {
-    const assets = await loadAssets()
-    if (!wasmReady) wasmReady = initWasm(assets.wasm)
-    await wasmReady
+    const posterUri = await fetchPoster(seo?.image)
 
-    const svg = await satori(cardTree({
-        seo: seo || {},
-        logoUri: dataUri(assets.logo, 'image/svg+xml'),
-        posterUri: await fetchPoster(seo?.image),
-    }), {
-        width: WIDTH,
-        height: HEIGHT,
-        fonts: [
-            { name: 'Noto Sans TC', data: assets.regular, weight: 400, style: 'normal' },
-            { name: 'Noto Sans TC', data: assets.bold, weight: 700, style: 'normal' },
-        ],
+    return enqueueRender(async () => {
+        activeRenders += 1
+        try {
+            const [, assets] = await Promise.all([ensureWasm(), loadAssets()])
+            const svg = await satori(cardTree({ seo: seo || {}, logoUri: assets.logoUri, posterUri }), {
+                width: WIDTH,
+                height: HEIGHT,
+                fonts: [
+                    { name: 'Noto Sans TC', data: assets.regular, weight: 400, style: 'normal' },
+                    { name: 'Noto Sans TC', data: assets.bold, weight: 700, style: 'normal' },
+                ],
+            })
+
+            let resvg
+            let rendered
+            try {
+                resvg = new Resvg(svg, { fitTo: { mode: 'width', value: WIDTH } })
+                rendered = resvg.render()
+                return Buffer.from(rendered.asPng())
+            } finally {
+                rendered?.free?.()
+                resvg?.free?.()
+            }
+        } finally {
+            if (--activeRenders === 0) {
+                idleTimer = setTimeout(() => { if (activeRenders === 0) assetsPromise = null }, IDLE_UNLOAD_MS)
+                idleTimer.unref?.()
+            }
+        }
     })
-
-    return Buffer.from(new Resvg(svg, { fitTo: { mode: 'width', value: WIDTH } }).render().asPng())
 }

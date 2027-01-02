@@ -4,6 +4,7 @@ node_modules
 .env
 .DS_Store
 .data
+.cache
 supabase
 logs
 backups
