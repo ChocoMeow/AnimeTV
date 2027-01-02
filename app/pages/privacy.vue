@@ -1,5 +1,5 @@
 <script setup>
-definePageMeta({ public: true })
+definePageMeta({ layout: 'legal', public: true })
 </script>
 
 <template>

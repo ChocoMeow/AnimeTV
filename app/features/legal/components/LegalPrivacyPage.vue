@@ -1,108 +1,188 @@
 <script setup>
 const appConfig = useAppConfig()
-useHead({ title: `隱私政策 | ${appConfig.siteName}` })
+useHead({
+    title: `隱私政策 | ${appConfig.siteName}`,
+    meta: [{ name: 'description', content: `${appConfig.siteName} 隱私政策：說明帳戶、觀看紀錄、好友狀態、離線下載、AI 助手與裝置資訊的處理方式。` }],
+})
+
+const sections = [
+    { id: 'overview', label: '概述' },
+    { id: 'collect', label: '我們蒐集的資訊' },
+    { id: 'usage', label: '資訊的使用方式' },
+    { id: 'social', label: '好友與狀態分享' },
+    { id: 'ai', label: 'AI 助手與隱私授權' },
+    { id: 'thirdparty', label: '第三方服務' },
+    { id: 'storage', label: '資料儲存與安全' },
+    { id: 'retention', label: '保存期間' },
+    { id: 'rights', label: '您的權利與控制' },
+    { id: 'cookies', label: 'Cookie 與類似技術' },
+    { id: 'changes', label: '政策變更' },
+    { id: 'contact', label: '聯絡我們' },
+]
 </script>
 
 <template>
-    <div class="max-w-7xl mx-auto px-4 py-8 space-y-6">
-        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-10">
-            <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white">隱私政策</h1>
-            <p class="text-sm text-gray-500 dark:text-gray-400">最後更新：2026 年</p>
-        </div>
+    <LegalPageShell
+        title="隱私政策"
+        updated="2027 年 1 月"
+        :summary="`${appConfig.siteName} 重視你的隱私。以下說明我們蒐集哪些資料、如何使用，以及你可以如何管理這些資料。`"
+        :sections="sections"
+        related-to="/terms"
+        related-title="服務條款"
+        related-desc="查看使用本服務時需要遵守的規範與責任。"
+    >
+        <section id="overview">
+            <h2>一、概述</h2>
+            <p>
+                {{ appConfig.siteName }}（以下稱「我們」或「本服務」）重視您的隱私。本隱私政策說明我們如何蒐集、使用、分享及保護與您使用本服務相關之資訊。使用本服務即表示您了解本政策所載之做法。
+            </p>
+            <p>
+                未登入時，我們主要提供公開頁面與必要的技術運作。登入後，為提供同步、續播、收藏與好友等功能，我們會處理與您帳戶相關的資料。AI 助手為選用功能，需您另行同意後才會啟用。
+            </p>
+        </section>
 
-        <div class="prose prose-gray dark:prose-invert max-w-none space-y-8 text-gray-700 dark:text-gray-300">
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">一、概述</h2>
-                <p>
-                    {{ appConfig.siteName }}（以下稱「我們」或「本服務」）重視您的隱私。本隱私政策說明我們如何蒐集、使用及保護與您使用本服務相關之資訊。使用本服務即表示您同意本政策所載之做法。
-                </p>
-            </section>
+        <section id="collect">
+            <h2>二、我們蒐集的資訊</h2>
+            <p>為提供登入、同步與個人化功能，我們可能處理下列資訊：</p>
+            <ul>
+                <li><strong>帳戶資訊：</strong>經由第三方登入（如 Google、Discord）取得之電子郵件、顯示名稱、頭像與帳戶識別碼等，由該第三方依其政策提供；</li>
+                <li><strong>觀看與收藏資料：</strong>您瀏覽或播放的作品、集數、觀看進度、收藏清單，以及用於個人統計的觀看紀錄；</li>
+                <li><strong>搜尋紀錄：</strong>在您開啟搜尋紀錄時，保存查詢內容與探索足跡，方便再次搜尋；</li>
+                <li><strong>好友與狀態資料：</strong>好友邀請、關係狀態、封鎖名單，以及線上或觀看狀態；</li>
+                <li><strong>設定資料：</strong>如觀看紀錄開關、搜尋紀錄開關、自訂快捷鍵等帳號偏好；</li>
+                <li><strong>AI 對話與相關帳號資料：</strong>若您啟用 AI 助手，可能包含您輸入的訊息，以及為回答所需而讀取之觀看紀錄、收藏、統計與隱私設定；</li>
+                <li><strong>離線下載資料：</strong>您選擇下載的集數與相關檔案，主要儲存在您的裝置上，供離線觀看；</li>
+                <li><strong>技術與裝置資訊：</strong>如 IP 位址、瀏覽器類型、裝置類型、作業系統與基本請求紀錄，用於維運、安全與除錯。</li>
+            </ul>
+            <p>
+                我們不會要求您提供與服務無關的敏感個人資料。若您在 AI 對話或其他輸入欄位主動提供額外資訊，該內容可能被用於完成您當下的請求。
+            </p>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">二、我們蒐集的資訊</h2>
-                <p class="mb-3">為提供登入、個人化與觀看紀錄等功能，我們可能蒐集：</p>
-                <ul class="list-disc pl-6 space-y-2">
-                    <li><strong class="text-gray-900 dark:text-white">帳戶資訊：</strong>經由第三方登入（如 Google、Discord）取得之電子郵件、顯示名稱及頭像等，由該第三方依其政策提供；</li>
-                    <li><strong class="text-gray-900 dark:text-white">使用與觀看紀錄：</strong>您於本服務中瀏覽、點擊之節目與觀看進度等，用於紀錄與續播功能；</li>
-                    <li><strong class="text-gray-900 dark:text-white">AI 對話與相關帳號資料：</strong>若您啟用 AI 助手，可能包含您輸入的訊息，以及為回答所需而讀取之觀看紀錄、收藏、個人化設定等；</li>
-                    <li><strong class="text-gray-900 dark:text-white">技術與裝置資訊：</strong>如 IP 位址、瀏覽器類型、裝置類型等，用於維運與安全。</li>
-                </ul>
-            </section>
+        <section id="usage">
+            <h2>三、資訊的使用方式</h2>
+            <p>我們使用上述資訊以：</p>
+            <ul>
+                <li>建立與維持您的登入狀態，並同步跨裝置資料；</li>
+                <li>提供播放、續播、收藏、搜尋、統計與離線觀看等功能；</li>
+                <li>在您開啟相關設定時，保存觀看或搜尋紀錄；</li>
+                <li>提供好友邀請、狀態顯示與封鎖等社交功能；</li>
+                <li>在您同意後，透過 AI 助手提供查詢、推薦與經確認後的設定協助；</li>
+                <li>保障服務安全、防止濫用、排除錯誤與改進功能；</li>
+                <li>遵守法律義務或回應合法請求。</li>
+            </ul>
+            <p>
+                我們不會將您的個人資料出售予第三方。我們也不會將您的觀看紀錄或 AI 對話用於與本服務無關的廣告投放。
+            </p>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">三、資訊的使用方式</h2>
-                <p>我們使用上述資訊以：</p>
-                <ul class="list-disc pl-6 space-y-2 mt-2">
-                    <li>提供、維護與改進本服務；</li>
-                    <li>記住您的觀看進度並提供續播功能；</li>
-                    <li>在您同意後，透過 AI 助手提供查詢、推薦與相關協助；</li>
-                    <li>保障服務安全與防範濫用；</li>
-                    <li>遵守法律義務或回應合法請求。</li>
-                </ul>
-                <p class="mt-3">
-                    我們不會將您的個人資料出售予第三方。若為提供服務而使用第三方服務（如身份驗證、雲端資料庫、AI 模型供應商），該等服務僅依我們之指示或為完成您的請求而處理資料，並受其各自之隱私政策規範。
-                </p>
-            </section>
+        <section id="social">
+            <h2>四、好友與狀態分享</h2>
+            <p>
+                當您使用好友功能時，其他使用者可能看見您的顯示名稱與頭像。在您未開啟無痕模式時，已成為好友的使用者也可能看見您的線上狀態，以及您正在觀看的相關狀態。
+            </p>
+            <p>
+                無痕模式開啟後，本服務不會寫入新的觀看或搜尋紀錄，也不會向好友顯示您的線上或觀看狀態。無痕模式僅在目前瀏覽階段有效，關閉分頁或視窗後會自動結束。
+            </p>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">四、AI 助手與隱私授權</h2>
-                <p class="mb-3">
-                    AI 助手為選用功能。首次使用前，您需於介面中明確同意授權；未同意前，前端將不開放對話功能。同意後，AI 助手可能存取並處理：
-                </p>
-                <ul class="list-disc pl-6 space-y-2">
-                    <li>您與助手的對話內容；</li>
-                    <li>觀看紀錄、繼續觀看清單與相關統計；</li>
-                    <li>收藏清單；</li>
-                    <li>帳號隱私相關設定（如觀看／搜尋紀錄開關）。</li>
-                </ul>
-                <p class="mt-3">
-                    為產生回覆，相關內容可能傳送至第三方 AI 服務處理。設定或收藏等變更僅會在您於介面再次確認後套用。您可選擇不使用 AI 助手；是否同意之前端授權狀態僅保存在您的裝置瀏覽器中。
-                </p>
-            </section>
+        <section id="ai">
+            <h2>五、AI 助手與隱私授權</h2>
+            <p>
+                AI 助手為選用功能。首次使用前，您需於介面中明確同意授權；未同意前，對話功能不會開放。同意後，AI 助手可能存取並處理：
+            </p>
+            <ul>
+                <li>您與助手的對話內容；</li>
+                <li>觀看紀錄、繼續觀看清單與相關統計；</li>
+                <li>收藏清單；</li>
+                <li>帳號隱私相關設定（如觀看／搜尋紀錄開關）。</li>
+            </ul>
+            <p>
+                為產生回覆，相關內容可能傳送至第三方 AI 服務處理。設定、收藏或其他帳號變更，僅會在您於介面再次確認後套用。您可選擇不使用 AI 助手。是否同意的前端授權狀態保存在您的裝置瀏覽器中；清除該裝置資料後，可能需要重新同意。
+            </p>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">五、資料儲存與安全</h2>
-                <p>
-                    您的帳戶與觀看紀錄等資料儲存於受業界標準保護之環境。我們採取合理技術與組織措施以降低未經授權存取、變更或洩漏之風險，惟無法保證絕對安全。經您同意後傳送至第三方 AI 服務之資料，亦受該服務提供者其安全與隱私措施約束。
-                </p>
-            </section>
+        <section id="thirdparty">
+            <h2>六、第三方服務</h2>
+            <p>為提供本服務，我們可能使用下列類型的第三方服務：</p>
+            <ul>
+                <li>身分驗證服務，用於 Google、Discord 登入；</li>
+                <li>雲端資料庫與後端服務，用於儲存帳戶、設定、觀看紀錄、收藏與好友資料；</li>
+                <li>影音與節目資料來源，用於顯示作品資訊與提供播放；</li>
+                <li>AI 模型供應商，用於在您同意後處理助手請求。</li>
+            </ul>
+            <p>
+                該等服務僅依我們之指示、為完成您的請求，或依其自身提供服務之必要而處理資料，並受其各自之條款與隱私政策規範。第三方網站或來源的內容與可用性，不受我們完全控制。
+            </p>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">六、您的權利</h2>
-                <p>
-                    您得於本服務內查看、管理觀看紀錄，並可透過登出或刪除帳戶停止使用本服務。您亦可選擇不啟用或不繼續使用 AI 助手。若您希望刪除帳戶或相關資料，可透過本網站或應用程式內提供之管道與我們聯絡，我們將依適用法律與技術可行性協助處理。
-                </p>
-            </section>
+        <section id="storage">
+            <h2>七、資料儲存與安全</h2>
+            <p>
+                您的帳戶、設定、觀看紀錄、收藏與好友等資料，儲存於受業界標準保護的雲端環境。我們採取合理技術與組織措施，降低未經授權存取、變更或洩漏的風險，惟無法保證絕對安全。
+            </p>
+            <p>
+                離線下載的影音檔主要保存在您的裝置瀏覽器儲存空間中。請自行保護裝置與瀏覽器資料；清除網站資料、解除安裝或更換裝置，可能導致離線檔案無法繼續使用。經您同意後傳送至第三方 AI 服務的資料，亦受該服務提供者的安全與隱私措施約束。
+            </p>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">七、Cookie 與類似技術</h2>
-                <p>
-                    本服務可能使用 Cookie、本機儲存（localStorage）或類似技術以維持登入狀態、記住偏好（含 AI 助手隱私授權狀態）及分析使用情況。您可透過瀏覽器設定管理 Cookie 與本機資料；若停用部分功能，可能影響登入、AI 助手或偏好記憶之運作。
-                </p>
-            </section>
+        <section id="retention">
+            <h2>八、保存期間</h2>
+            <p>
+                帳戶資料、觀看紀錄、收藏、搜尋紀錄與好友關係，會在您持續使用本服務期間保存，以便提供同步與相關功能。您可隨時在設定或相關頁面清除觀看紀錄、收藏與搜尋紀錄。
+            </p>
+            <p>
+                登出後，雲端帳戶資料仍會保留，直到您清除相關資料或提出刪除請求。裝置上的偏好、AI 授權狀態、無痕模式與離線檔案，則依瀏覽器或工作階段保存，並可能因您清除本機資料而消失。為安全、除錯或法律遵循所需的技術紀錄，可能在必要期間內保留。
+            </p>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">八、政策變更</h2>
-                <p>
-                    我們可能不定期更新本隱私政策，更新內容將公布於本頁並註明最後更新日期。重大變更時，我們會以適當方式通知。繼續使用本服務即視為接受更新後之政策。
-                </p>
-            </section>
+        <section id="rights">
+            <h2>九、您的權利與控制</h2>
+            <p>您可以透過本服務內的功能管理部分個人資料：</p>
+            <ul>
+                <li>在設定中開關觀看紀錄與搜尋紀錄；</li>
+                <li>開啟無痕模式，暫停寫入新的觀看／搜尋紀錄，並隱藏對外狀態；</li>
+                <li>查看、刪除單筆或清除全部觀看紀錄、收藏與搜尋紀錄；</li>
+                <li>管理好友邀請、刪除好友或封鎖使用者；</li>
+                <li>選擇不啟用 AI 助手，或停止繼續使用該功能；</li>
+                <li>刪除裝置上的離線下載，或清除瀏覽器中的本機資料；</li>
+                <li>隨時登出本服務。</li>
+            </ul>
+            <p>
+                若您希望查詢、更正或刪除帳戶及相關雲端資料，可透過本頁所載管道與我們聯絡。我們將依適用法律與技術可行性協助處理。部分資料在刪除後可能仍短暫存在於備份或安全紀錄中。
+            </p>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">九、聯絡我們</h2>
-                <p>
-                    若您對本隱私政策或個人資料處理有任何疑問或請求，歡迎透過本網站或應用程式內提供之管道與我們聯絡。
-                </p>
-            </section>
-        </div>
+        <section id="cookies">
+            <h2>十、Cookie 與類似技術</h2>
+            <p>本服務可能使用 Cookie、本機儲存（localStorage）、工作階段儲存（sessionStorage）、IndexedDB 或類似技術，用於：</p>
+            <ul>
+                <li>維持登入狀態與必要的安全驗證；</li>
+                <li>記住主題、播放偏好、字幕樣式、語音語言與其他介面設定；</li>
+                <li>保存 AI 助手隱私授權狀態；</li>
+                <li>在目前工作階段維持無痕模式；</li>
+                <li>儲存離線下載檔與相關進度；</li>
+                <li>支援 PWA 安裝、離線頁面與基本使用分析。</li>
+            </ul>
+            <p>
+                您可透過瀏覽器設定管理 Cookie 與本機資料。若停用或清除部分資料，可能影響登入、續播、AI 助手、離線下載或偏好記憶。
+            </p>
+        </section>
 
-        <div class="mt-12 pt-8 border-t border-black/10 dark:border-white/10">
-            <NuxtLink
-                to="/terms"
-                class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:underline"
-            >
-                查看服務條款
-            </NuxtLink>
-        </div>
-    </div>
+        <section id="changes">
+            <h2>十一、政策變更</h2>
+            <p>
+                我們可能不定期更新本隱私政策。更新內容將公布於本頁，並註明最後更新日期。重大變更時，我們會以適當方式通知。政策更新後，您繼續使用本服務即視為了解更新後之政策。
+            </p>
+        </section>
+
+        <section id="contact">
+            <h2>十二、聯絡我們</h2>
+            <p>
+                若您對本隱私政策或個人資料處理有任何疑問或請求，歡迎透過本網站、應用程式內提供之管道，或
+                <a :href="appConfig.social.github" target="_blank" rel="noopener noreferrer">GitHub 專案頁面</a>
+                與我們聯絡。
+            </p>
+        </section>
+    </LegalPageShell>
 </template>

@@ -1,93 +1,160 @@
 <script setup>
 const appConfig = useAppConfig()
-useHead({ title: `服務條款 | ${appConfig.siteName}` })
+useHead({
+    title: `服務條款 | ${appConfig.siteName}`,
+    meta: [{ name: 'description', content: `${appConfig.siteName} 服務條款：個人非商業使用、帳戶登入、離線下載、好友功能與 AI 助手規範。` }],
+})
+
+const sections = [
+    { id: 'service', label: '服務說明' },
+    { id: 'account', label: '帳戶與登入' },
+    { id: 'features', label: '功能說明' },
+    { id: 'usage', label: '使用規範' },
+    { id: 'content', label: '內容與智慧財產' },
+    { id: 'social', label: '好友與狀態' },
+    { id: 'ai', label: 'AI 助手' },
+    { id: 'opensource', label: '開源與第三方' },
+    { id: 'disclaimer', label: '免責聲明' },
+    { id: 'changes', label: '條款變更' },
+    { id: 'contact', label: '聯絡我們' },
+]
 </script>
 
 <template>
-    <div class="max-w-7xl mx-auto px-4 py-6">
-        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-10">
-            <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white">服務條款</h1>
-            <p class="text-sm text-gray-500 dark:text-gray-400">最後更新：2026 年</p>
-        </div>
+    <LegalPageShell
+        title="服務條款"
+        updated="2027 年 1 月"
+        :summary="`使用 ${appConfig.siteName} 即表示你同意以下條款。請先閱讀服務範圍、使用規範與內容權利說明。`"
+        :sections="sections"
+        related-to="/privacy"
+        related-title="隱私政策"
+        related-desc="了解我們如何蒐集、使用與保護你的資料。"
+    >
+        <section id="service">
+            <h2>一、服務說明</h2>
+            <p>
+                {{ appConfig.siteName }}（以下稱「本服務」）是提供動畫節目瀏覽、搜尋、播放、觀看紀錄、收藏、好友互動、離線下載與 AI 助手等功能的個人追番工具。本服務並非正式授權串流平台，亦不代表任何動畫權利人或播出平台。
+            </p>
+            <p>
+                使用本服務即表示您同意遵守本服務條款與隱私政策。若您不同意，請勿使用本服務。部分功能需登入後才能使用；未登入時，您仍可閱讀本條款、隱私政策與公開介紹頁。
+            </p>
+        </section>
 
-        <div class="prose prose-gray dark:prose-invert max-w-none space-y-8 text-gray-700 dark:text-gray-300">
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">一、服務說明</h2>
-                <p>
-                    {{ appConfig.siteName }}（以下稱「本服務」）提供動畫節目之瀏覽、搜尋、觀看紀錄與 AI 助手等相關功能。使用本服務即表示您同意遵守本服務條款。若您不同意本條款，請勿使用本服務。
-                </p>
-            </section>
+        <section id="account">
+            <h2>二、帳戶與登入</h2>
+            <p>
+                您可透過第三方登入（目前為 Google、Discord）使用本服務。本服務不會另行要求您設定獨立密碼。您應妥善保管第三方帳戶與登入裝置，並對透過您帳戶所進行之行為負責。
+            </p>
+            <ul>
+                <li>請勿將帳戶出借、轉讓或提供他人使用；</li>
+                <li>若發現帳戶遭未經授權使用，請立即停止使用並透過本頁所載管道通知我們；</li>
+                <li>我們得基於安全、維運或違反本條款等原因，限制、暫停或終止帳戶存取。</li>
+            </ul>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">二、帳戶與登入</h2>
-                <p>
-                    您可透過第三方登入（如 Google、Discord）使用本服務。您應妥善保管登入資訊，並對透過您帳戶所進行之行為負責。若發現帳戶遭未經授權使用，請立即通知我們。
-                </p>
-            </section>
+        <section id="features">
+            <h2>三、功能說明</h2>
+            <p>登入後，本服務可能提供下列功能。實際可用項目可能因裝置、網路、權限或維運狀態而有所不同：</p>
+            <ul>
+                <li>瀏覽每日新番、作品資料、搜尋與播放；</li>
+                <li>記錄觀看進度、收藏作品，並於設定中開關或清除相關紀錄；</li>
+                <li>與好友建立連結，並在未開啟無痕模式時顯示線上或觀看狀態；</li>
+                <li>將部分集數下載至您的裝置，供離線觀看；</li>
+                <li>安裝為漸進式網頁應用程式（PWA），並在離線時顯示離線頁面；</li>
+                <li>在您另行同意後使用 AI 助手。</li>
+            </ul>
+            <p>
+                我們可能因維運、來源變動、法規或安全需求，新增、調整、限制或停止部分功能，且不一定事先個別通知。
+            </p>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">三、使用規範</h2>
-                <p class="mb-3">使用本服務時，您同意：</p>
-                <ul class="list-disc pl-6 space-y-2">
-                    <li>僅將本服務用於個人、非商業之觀賞目的；</li>
-                    <li>不進行任何干擾、破壞系統或侵害他人權益之行為；</li>
-                    <li>不嘗試規避技術保護或未經授權存取資料；</li>
-                    <li>遵守當地法律及本服務之相關政策。</li>
-                </ul>
-                <p class="mt-3">
-                    我們保留暫停或終止違反本條款之帳戶的權利，恕不另行通知。
-                </p>
-            </section>
+        <section id="usage">
+            <h2>四、使用規範</h2>
+            <p>使用本服務時，您同意：</p>
+            <ul>
+                <li>僅將本服務用於個人、非商業之觀賞與追番目的；</li>
+                <li>不進行干擾、破壞系統、大量自動化擷取，或侵害他人權益之行為；</li>
+                <li>不嘗試規避技術保護、探測未公開介面，或未經授權存取資料；</li>
+                <li>不利用本服務散布惡意程式、垃圾訊息或違法內容；</li>
+                <li>不冒用他人身分，或以好友、搜尋等功能騷擾他人；</li>
+                <li>遵守當地法律、本服務條款、隱私政策及其他於介面中揭示之規則。</li>
+            </ul>
+            <p>
+                我們保留暫停或終止違反本條款之帳戶的權利。情節重大或涉及安全風險時，得不另行通知。
+            </p>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">四、內容與智慧財產</h2>
-                <p>
-                    本服務所呈現之節目資訊與內容，其智慧財產權歸屬各自權利人。本服務僅提供瀏覽與索引功能，不主張對第三方內容之權利。您不得下載、重製、散布或商業利用本服務所顯示之內容，除非取得權利人授權或法律允許。
-                </p>
-            </section>
+        <section id="content">
+            <h2>五、內容與智慧財產</h2>
+            <p>
+                本服務所呈現之節目資訊、圖片、影片與其他內容，其智慧財產權歸屬各自權利人。本服務僅提供瀏覽、索引與播放相關功能，不主張對第三方內容之權利。節目資料與播放來源可能來自第三方網站或服務，其可用性與正確性不受我們保證。
+            </p>
+            <p>
+                本服務提供的離線下載，僅供您在自己的裝置上作個人觀看。您不得下載後重製、散布、公開傳輸、出租或商業利用本服務所顯示或下載之內容，除非取得權利人授權或法律允許。您應支持正版作品與原始播出平台。
+            </p>
+            <p>
+                本服務之程式碼依 GPL-3.0 授權開放。該授權僅適用於本服務自身之程式，不及於第三方動畫內容。
+            </p>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">五、AI 助手</h2>
-                <p class="mb-3">
-                    本服務可能提供 AI 助手功能，協助您查詢動漫資訊、觀看紀錄、收藏與相關設定建議。使用 AI 助手前，您需於介面中另行同意相關隱私授權；未同意前不得使用該功能。
-                </p>
-                <ul class="list-disc pl-6 space-y-2">
-                    <li>AI 回覆僅供參考，可能不完整或不正確，不構成任何保證；</li>
-                    <li>涉及設定或收藏等變更時，仍須經您在介面中再次確認後才會套用；</li>
-                    <li>您不得利用 AI 助手從事違法、侵害他人權益或規避本條款之行為；</li>
-                    <li>我們得基於維運、安全或法規需求，調整、限制或暫停 AI 助手功能。</li>
-                </ul>
-            </section>
+        <section id="social">
+            <h2>六、好友與狀態</h2>
+            <p>
+                若您使用好友功能，其他使用者可能看見您的顯示名稱、頭像，以及在您未開啟無痕模式時的線上或觀看狀態。您可透過好友邀請、接受、拒絕、刪除或封鎖來管理關係。
+            </p>
+            <p>
+                請勿利用好友功能騷擾、跟蹤或蒐集他人資料。我們得移除違規內容、限制相關功能，或暫停涉及濫用的帳戶。
+            </p>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">六、免責聲明</h2>
-                <p>
-                    本服務依「現狀」提供，我們不保證服務不中斷、無錯誤或完全符合您的預期。在法律允許之範圍內，我們對於因使用或無法使用本服務（含 AI 助手回覆）所生之任何直接、間接、衍生損害不負責任。
-                </p>
-            </section>
+        <section id="ai">
+            <h2>七、AI 助手</h2>
+            <p>
+                本服務可能提供 AI 助手，協助您查詢動漫資訊、觀看紀錄、收藏、統計與相關設定建議。使用前，您需於介面中另行同意隱私授權；未同意前不得使用該功能。
+            </p>
+            <ul>
+                <li>AI 回覆僅供參考，可能不完整、過時或不正確，不構成任何保證或專業意見；</li>
+                <li>涉及設定、收藏或其他帳號資料的變更，仍須經您在介面中再次確認後才會套用；</li>
+                <li>您不得利用 AI 助手從事違法、侵害他人權益、產生有害內容或規避本條款之行為；</li>
+                <li>為產生回覆，您輸入的內容與必要的帳號資料可能傳送至第三方 AI 服務處理；</li>
+                <li>我們得基於維運、安全、成本或法規需求，調整、限制或暫停 AI 助手功能。</li>
+            </ul>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">七、條款變更</h2>
-                <p>
-                    我們可能隨時修訂本服務條款，修訂後之條款將於本頁公布；若修訂涉及重大權益變更，我們會以適當方式通知。繼續使用本服務即視為接受修訂後之條款。
-                </p>
-            </section>
+        <section id="opensource">
+            <h2>八、開源與第三方服務</h2>
+            <p>
+                本服務為開源專案，原始碼可於公開儲存庫取得。登入、資料儲存、身分驗證、影音來源與 AI 處理可能依賴第三方服務。該等服務有其各自的條款與隱私政策，您使用相關功能時亦受其規範。
+            </p>
+            <p>
+                第三方服務中斷、變更或限制存取時，本服務的部分功能可能暫時無法使用。我們不對第三方服務的持續可用性負責。
+            </p>
+        </section>
 
-            <section>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-3">八、聯絡我們</h2>
-                <p>
-                    若您對本服務條款有任何疑問，歡迎透過本網站或應用程式內提供之管道與我們聯絡。
-                </p>
-            </section>
-        </div>
+        <section id="disclaimer">
+            <h2>九、免責聲明</h2>
+            <p>
+                本服務依「現狀」與「現有」基礎提供。我們不保證服務不中斷、無錯誤、完全安全，或完全符合您的預期，亦不保證節目資料、播放來源、字幕、下載檔或 AI 回覆之完整性與正確性。
+            </p>
+            <p>
+                在法律允許之範圍內，我們對於因使用或無法使用本服務（含播放、下載、好友功能與 AI 助手回覆）所生之任何直接、間接、衍生或附帶損害不負責任。您應自行判斷是否適合繼續觀看特定內容，並自行備份裝置上的離線檔案。
+            </p>
+        </section>
 
-        <div class="mt-12 pt-8 border-t border-black/10 dark:border-white/10">
-            <NuxtLink
-                to="/privacy"
-                class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:underline"
-            >
-                查看隱私政策
-            </NuxtLink>
-        </div>
-    </div>
+        <section id="changes">
+            <h2>十、條款變更</h2>
+            <p>
+                我們可能隨時修訂本服務條款。修訂後之條款將公布於本頁，並更新最後更新日期。若修訂涉及重大權益變更，我們會以適當方式通知。條款更新後，您繼續使用本服務即視為接受修訂後之條款。
+            </p>
+        </section>
+
+        <section id="contact">
+            <h2>十一、聯絡我們</h2>
+            <p>
+                若您對本服務條款有任何疑問，歡迎透過本網站、應用程式內提供之管道，或
+                <a :href="appConfig.social.github" target="_blank" rel="noopener noreferrer">GitHub 專案頁面</a>
+                與我們聯絡。
+            </p>
+        </section>
+    </LegalPageShell>
 </template>
