@@ -158,7 +158,7 @@ query ($id: Int) {
     characters(sort: [ROLE, RELEVANCE], perPage: 12) {
       edges {
         role
-        node { id name { full native } image { medium } siteUrl }
+        node { id name { full native } image { large medium } siteUrl }
         voiceActors(language: JAPANESE, sort: [RELEVANCE]) {
           id name { full native } image { medium } siteUrl
         }
@@ -188,7 +188,7 @@ function normalizePerson(node) {
     return {
         id: node.id,
         name,
-        image: usablePersonImage(node.image?.medium),
+        image: usablePersonImage(node.image?.large || node.image?.medium),
         siteUrl: node.siteUrl || null,
     }
 }

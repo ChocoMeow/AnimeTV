@@ -189,10 +189,10 @@ export function useAnimeDetailPage() {
     const additionalDetails = computed(() => {
         if (!anime.value) return []
         const local = [
-            { key: "premiereDate",      label: "首播日期", icon: "event",          iconBg: "bg-pink-100 dark:bg-pink-900/30", iconColor: "text-pink-600 dark:text-pink-400" },
-            { key: "productionCompany", label: "製作公司", icon: "business",       iconBg: "bg-gray-100 dark:bg-gray-800",    iconColor: "text-gray-600 dark:text-gray-400" },
-            { key: "director",          label: "導演監督", icon: "person",         iconBg: "bg-gray-100 dark:bg-gray-800",    iconColor: "text-gray-600 dark:text-gray-400" },
-            { key: "distributor",       label: "發行商",   icon: "local_shipping", iconBg: "bg-blue-100 dark:bg-blue-900/30", iconColor: "text-blue-600 dark:text-blue-400" },
+            { key: 'premiereDate', label: '首播日期' },
+            { key: 'productionCompany', label: '製作公司' },
+            { key: 'director', label: '導演監督' },
+            { key: 'distributor', label: '發行商' },
         ].filter(d => anime.value[d.key]).map(d => ({ ...d, value: anime.value[d.key] }))
 
         const al = anilistDetail.value
@@ -206,21 +206,15 @@ export function useAnimeDetailPage() {
         const spec = [mins > 0 ? formatTimeSpan(mins * 60) : null, formatLabel].filter(Boolean).join(' · ')
         const statusMeta = resolveAnilistStatus(al.status)
         const nextAiring = formatNextAiring(al.nextAiring)
-        const statusValue = statusMeta
-            ? (nextAiring ? `${statusMeta.label}（${nextAiring}）` : statusMeta.label)
-            : nextAiring
-
         return [
             ...local,
-            spec && {
-                key: 'spec', label: '規格', icon: 'live_tv',
-                iconBg: 'bg-gray-100 dark:bg-gray-800', iconColor: 'text-gray-600 dark:text-gray-400',
-                value: spec,
-            },
-            statusValue && {
-                key: 'status', label: '狀態', icon: 'cell_tower',
-                iconBg: 'bg-emerald-100 dark:bg-emerald-900/30', iconColor: 'text-emerald-600 dark:text-emerald-400',
-                value: statusValue,
+            spec && { key: 'spec', label: '規格', value: spec },
+            (statusMeta || nextAiring) && {
+                key: 'status',
+                label: '狀態',
+                value: statusMeta?.label || nextAiring,
+                note: statusMeta ? nextAiring : null,
+                live: al.status === 'RELEASING',
             },
         ].filter(Boolean)
     })

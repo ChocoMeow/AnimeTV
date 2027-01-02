@@ -183,58 +183,82 @@ defineExpose({
 </script>
 
 <template>
-    <div v-if="showSection" class="space-y-8">
-        <div v-if="characters.length" class="pt-4">
-            <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-4">角色</h3>
-            <ChipScrollBar ref="chipScroll" large gap-class="gap-3">
-                <a
-                    v-for="person in characters"
-                    :key="person.id"
-                    :href="person.siteUrl || undefined"
-                    :target="person.siteUrl ? '_blank' : undefined"
-                    rel="noopener noreferrer"
-                    class="w-28 shrink-0 overflow-hidden rounded-xl bg-black/[0.02] dark:bg-white/5 ring-1 ring-inset ring-black/5 dark:ring-white/10 hover:ring-black/10 dark:hover:ring-white/20 transition-all"
-                >
-                    <AppImage
-                        :src="person.image || ''"
-                        :alt="person.name"
-                        class="aspect-[3/4] w-full"
-                        img-class="object-cover object-top"
-                    />
-                    <div class="p-2.5 space-y-0.5">
-                        <p class="text-xs font-semibold text-gray-900 dark:text-white line-clamp-2">{{ person.name }}</p>
-                        <p v-if="person.roleLabel" class="text-[0.6875rem] text-gray-500 dark:text-gray-400">{{ person.roleLabel }}</p>
-                        <p v-if="person.voiceActor?.name" class="text-[0.6875rem] text-gray-600 dark:text-gray-300 line-clamp-2">{{ person.voiceActor.name }}</p>
-                    </div>
-                </a>
+    <div v-if="showSection" class="space-y-10">
+        <section v-if="characters.length" aria-labelledby="anime-characters-heading">
+            <h2 id="anime-characters-heading" class="mb-4 text-lg font-bold text-gray-900 dark:text-white">角色</h2>
+            <ChipScrollBar ref="chipScroll" large gap-class="gap-4">
+                <div v-for="person in characters" :key="person.id" class="w-28 shrink-0 sm:w-32">
+                    <a
+                        :href="person.siteUrl || undefined"
+                        :target="person.siteUrl ? '_blank' : undefined"
+                        rel="noopener noreferrer"
+                        class="person-link group block rounded-xl"
+                    >
+                        <AppImage
+                            :src="person.image || ''"
+                            :alt="person.name"
+                            class="aspect-[3/4] w-full rounded-xl"
+                            img-class="object-cover object-top"
+                            error-icon="person"
+                        />
+                        <p class="mt-2.5 line-clamp-2 text-sm font-semibold leading-snug text-gray-900 dark:text-white">{{ person.name }}</p>
+                        <p v-if="person.roleLabel" class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ person.roleLabel }}</p>
+                    </a>
+                    <a
+                        v-if="person.voiceActor"
+                        :href="person.voiceActor.siteUrl || undefined"
+                        :target="person.voiceActor.siteUrl ? '_blank' : undefined"
+                        rel="noopener noreferrer"
+                        class="person-link mt-2 flex min-w-0 items-center gap-2 rounded-full text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                        :aria-label="`聲優：${person.voiceActor.name}`"
+                    >
+                        <AppImage
+                            :src="person.voiceActor.image || ''"
+                            alt=""
+                            class="h-6 w-6 shrink-0 rounded-full"
+                            img-class="object-cover object-top"
+                            icon-class="text-sm"
+                            error-icon="mic"
+                        />
+                        <span class="truncate text-xs">{{ person.voiceActor.name }}</span>
+                    </a>
+                </div>
             </ChipScrollBar>
-        </div>
+        </section>
 
-        <div v-if="staff.length" :class="characters.length ? '' : 'pt-4'">
-            <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">製作人員</h3>
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(9.75rem,1fr))] gap-x-3 gap-y-3">
-                <a
-                    v-for="person in staff"
-                    :key="person.id"
-                    :href="person.siteUrl || undefined"
-                    :target="person.siteUrl ? '_blank' : undefined"
-                    rel="noopener noreferrer"
-                    class="flex min-w-0 items-center gap-2.5 rounded-lg py-0.5 transition-opacity hover:opacity-80"
-                >
-                    <AppImage
-                        :src="person.image || ''"
-                        :alt="person.name"
-                        class="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-black/5 dark:bg-white/10"
-                        img-class="object-cover object-center"
-                        icon-class="text-lg"
-                        error-icon="person"
-                    />
-                    <div class="min-w-0">
-                        <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">{{ person.name }}</p>
-                        <p v-if="person.roleLabel" class="truncate text-xs text-gray-500 dark:text-gray-400">{{ person.roleLabel }}</p>
-                    </div>
-                </a>
-            </div>
-        </div>
+        <section v-if="staff.length" aria-labelledby="anime-staff-heading">
+            <h2 id="anime-staff-heading" class="mb-4 text-lg font-bold text-gray-900 dark:text-white">製作人員</h2>
+            <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-x-6 gap-y-4">
+                <li v-for="person in staff" :key="person.id" class="min-w-0">
+                    <a
+                        :href="person.siteUrl || undefined"
+                        :target="person.siteUrl ? '_blank' : undefined"
+                        rel="noopener noreferrer"
+                        class="person-link group flex min-w-0 items-center gap-3 rounded-xl"
+                    >
+                        <AppImage
+                            :src="person.image || ''"
+                            alt=""
+                            class="h-12 w-12 shrink-0 rounded-full"
+                            img-class="object-cover object-top"
+                            icon-class="text-xl"
+                            error-icon="person"
+                        />
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">{{ person.name }}</p>
+                            <p v-if="person.roleLabel" class="mt-0.5 line-clamp-2 text-xs leading-snug text-gray-500 dark:text-gray-400">{{ person.roleLabel }}</p>
+                        </div>
+                    </a>
+                </li>
+            </ul>
+        </section>
     </div>
 </template>
+
+<style scoped>
+/* Inset so the scroller's overflow can't clip it */
+.person-link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+</style>
