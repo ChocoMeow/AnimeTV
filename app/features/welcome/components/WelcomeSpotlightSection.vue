@@ -17,7 +17,7 @@ const { isArmed, isRevealed, revealClass } = useWelcomeReveal(contentEl, {
         :class="revealClass"
     >
         <div ref="contentEl" class="relative grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
-            <!-- Left column: Q&A heading + interactive preview button + clickable cozy artwork -->
+            <!-- Left column: Q&A heading + interactive preview button -->
             <div class="relative z-10 lg:sticky lg:top-28 lg:col-span-5">
                 <!-- Faint rounded-capsule grid behind heading -->
                 <svg
@@ -56,42 +56,11 @@ const { isArmed, isRevealed, revealClass } = useWelcomeReveal(contentEl, {
                         class="spotlight-cta-pill inline-flex h-12 items-center justify-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full bg-gray-950 px-7 text-sm font-semibold text-white shadow-lg shadow-black/15 hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-950 focus-visible:ring-offset-2 dark:bg-white dark:text-[#0A0A0A] dark:focus-visible:ring-white dark:focus-visible:ring-offset-gray-950"
                         @click="emit('open-preview')"
                     >
-                        <span class="material-symbols-rounded text-lg" aria-hidden="true">desktop_windows</span>
+                        <span class="material-symbols-rounded text-lg" aria-hidden="true">space_dashboard</span>
                         <span>預覽介面</span>
                         <span class="material-symbols-rounded text-lg" aria-hidden="true">arrow_forward</span>
                     </button>
                 </div>
-
-                <!-- Self-drawing wavy double-line accent -->
-                <svg
-                    class="spotlight-waves mt-10 hidden h-12 w-36 text-black/20 dark:text-white/20 lg:block"
-                    viewBox="0 0 160 56"
-                    fill="none"
-                    aria-hidden="true"
-                >
-                    <path
-                        class="wave-path wave-1"
-                        d="M18 14 C 28 4, 42 4, 52 14 C 62 24, 76 24, 86 14 C 96 4, 110 4, 120 14 C 130 24, 144 24, 148 16"
-                        stroke="currentColor"
-                        stroke-width="1.2"
-                        stroke-linecap="round"
-                    />
-                    <path
-                        class="wave-path wave-2"
-                        d="M18 32 C 28 42, 42 42, 52 32 C 62 22, 76 22, 86 32 C 96 42, 110 42, 120 32 C 130 22, 144 22, 148 30"
-                        stroke="currentColor"
-                        stroke-width="1.2"
-                        stroke-linecap="round"
-                    />
-                    <path
-                        class="wave-path wave-3"
-                        d="M18 22 C 28 12, 42 12, 52 22 C 62 32, 76 32, 86 22 C 96 12, 110 12, 120 22 C 130 32, 144 32, 148 24"
-                        stroke="currentColor"
-                        stroke-width="1.2"
-                        stroke-opacity="0.55"
-                        stroke-linecap="round"
-                    />
-                </svg>
             </div>
 
             <!-- Right column: Interactive Q&A Accordion -->
@@ -136,15 +105,6 @@ const { isArmed, isRevealed, revealClass } = useWelcomeReveal(contentEl, {
     transition: opacity 800ms ease 180ms;
 }
 
-.wave-path {
-    stroke-dasharray: 220;
-    stroke-dashoffset: 0;
-    transition: stroke-dashoffset 1000ms cubic-bezier(0.22, 1, 0.36, 1) 360ms;
-}
-
-.wave-2 { transition-delay: 460ms; }
-.wave-3 { transition-delay: 540ms; }
-
 .reveal-armed .spotlight-line-1,
 .reveal-armed .spotlight-line-2 {
     clip-path: inset(0 100% 0 0);
@@ -167,20 +127,14 @@ const { isArmed, isRevealed, revealClass } = useWelcomeReveal(contentEl, {
     opacity: 0;
 }
 
-.reveal-armed .wave-path {
-    stroke-dashoffset: 220;
-}
-
 @media (prefers-reduced-motion: reduce) {
     .spotlight-line-1,
     .spotlight-line-2,
     .spotlight-desc,
     .spotlight-cta-pill,
-    .spotlight-grid,
-    .wave-path {
+    .spotlight-grid {
         transition: none !important;
         clip-path: none !important;
-        stroke-dashoffset: 0 !important;
     }
 }
 </style>
