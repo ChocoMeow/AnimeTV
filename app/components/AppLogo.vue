@@ -15,7 +15,7 @@ const appConfig = useAppConfig()
         <span v-if="wordmark" class="sr-only">{{ appConfig.siteName }}</span>
         <span
             class="relative block shrink-0"
-            :class="wordmark ? 'h-[1.45em] w-[1.45em] -translate-y-[0.06em]' : 'h-full w-full'"
+            :class="wordmark ? 'h-[1.45em] w-[1.45em] -translate-y-[0.045em]' : 'h-full w-full'"
             :aria-hidden="wordmark || undefined"
         >
             <img
@@ -40,7 +40,7 @@ const appConfig = useAppConfig()
         <span
             v-if="wordmark"
             aria-hidden="true"
-            class="-ml-[0.06em] translate-y-[0.06em] font-bold leading-none tracking-tight text-gray-950 dark:text-white"
+            class="-ml-[0.06em] translate-y-[0.045em] font-bold leading-none tracking-tight text-gray-950 dark:text-white"
         >{{ appConfig.siteName.slice(1) }}</span>
     </div>
 </template>

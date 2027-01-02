@@ -130,10 +130,10 @@ function cardTree({ seo, logoUri, posterUri }) {
                 width: 640,
             }, [
                 box({ display: 'flex', alignItems: 'center', marginBottom: 28 }, [
-                    img(logoUri, mark, { transform: `translateY(${-wordmark * 0.06}px)` }),
+                    img(logoUri, mark, { transform: `translateY(${-wordmark * 0.041}px)` }),
                     box({
                         marginLeft: -wordmark * 0.06,
-                        transform: `translateY(${wordmark * 0.06}px)`,
+                        transform: `translateY(${wordmark * 0.041}px)`,
                         fontSize: wordmark,
                         fontWeight: 700,
                         letterSpacing: '-0.025em',
