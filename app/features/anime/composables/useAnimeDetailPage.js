@@ -7,7 +7,7 @@ import {
     resolveAnilistFormat,
     resolveAnilistStatus,
 } from '../utils/anilistMedia'
-import { formatNextAiring, formatTimeSpan } from '#shared/utils/format'
+import { formatNextAiring, formatTimeSpan, formatViews, formatYearMonth } from '#shared/utils/format'
 
 export function useAnimeDetailPage() {
     // ─── Composables ──────────────────────────────────────────────────────────
@@ -66,17 +66,45 @@ export function useAnimeDetailPage() {
             .filter(Boolean)
             .join(' · ') || appConfig.siteDescription
     })
+    const requestUrl = useRequestURL()
+    const seoImage = computed(() => {
+        if (seo.value?.title && route.params.id) return `${requestUrl.origin}/og/anime/${route.params.id}.png`
+        return `${requestUrl.origin}/og.png`
+    })
+    const seoStats = computed(() => {
+        const s = seo.value
+        if (!s) return ''
+        return [
+            s.score > 0 && `★ ${s.score}`,
+            s.views > 0 && `${formatViews(s.views)} 觀看`,
+            s.premiereDate && formatYearMonth(s.premiereDate),
+        ].filter(Boolean).join(' · ')
+    })
     useSeoMeta({
         title: () => (seo.value?.title ? seoTitle.value : undefined),
         description: () => seoDesc.value,
         ogTitle: () => seoTitle.value,
         ogDescription: () => seoDesc.value,
-        ogImage: () => seo.value?.image,
+        ogImage: () => seoImage.value,
+        ogImageWidth: 1200,
+        ogImageHeight: 630,
+        ogImageType: 'image/png',
+        ogImageAlt: () => seoTitle.value,
         ogType: 'website',
-        twitterCard: 'summary',
+        twitterCard: 'summary_large_image',
         twitterTitle: () => seoTitle.value,
         twitterDescription: () => seoDesc.value,
-        twitterImage: () => seo.value?.image,
+        twitterImage: () => seoImage.value,
+        twitterImageAlt: () => seoTitle.value,
+    })
+    useDiscordComponentEmbed({
+        kind: 'anime',
+        title: () => seo.value?.title || '',
+        description: () => seo.value?.description || appConfig.siteDescription,
+        stats: () => seoStats.value,
+        tags: () => (seo.value?.tags || []).join(' · '),
+        image: () => seoImage.value,
+        pageUrl: () => requestUrl.href,
     })
     useHead({ title: () => pageTitle.value })
 

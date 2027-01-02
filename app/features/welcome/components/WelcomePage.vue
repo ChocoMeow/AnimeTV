@@ -195,6 +195,13 @@ useHead({
         },
     ],
 })
+useSeoMeta({
+    description: appConfig.siteDescription,
+    ogTitle: `${appConfig.siteName} — 繁中追番，從排程到播放`,
+    ogDescription: appConfig.siteDescription,
+    twitterTitle: `${appConfig.siteName} — 繁中追番，從排程到播放`,
+    twitterDescription: appConfig.siteDescription,
+})
 </script>
 
 <template>

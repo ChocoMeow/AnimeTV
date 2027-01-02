@@ -180,7 +180,7 @@ export async function getAnimeWiki(refId) {
 export async function getPublicAnimeSeo(event, client, refId) {
     const { data, error } = await client
         .from('anime_meta')
-        .select('title, description, thumbnail, views, score')
+        .select('title, description, thumbnail, views, score, premiere_date, tags')
         .eq('source_id', refId)
         .maybeSingle()
 
@@ -199,6 +199,8 @@ export async function getPublicAnimeSeo(event, client, refId) {
         description: data.description?.slice(0, DESC_MAX) ?? '',
         image: data.thumbnail ?? null,
         views: data.views ?? 0,
-        score: data.score ?? 0,
+        score: Number(data.score) > 0 ? Number(data.score).toFixed(1) : 0,
+        premiereDate: data.premiere_date ?? null,
+        tags: Array.isArray(data.tags) ? data.tags.filter(Boolean).slice(0, 3) : [],
     }
 }

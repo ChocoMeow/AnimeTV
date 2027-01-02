@@ -144,7 +144,7 @@ export default defineNuxtConfig({
                 },
             ],
             meta: [
-                { name: 'description', content: 'Stream your favorite anime series and movies anytime, anywhere.' },
+                { name: 'description', content: '每日新番排程、跨裝置續播與離線下載。專為台港觀眾打造的免費開源追番工具。' },
                 { charset: 'utf-8' },
                 { name: 'viewport', content: 'width=device-width, initial-scale=1, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover' },
                 // iOS specific meta tags
@@ -181,11 +181,12 @@ export default defineNuxtConfig({
         ],
         injectManifest: {
             globPatterns: ['**/*.{js,css,html,json,ico,png,svg,webp,woff2}'],
+            globIgnores: ['**/og.png'],
         },
         manifest: {
             name: 'AnimeTV',
             short_name: 'AnimeTV',
-            description: 'Stream your favorite anime series and movies anytime, anywhere.',
+            description: '每日新番排程、跨裝置續播與離線下載。專為台港觀眾打造的免費開源追番工具。',
             theme_color: '#0a0a0a',
             background_color: '#0a0a0a',
             display: 'standalone',
