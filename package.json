@@ -1,6 +1,6 @@
 {
     "name": "nuxt-app",
-    "version": "1.0.8b2",
+    "version": "1.0.8b3",
     "type": "module",
     "private": true,
     "packageManager": "bun@1.5.0",
