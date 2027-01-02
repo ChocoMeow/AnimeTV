@@ -1,10 +1,6 @@
 <script setup>
 import { useSlidingPill } from '~/features/welcome/composables/useSlidingPill'
 
-defineProps({
-    compact: { type: Boolean, default: false },
-})
-
 const route = useRoute()
 const docs = [
     { to: '/terms', label: '服務條款' },
@@ -36,7 +32,7 @@ const { pill, pillStyle, setBtnRef } = useSlidingPill(navEl, activeIndex)
             type="button"
             class="relative z-10 whitespace-nowrap rounded-full py-2 text-sm font-medium transition-colors duration-300"
             :class="[
-                compact ? 'px-4' : 'px-5',
+                'px-5',
                 route.path === doc.to
                     ? ['text-gray-950 dark:text-white', !pill.ready && 'bg-white shadow-sm dark:bg-[#0A0A0A]']
                     : 'text-gray-600 hover:text-gray-950 dark:text-gray-400 dark:hover:text-white',

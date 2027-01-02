@@ -18,8 +18,8 @@ function tocLinkClass(id, mobile = false) {
     const active = activeId.value === id
     if (mobile) {
         return active
-            ? 'bg-gray-950 text-white ring-gray-950 dark:bg-white dark:text-gray-950 dark:ring-white'
-            : 'bg-white text-gray-600 ring-black/[0.08] dark:bg-[#141416] dark:text-gray-300 dark:ring-white/[0.08]'
+            ? 'border-gray-950 bg-gray-950 text-white dark:border-white dark:bg-white dark:text-gray-950'
+            : 'border-black/[0.08] bg-white text-gray-600 dark:border-white/[0.08] dark:bg-[#141416] dark:text-gray-300'
     }
     return active
         ? 'bg-black/[0.05] font-semibold text-gray-950 dark:bg-white/[0.08] dark:text-white'
@@ -27,7 +27,7 @@ function tocLinkClass(id, mobile = false) {
 }
 
 function syncActiveSection() {
-    const offset = window.innerWidth >= 1024 ? 120 : 140
+    const offset = window.innerWidth >= 1024 ? 120 : window.innerWidth >= 640 ? 156 : 144
     let current = props.sections[0]?.id || ''
     for (const section of props.sections) {
         const el = document.getElementById(section.id)
@@ -86,9 +86,7 @@ onBeforeUnmount(() => {
             跳到本文
         </a>
 
-        <section class="mx-auto max-w-6xl px-4 pb-6 pt-10 sm:px-6 sm:pb-8 sm:pt-16">
-            <LegalDocSwitcher compact class="mb-8 md:hidden" />
-
+        <section class="mx-auto max-w-6xl px-4 pb-5 pt-5 sm:px-6 sm:pb-8 sm:pt-16">
             <p class="text-xs font-bold uppercase tracking-[0.22em] text-gray-400 dark:text-gray-500">法律文件</p>
             <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
                 <h1 class="text-4xl font-extrabold tracking-tight text-gray-950 dark:text-white sm:text-5xl">
@@ -102,16 +100,16 @@ onBeforeUnmount(() => {
         </section>
 
         <nav
-            class="sticky top-[72px] z-30 border-y border-black/[0.06] bg-[#FAFAF8]/95 py-2.5 backdrop-blur-md dark:border-white/[0.08] dark:bg-gray-950/95 lg:hidden"
+            class="sticky top-[72px] z-30 border-y border-black/[0.06] bg-[#FAFAF8]/95 py-2 backdrop-blur-md dark:border-white/[0.08] dark:bg-gray-950/95 sm:top-[88px] lg:hidden"
             aria-label="本頁目錄"
         >
-            <div ref="mobileTocEl" class="flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden">
+            <div ref="mobileTocEl" class="flex items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden">
                 <a
                     v-for="section in sections"
                     :key="section.id"
                     :href="`#${section.id}`"
                     :data-section="section.id"
-                    class="shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-medium no-underline ring-1 transition-colors"
+                    class="shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-medium no-underline transition-colors"
                     :class="tocLinkClass(section.id, true)"
                     @click.prevent="scrollToSection(section.id)"
                 >
@@ -189,7 +187,7 @@ onBeforeUnmount(() => {
 }
 
 .legal-article :deep(section) {
-    scroll-margin-top: 8.75rem;
+    scroll-margin-top: 9rem;
     border-top: 1px solid rgb(0 0 0 / 0.08);
     padding: 1.75rem 0;
 }
@@ -272,13 +270,11 @@ onBeforeUnmount(() => {
     background: rgb(255 255 255 / 0.4);
 }
 
-@media (min-width: 1024px) {
-    .legal-article :deep(section) {
-        scroll-margin-top: 6.5rem;
-    }
-}
-
 @media (min-width: 640px) {
+    .legal-article :deep(section) {
+        scroll-margin-top: 9.75rem;
+    }
+
     .legal-article :deep(h2) {
         font-size: 1.35rem;
     }
@@ -286,6 +282,12 @@ onBeforeUnmount(() => {
     .legal-article :deep(p),
     .legal-article :deep(li) {
         font-size: 1rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .legal-article :deep(section) {
+        scroll-margin-top: 6.5rem;
     }
 }
 </style>

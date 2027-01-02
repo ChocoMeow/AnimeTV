@@ -9,7 +9,7 @@ function goAuth() {
 <template>
     <div class="legal-shell min-h-screen bg-[#FAFAF8] text-gray-950 antialiased selection:bg-gray-950 selection:text-white dark:bg-gray-950 dark:text-[#F5F5F0] dark:selection:bg-white dark:selection:text-[#0A0A0A]">
         <header class="sticky top-0 z-40 w-full bg-[#FAFAF8]/90 backdrop-blur-md dark:bg-gray-950/90">
-            <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5 md:grid md:grid-cols-[1fr_auto_1fr]">
+            <div class="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-3 px-4 sm:h-[88px] sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]">
                 <NuxtLink :to="user ? '/' : '/welcome'" class="inline-flex items-center justify-self-start">
                     <AppLogo wordmark class="text-lg sm:text-xl" loading="eager" fetchpriority="high" />
                 </NuxtLink>
